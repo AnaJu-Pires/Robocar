@@ -49,3 +49,22 @@ Não presumimos as respostas. Cada uma afeta um parâmetro ou o projeto:
 4. **250 × 150 mm** vale para o chassi ou para o robô inteiro? Há limite de altura (mastro da câmera)?
 5. **500–7.000 rpm** é medido no eixo de saída do motorredutor? O N20 de 750 rpm é especificado na saída.
 6. (Se ainda não feito) Confirmação da **inscrição** da equipe.
+
+### Respostas da organização (28/11/2026, áudio por WhatsApp)
+
+| Pergunta | Resposta | Consequência |
+|---|---|---|
+| Iluminação própria junto da câmera | **Pode** | fita COB no USB da Jetson (D-040) |
+| Esfera de apoio passiva | **Pode** | sem mudança |
+| 250 × 150 mm | **São as medidas máximas** (entendemos: o robô inteiro) | chassi v1: 246 × 123 mm; v4: 176 × 143 mm |
+| Dimensões do box | "a dimensão do carrinho, **acho** que com **1 cm a mais para cada lado**" | entendemos **≈ 270 × 170 mm** (250 × 150 + 10 mm em cada lado). Incerto ("acho"): **medir no treino de 04/12** |
+| Como o box é marcado / onde a linha termina | sem resposta ("as orientações básicas estão no caderno de regras") | **ver no treino**: é o que define o `controle.avanco_s` |
+| Qual ramo seguir nas bifurcações | sem resposta | **ver no treino**; hoje `preferencia_bifurcacao` = "reto" |
+| Limite de altura; rpm na saída do redutor | sem resposta | sem mudança |
+
+**Parar dentro do box (com a linha terminando na borda de entrada, como na pista de testes):** com o chassi v1
+(9,5 cm atrás do eixo e 15,1 cm à frente, 24,6 cm no total) num box de 27 cm, o eixo tem de parar entre 9,5 e
+11,9 cm depois da borda de entrada: **2,4 cm de margem**. Somando a distância cega (19,9 cm), o robô precisa andar
+**≈ 30,6 cm** depois que a linha some. Com o chassi v4 (17,6 cm) a margem sobe para ~9 cm. A pista de testes deve
+usar um box de **27 × 17 cm**.
+

@@ -3,6 +3,8 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Alterado (28/11/2026)
+- `docs/01_regulamento.md`: respostas da organização (luz própria e esfera permitidas; 250 × 150 é o máximo; box ≈ carro + 1 cm de cada lado ≈ 270 × 170 mm, a confirmar no treino; box e bifurcação sem resposta) e a conta de parada no box (com o v1, 2,4 cm de margem; andar ≈ 30,6 cm depois de a linha sumir). Box da pista de testes: 27 × 17 cm.
 ### Adicionado (28/11/2026, testes no hardware)
 - `robocar/esp32.py`: avisa quando a ESP32 reinicia (o relógio `ms` da telemetria volta) e conta em `reinicios`; 2 testes. Em 28/11 apareceram dezenas de `ESP32: robocar_esp32,v2` seguidas ao abrir o programa.
 - Simulação do firmware: janela maior na verificação do LED piscando muito rápido (oscilava às vezes).
