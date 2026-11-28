@@ -23,7 +23,7 @@ import time
 
 import cv2
 
-from robocar import configuracao, controle, desenho, protocolo
+from robocar import bateria, configuracao, controle, desenho, protocolo
 from robocar.camera import Camera
 from robocar.leds import FALHAS_APAGA_LUZ, LedsRobo
 from robocar.registro import FotosDebug, GravadorVideo, LogCSV
@@ -184,6 +184,7 @@ def main():
     n, fps, proc_ms, falhas = 0, 0.0, 0.0, 0
     t_ant = t_print = time.time()
     desligar = False
+    vigia = bateria.VigiaBateria(cfg["bateria"]["desligar_jetson_s"])
 
     try:
         while True:
@@ -213,6 +214,15 @@ def main():
             if link:
                 link.ler()
                 tel = link.telemetria
+                alerta = vigia.atualizar(t, tel)
+                if alerta == "aviso":
+                    print(">>> AVISO: bateria baixa (%s). Termine e carregue a bateria." % bateria.texto_bateria(tel))
+                elif alerta == "desligar":
+                    print(">>> BATERIA ESGOTADA: motores cortados ha %.0f s (%s). Desligando a Jetson para "
+                          "proteger a LiPo; depois DESLIGUE A CHAVE." % (cfg["bateria"]["desligar_jetson_s"],
+                                                                        bateria.texto_bateria(tel)))
+                    desligar = True
+                    break
                 if tel and tel.get("desligar"):
                     print(">>> DESLIGAR: botao segurado com o robo parado. Desligando a Jetson...")
                     desligar = True
@@ -269,7 +279,7 @@ def main():
                       "%.0f fps proc=%.1f ms limiar=%.0f%s" % (
                           direcao, fmt(erro), fmt(det["erro_longe"]), det["n_validos"],
                           "CRUZ " if det["cruzamento"] else "", ctrl.estado, info["v"], esq, dir_,
-                          fps, proc_ms, det["limiar"], " vbat=%.2fV" % tel["vbat"] if tel else ""))
+                          fps, proc_ms, det["limiar"], " bat=%s" % bateria.texto_bateria(tel) if tel else ""))
 
             if log:
                 log.escrever(t=t, proc_ms=proc_ms, erro=erro, erro_longe=det["erro_longe"],

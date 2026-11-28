@@ -82,6 +82,10 @@ PADRAO = {
         "atraso_s": 0.0,              # tempo entre ver a marca e parar
         "freio_s": 0.5,               # ao parar: motores em zero ARMADO (= freio) antes de desarmar (roda solta)
     },
+    "bateria": {
+        "desligar_jetson_s": 30.0,    # ESP32 em FALHA_BATERIA (< 9,6 V por 2 s) por este tempo: desliga a Jetson
+                                      # (senao ela segue puxando ~1 A e a LiPo passa de 9 V). 0 = nao desliga
+    },
     "esp32": {
         "porta": None,                # ex.: "/dev/ttyUSB0"
         "baud": 115200,

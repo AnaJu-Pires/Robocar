@@ -434,3 +434,18 @@ pessoas. A Jetson e a ESP32 continuam separadas. O desligamento é pelo botão d
 **Consequências:** prazo de montagem e teste até 02/12 (§4.9 do regulamento); se não ficar pronta, corre com a v0.8 + placa
 do fusível. A placa da interface do J41 (D-033/D-035) não é necessária.
 
+### D-041 — Bateria: a Jetson desliga sozinha quando a ESP32 corta os motores por bateria baixa
+*28/11/2026 · aceita*
+**Contexto:** a ESP32 já media a bateria (divisor 220k/47k), avisava abaixo de 9,9 V (3,3 V/célula) e, abaixo de
+9,6 V (3,2 V/célula) por 2 s, entrava em FALHA_BATERIA e cortava os motores. Mas a Jetson continuava ligada,
+puxando ~1 A: a LiPo seguiria descendo abaixo de 9 V (3,0 V/célula), o que a estraga. E nos testes sem a ESP32 no
+programa (`make visao`, `calibrar`) ninguém olhava a bateria.
+**Decisão:** com FALHA_BATERIA por `bateria.desligar_jetson_s` (30 s), o `seguir_linha.py` desliga a Jetson (mesmo
+caminho do botão, regra do sudo). A tela mostra a bateria em V e % estimada (tabela de LiPo em repouso; com os
+motores puxando a % mente para baixo) e avisa uma vez quando passa de 9,9 V. Novo `make bateria`: lê a bateria pela
+ESP32 sem mandar nenhum comando. Sem mudança no firmware nem no protocolo.
+**Limites:** só protege com o programa do robô rodando (`make carro` ou o serviço); nos testes de câmera, rodar
+`make bateria` de vez em quando ou usar a fonte de bancada. Depois que a Jetson desliga, a chave tem de ser desligada:
+os XL4016, o LED da placa de distribuição e o divisor ainda puxam alguns mA. A leitura do ADC da ESP32 tem erro de
+alguns %: conferir uma vez com o multímetro (comparar com o `make bateria`).
+

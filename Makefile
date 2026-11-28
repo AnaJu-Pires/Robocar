@@ -8,7 +8,7 @@ VIDEO  ?=
 OPCOES ?=
 JETSON := cd jetson &&
 
-.PHONY: metricas chassi chassi-verificar chassi-cortar chassi-negativos sim-esp32 ajuda testes benchmark calibrar visao fotos gravar video carro bancada movimento servico preparar-jetson diagnostico calibrar-auto config placa drc limpar
+.PHONY: metricas chassi chassi-verificar chassi-cortar chassi-negativos sim-esp32 ajuda testes benchmark calibrar visao fotos gravar video carro bancada movimento bateria servico preparar-jetson diagnostico calibrar-auto config placa drc limpar
 
 ajuda:  ## lista os alvos
 	@echo "Alvos (make <alvo>):"
@@ -47,6 +47,9 @@ sim-esp32:  ## simula o firmware da ESP32 no PC e testa com o codigo da Jetson (
 
 bancada:  ## teste de motores com janela e log, armando pela Jetson (RODAS SUSPENSAS!)
 	$(JETSON) $(PYTHON) seguir_linha.py --esp32 $(PORTA) --log --armar $(OPCOES)
+
+bateria:  ## mostra a bateria lida pela ESP32 (V e % estimada); nao move o robo (PORTA=/dev/ttyUSB0)
+	$(JETSON) $(PYTHON) bateria.py --esp32 $(PORTA)
 
 movimento:  ## sem camera: frente, giro 360 e re pela ESP32 (largada no botao; OPCOES="--armar" = rodas no ar)
 	$(JETSON) $(PYTHON) teste_movimento.py --esp32 $(PORTA) $(OPCOES)

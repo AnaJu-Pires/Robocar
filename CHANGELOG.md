@@ -3,6 +3,9 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Adicionado (28/11/2026, bateria, D-041)
+- `robocar/bateria.py`: % estimada da LiPo 3S e vigia: com a ESP32 em FALHA_BATERIA (< 9,6 V por 2 s) por `bateria.desligar_jetson_s` (30 s), o `seguir_linha.py` **desliga a Jetson** (antes ela seguia puxando ~1 A e a bateria passaria de 9 V). Aviso único abaixo de 9,9 V; tela mostra `bat=11.40 V ~50%`.
+- `make bateria` (`jetson/bateria.py`): lê a bateria pela ESP32 sem mandar comando nenhum. 6 testes novos; conferido com uma ESP32 falsa (0 bytes enviados).
 ### Adicionado (28/11/2026, placa única)
 - `docs/10_placa_unica.md` (D-040): requisitos da placa única para quem vai desenhar: blocos (energia com fusível 7 A, motores, ESP32, encoders, botão de largada/desligar, LED de estado grande no GPIO2, lugar reservado da fita), pinagem igual à do `config.h` e pinos livres com cuidados, conectores, correntes, larguras de trilha e testes antes de ligar. Fita de LED no USB da Jetson.
 ### Alterado (28/11/2026)

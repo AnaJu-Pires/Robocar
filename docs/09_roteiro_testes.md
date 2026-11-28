@@ -27,6 +27,9 @@ Em cada etapa: rode os comandos, confira o **critério**, e me mande o que está
 * **Não** use `ssh -X` nem os comandos com janela (`make visao`, `make calibrar`, `make bancada`): pelo SSH use
   `make fotos`, `make calibrar-auto` e `make carro`. O `ssh -X` derrubava a câmera.
 * Antes de qualquer teste com a câmera ou a ESP32: `sudo systemctl stop robocar` (se o serviço estiver instalado).
+* **Bateria:** `make bateria` mostra a tensão e a % (não mexe nos motores). Com o `make carro`/serviço, ela aparece na
+  tela (`bat=...`); abaixo de 9,6 V os motores param e a Jetson desliga sozinha em 30 s ([D-041](decisoes.md)).
+  Nos testes de câmera (sem a ESP32 no programa), confira de vez em quando ou use a fonte de bancada.
 * Mude **um parâmetro por vez** no `jetson/config/config.json` (`nano jetson/config/config.json`).
 
 ## Com monitor na Jetson (etapas 1 a 3 sem precisar de outra pessoa)
