@@ -3,6 +3,8 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Alterado (28/11/2026)
+- `make carro`, `bancada` e `movimento` gravam também a saída da tela em `dados/logs/<alvo>_<data>.txt` (`tee -i`, Python sem buffer); o `make diagnostico` leva as 6 mais recentes. Antes os pulsos dos encoders do `movimento` só ficavam na tela.
 ### Adicionado (28/11/2026, bateria, D-041)
 - `robocar/bateria.py`: % estimada da LiPo 3S e vigia: com a ESP32 em FALHA_BATERIA (< 9,6 V por 2 s) por `bateria.desligar_jetson_s` (30 s), o `seguir_linha.py` **desliga a Jetson** (antes ela seguia puxando ~1 A e a bateria passaria de 9 V). Aviso único abaixo de 9,9 V; tela mostra `bat=11.40 V ~50%`.
 - `make bateria` (`jetson/bateria.py`): lê a bateria pela ESP32 sem mandar comando nenhum. 6 testes novos; conferido com uma ESP32 falsa (0 bytes enviados).

@@ -23,6 +23,8 @@ dmesg 2>/dev/null | grep -i -E "voltage|current|OC ALARM|soctherm|throttl|mmc|ex
 cp "$REPO"/jetson/config/*.json "$D/" 2>/dev/null
 cp ~/carro.log ~/movimento.log "$D/" 2>/dev/null
 ls -t "$REPO"/dados/logs/*.csv 2>/dev/null | head -3 | while read -r f; do cp "$f" "$D/"; done
+# saida de tela do make carro / bancada / movimento (as 6 mais recentes)
+ls -t "$REPO"/dados/logs/*.txt 2>/dev/null | head -6 | while read -r f; do cp "$f" "$D/"; done
 ls -t "$REPO"/dados/capturas/*.png 2>/dev/null | head -4 | while read -r f; do cp "$f" "$D/"; done
 # fotos de depuracao (--fotos / make fotos): a pasta mais recente, ate 60 fotos
 FOTOS=$(ls -td "$REPO"/dados/capturas/*/ 2>/dev/null | head -1)

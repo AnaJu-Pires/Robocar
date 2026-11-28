@@ -23,7 +23,8 @@ Em cada etapa: rode os comandos, confira o **critério**, e me mande o que está
   ```bash
   scp -r blitz@blitz-desktop.local:Robocar/dados/capturas/PASTA .
   ```
-  O `make diagnostico` junta logs, configuração e fotos num arquivo só e mostra o `scp` para trazê-lo.
+  O `make diagnostico` junta logs, configuração e fotos num arquivo só e mostra o `scp` para trazê-lo. A saída de
+  tela do `make carro`, `bancada` e `movimento` também fica gravada em `dados/logs/<alvo>_<data>.txt` e entra nele.
 * **Não** use `ssh -X` nem os comandos com janela (`make visao`, `make calibrar`, `make bancada`): pelo SSH use
   `make fotos`, `make calibrar-auto` e `make carro`. O `ssh -X` derrubava a câmera.
 * Antes de qualquer teste com a câmera ou a ESP32: `sudo systemctl stop robocar` (se o serviço estiver instalado).
