@@ -81,6 +81,8 @@ class LinkESP32(object):
         self.t_telemetria = 0.0
         self.versao_firmware = None
         self.linhas_invalidas = 0
+        self.reinicios = 0         # vezes que a ESP32 reiniciou (o relogio 'ms' da telemetria voltou)
+        self._ms_ant = None
 
     def _escrever(self, mensagem):
         try:
@@ -119,6 +121,11 @@ class LinkESP32(object):
                     self.linhas_invalidas += 1
                 continue
             if msg["tipo"] == "T":
+                if self._ms_ant is not None and msg["ms"] + 500 < self._ms_ant:
+                    self.reinicios += 1
+                    print("AVISO: a ESP32 REINICIOU (%d vez(es)): alimentacao do USB, cabo ou brownout?"
+                          % self.reinicios)
+                self._ms_ant = msg["ms"]
                 self.telemetria = msg
                 self.t_telemetria = time.time()
             else:

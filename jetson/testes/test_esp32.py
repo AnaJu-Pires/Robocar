@@ -55,6 +55,22 @@ class TestLinkESP32(unittest.TestCase):
         self.assertTrue(link.telemetria["armado"])
 
 
+class TestReinicioDaESP32(unittest.TestCase):
+
+    def test_relogio_que_volta_conta_reinicio(self):
+        chegada = "".join(protocolo.montar("T,%d,0,0,11900,1,0" % ms) for ms in (5000, 5020, 40, 60))
+        link = LinkESP32(SerialFalsa(chegada))
+        link.ler()
+        self.assertEqual(link.reinicios, 1)
+        self.assertEqual(link.telemetria["ms"], 60)
+
+    def test_relogio_normal_nao_conta(self):
+        chegada = "".join(protocolo.montar("T,%d,0,0,11900,1,0" % ms) for ms in (100, 120, 140, 160))
+        link = LinkESP32(SerialFalsa(chegada))
+        link.ler()
+        self.assertEqual(link.reinicios, 0)
+
+
 class TestConferenciaDaPorta(unittest.TestCase):
 
     def _conferir(self, recebido):

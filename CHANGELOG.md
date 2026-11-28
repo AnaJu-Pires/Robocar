@@ -3,6 +3,10 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Adicionado (28/11/2026, testes no hardware)
+- `robocar/esp32.py`: avisa quando a ESP32 reinicia (o relógio `ms` da telemetria volta) e conta em `reinicios`; 2 testes. Em 28/11 apareceram dezenas de `ESP32: robocar_esp32,v2` seguidas ao abrir o programa.
+- Simulação do firmware: janela maior na verificação do LED piscando muito rápido (oscilava às vezes).
+- `docs/06_testes.md`: calibração com contraste 101, encoder esquerdo ainda em 0, desligamento pela largada OK (~11 s), 1ª volta na pista de testes até "fim da linha".
 ### Alterado (28/11/2026)
 - `make carro`, `bancada` e `movimento` gravam também a saída da tela em `dados/logs/<alvo>_<data>.txt` (`tee -i`, Python sem buffer); o `make diagnostico` leva as 6 mais recentes. Antes os pulsos dos encoders do `movimento` só ficavam na tela.
 ### Adicionado (28/11/2026, bateria, D-041)

@@ -125,9 +125,9 @@ check('Jetson nao obedeceu ao desligar: LED volta ao normal (PRONTO, 1 piscada/s
 setf('botao', 0); t = rodar(3.3, (0, 0)); setf('botao', 1)
 check('novo pedido de desligar', t['desligar'], t['flags'])
 rodar(1.3)                   # a Jetson fechou o programa: sem comandos
-m0 = link.telemetria['ms']; t = rodar(0.5)
-check('Jetson sumiu: SEM_JETSON e LED pisca muito rapido (ainda NAO desligar)', t['estado'] == protocolo.SEM_JETSON and subidas(2, m0) >= 4, subidas(2, m0))
-rodar(1.6)                   # ESPERA_DESLIGAR_MS = 2 s na simulacao (25 s na placa)
+m0 = link.telemetria['ms']; t = rodar(1.0)
+check('Jetson sumiu: SEM_JETSON e LED pisca muito rapido (ainda NAO desligar)', t['estado'] == protocolo.SEM_JETSON and subidas(2, m0) >= 6, subidas(2, m0))
+rodar(1.1)                   # ESPERA_DESLIGAR_MS = 2 s na simulacao (25 s na placa)
 m0 = link.telemetria['ms']; t = rodar(2.0)
 n = subidas(2, m0)
 check('depois da espera: 2 piscadas por segundo = pode desligar a chave', 3 <= n <= 5, n)

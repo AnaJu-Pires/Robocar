@@ -60,6 +60,10 @@ Preencha uma linha por ensaio. O arquivo de log/vídeo fica em `dados/`; cite o 
 | 21/11/2026 | T05 | OK | as duas rodas giravam ao contrário: `INVERTER_E = true`, `INVERTER_D = false` | — | — |
 | 21/11/2026 | Movimento (só ESP32) | OK | giro de 360° no chão: 60 % por 2,0 s | — | — |
 | 22/11/2026 | Pista (chão) | **Falhou** | 28 corridas armadas, todas curtas; quase todas terminaram em "linha perdida"; 20–100 % dos quadros com cruzamento falso; limiar oscilando de 40 a 189 (calibração com contraste 40); **encoder esquerdo = 0 em todas**; bateria 12,5 → 11,8 V sem queda nos arranques; 60 fps, 3,7 ms, maior travada 125 ms | `20261122_*.csv` (backup do cartão) | — |
+| 28/11/2026 | Calibração (monitor) | OK | branco 157, preto 56: **contraste 101** (era 40), exposição automática; empurrando: linha em 100 % dos quadros | `20261128_181*.csv` | — |
+| 28/11/2026 | T05/T07 (rodas no ar) | **Encoder E falhou** | firmware v2 OK; `make movimento --armar`: FRENTE 1,5 s a 40 % → D = +4694; GIRO 2 s a 60 % → D = −9390; RÉ → D = −4565; **E = 0 em tudo** (como em 22/11). ≈ 3130 pulsos/s a 40 % sem carga | fotos do terminal | — |
+| 28/11/2026 | T15 (desligar pela largada) | OK | o programa saiu às 18:59:14 e o journal termina em `Reached target Shutdown` / `Power-Off` às 18:59:25 (**~11 s**; a ESP32 espera 25 s para as 2 piscadas). Boot seguinte sem recuperação do ext4 | `20261128_185832.csv`, journal | — |
+| 28/11/2026 | Pista de testes | 1ª volta OK até o fim | largada → SEGUINDO (\|erro\| < 0,15, 60 fps, 3,8 ms) → AVANCANDO → PARADO "fim da linha" → desarmou. Posição no box: a anotar. Bateria 10,98 V (~22 %): carregar | fotos do terminal | — |
 | 28/11/2026 | Câmera (distância cega) | Medido | a linha atravessada some pela borda de baixo a **19,9 cm** do eixo no centro e **18,6 cm** nos cantos (lente grande-angular: linhas retas atravessadas aparecem em arco) → `avanco_s` 0,35 → 0,5 s | — | — |
 | 27/11/2026 | Logs do cartão | Analisados | ver "Achados dos logs do cartão" abaixo | backup de 25/11 | — |
 
@@ -80,7 +84,7 @@ Fonte: `syslog`, `kern.log` e `wtmp` de junho a 22/11, CSVs de 21–22/11, `dump
 | Sobrecorrente (`soctherm: OC ALARM`) só em setembro | 1.361 alarmes em 8–9/09, nenhum em novembro | Ficar em 5 W: 60 fps com 3,7 ms por quadro |
 | Câmera não detectada em 2 boots; falha de transmissão em 04/11 | `probe failed -121` nas duas portas; `waitCsiFrameStart timeout` | Prender o cabo flat; `make preparar-jetson` confere a câmera |
 | CAM0 vazia gera erros de "Sensor could not be opened" | a cada abertura da câmera | Inofensivo (a câmera da CAM1 funciona) |
-| **gpsd e ModemManager pegavam a `/dev/ttyUSB0`** | `gpsd_control(action=add, arg=/dev/ttyUSB0)` a cada conexão da ESP32 | `make preparar-jetson` mascara os dois |
+| **gpsd e ModemManager pegavam a `/dev/ttyUSB0`** | `gpsd_control(action=add, arg=/dev/ttyUSB0)` a cada conexão da ESP32 | `make preparar-jetson` mascara os dois. Em 28/11, com os dois mascarados, a 1ª abertura ainda veio embaralhada uma vez: o gpsd não era a (única) causa; o reabrir em 9600 do `abrir_porta` continua resolvendo |
 | USB da ESP32 só conecta na 3ª tentativa | `device not accepting address, error -71` em toda conexão | Cabo USB curto e bom |
 | Journal só na memória | sem `/var/log/journal` | `make preparar-jetson` (persistente, grava a cada 15 s) |
 
