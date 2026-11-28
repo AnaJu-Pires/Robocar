@@ -60,6 +60,7 @@ Preencha uma linha por ensaio. O arquivo de log/vídeo fica em `dados/`; cite o 
 | 21/11/2026 | T05 | OK | as duas rodas giravam ao contrário: `INVERTER_E = true`, `INVERTER_D = false` | — | — |
 | 21/11/2026 | Movimento (só ESP32) | OK | giro de 360° no chão: 60 % por 2,0 s | — | — |
 | 22/11/2026 | Pista (chão) | **Falhou** | 28 corridas armadas, todas curtas; quase todas terminaram em "linha perdida"; 20–100 % dos quadros com cruzamento falso; limiar oscilando de 40 a 189 (calibração com contraste 40); **encoder esquerdo = 0 em todas**; bateria 12,5 → 11,8 V sem queda nos arranques; 60 fps, 3,7 ms, maior travada 125 ms | `20261122_*.csv` (backup do cartão) | — |
+| 28/11/2026 | Câmera (distância cega) | Medido | a linha atravessada some pela borda de baixo a **19,9 cm** do eixo no centro e **18,6 cm** nos cantos (lente grande-angular: linhas retas atravessadas aparecem em arco) → `avanco_s` 0,35 → 0,5 s | — | — |
 | 27/11/2026 | Logs do cartão | Analisados | ver "Achados dos logs do cartão" abaixo | backup de 25/11 | — |
 
 | | | | | | |

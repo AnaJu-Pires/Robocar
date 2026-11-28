@@ -3,6 +3,8 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Alterado (28/11/2026)
+- `controle.avanco_s` 0,35 → **0,5 s**: a distância cega medida é 19,9 cm (a linha some da imagem 19,9 cm à frente do eixo); registrada no `docs/06_testes.md`.
 ### Adicionado (27/11/2026, calibrar com monitor na Jetson)
 - `make calibrar` (janela): **E** troca a exposição (auto, 1–8 ms) e **G** o ganho, reabrindo a câmera; o rodapé mostra o contraste **ao vivo** (Otsu) para comparar. A exposição e o ganho escolhidos vão para a `calibracao.json` (também no `--auto`) e o `seguir_linha.py` passa a usá-los (`configuracao.camera_com_calibracao`; o `config.json` tem prioridade). 4 testes novos.
 - Aviso dos LEDs do J41 reescrito (não é erro: o painel do J41 não é usado, D-039). Roteiro: seção "Com monitor na Jetson".

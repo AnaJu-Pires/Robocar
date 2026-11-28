@@ -167,7 +167,7 @@ Largada pelo botão. Ao terminar, Ctrl+C e `make metricas`. Faça um trecho por 
 X → **fim da linha dentro de um box** (desenhe um retângulo de fita em volta do fim da linha, do tamanho do box da
 pista, se souberem).
 
-**Parar dentro do box:** o robô segue reto `controle.avanco_s` (0,35 s) depois de a linha sumir, freia e para.
+**Parar dentro do box:** o robô segue reto `controle.avanco_s` (0,5 s) depois de a linha sumir, freia e para. A linha some da imagem **19,9 cm** à frente do eixo (medido em 28/11): com 0,5 s o eixo deve parar perto do fim da linha.
 * Parou **antes** do box: aumente `avanco_s` (cada +0,1 s ≈ +4 cm a `v_avanco` 0,25; estimativa, confira).
 * Passou do box: diminua.
 
