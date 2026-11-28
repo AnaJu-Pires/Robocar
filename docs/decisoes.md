@@ -418,3 +418,19 @@ programa cair); pelo SSH, usar `sudo shutdown -h now`. A espera de 25 s é estim
 **Motores durante o desligamento:** o pedido só é aceito com o robô parado; quando a Jetson some, o watchdog desarma
 em 1 s e os drivers dormem (nSLEEP baixo; com a ESP32 sem energia, os pull-downs de 10 k fazem o mesmo).
 
+### D-040 — Placa única: placa da ESP32 + placa de distribuição numa só; fita de LED no USB da Jetson
+*28/11/2026 · aceita* (revê a D-034/D-035 na parte "não refazer a placa da ESP32 antes da prova"; o circuito de
+energia da D-036 vira o bloco B1)
+**Contexto:** hoje há duas placas de cobre (a da ESP32 v0.8 e a do fusível). A equipe quer uma só, desenhada por outras
+pessoas. A Jetson e a ESP32 continuam separadas. O desligamento é pelo botão de largada (D-039), sem nada no J41.
+**Decisão:** os requisitos estão em [10_placa_unica.md](10_placa_unica.md):
+* blocos: energia (fusível 7 A logo depois da bateria, chave por fios, saídas em estrela para os 2 XL4016, VBAT, LED
+  "chave ligada", diodo de proteção), 2 DRV8833 com 470 µF e pull-down do nSLEEP, ESP32 em barra fêmea só pelo USB,
+  encoders em 3,3 V, botão de largada/desligar táctil na placa, LED de estado grande no GPIO2;
+* **pinagem igual à do `config.h`**: o firmware não muda e a v0.8 fica de reserva;
+* **fita de LED no USB da Jetson** (5 V regulado, acende com ela): na placa só um lugar reservado e não montado
+  (MOSFET no GPIO13);
+* trilhas: ≥ 3 mm (recomendado 4 mm, estanhado) no caminho do fusível; 1,5 mm nos motores; 1,0 mm nos sinais.
+**Consequências:** prazo de montagem e teste até 02/12 (§4.9 do regulamento); se não ficar pronta, corre com a v0.8 + placa
+do fusível. A placa da interface do J41 (D-033/D-035) não é necessária.
+

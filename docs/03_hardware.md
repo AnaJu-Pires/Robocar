@@ -89,7 +89,7 @@ Consequências:
 
 ## 6. Pinagem da ESP32
 
-**Fonte única: [firmware/robocar_esp32/config.h](../firmware/robocar_esp32/config.h).** Esta tabela a reproduz. O esquemático e a placa (PCB) estão em [hardware/placa_esp32/](../hardware/placa_esp32/).
+**Fonte única: [firmware/robocar_esp32/config.h](../firmware/robocar_esp32/config.h).** Esta tabela a reproduz. Placa única (ESP32 + fusível numa placa só): requisitos em [10_placa_unica.md](10_placa_unica.md). O esquemático e a placa (PCB) estão em [hardware/placa_esp32/](../hardware/placa_esp32/).
 
 | Função | GPIO | Pino da DevKit | Observação |
 |---|---|---|---|

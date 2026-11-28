@@ -3,6 +3,8 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Adicionado (28/11/2026, placa única)
+- `docs/10_placa_unica.md` (D-040): requisitos da placa única para quem vai desenhar: blocos (energia com fusível 7 A, motores, ESP32, encoders, botão de largada/desligar, LED de estado grande no GPIO2, lugar reservado da fita), pinagem igual à do `config.h` e pinos livres com cuidados, conectores, correntes, larguras de trilha e testes antes de ligar. Fita de LED no USB da Jetson.
 ### Alterado (28/11/2026)
 - `controle.avanco_s` 0,35 → **0,5 s**: a distância cega medida é 19,9 cm (a linha some da imagem 19,9 cm à frente do eixo); registrada no `docs/06_testes.md`.
 ### Adicionado (27/11/2026, calibrar com monitor na Jetson)
