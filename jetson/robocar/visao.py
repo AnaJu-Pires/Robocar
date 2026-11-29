@@ -62,6 +62,26 @@ class DetectorLinha(object):
         self.limiar_ant = None
 
     # ------------------------------------------------------------------ limiar
+    def mascara_local(self, roi):
+        """Modo "local": cada pixel comparado com o chao claro AO REDOR dele (28/11/2026).
+
+        O limiar unico da imagem fazia os cantos (a lente grande-angular escurece as bordas) e as
+        sombras virarem "linha": o robo perseguia o canto escuro e girava. Aqui o "branco" de cada
+        ponto e a mediana numa janela maior que a largura da linha (a linha some, o chao fica); escuro
+        e o que fica abaixo de razao x esse branco. Areas escuras maiores que a janela (sombra,
+        canto) tem o proprio "branco" escuro e nao viram linha. Devolve (mascara, limiar tipico).
+        """
+        # "chao ao redor" = mediana numa janela de ~fundo_px (a linha ocupa menos da metade dela e some);
+        # feita numa copia reduzida 4x para custar < 1 ms na Jetson
+        h, w = roi.shape[:2]
+        peq = cv2.resize(roi, (max(1, w // 4), max(1, h // 4)), interpolation=cv2.INTER_AREA)
+        k = max(3, (int(self.cfg["fundo_px"]) // 4) | 1)
+        fundo = cv2.resize(cv2.medianBlur(peq, k), (w, h), interpolation=cv2.INTER_LINEAR)
+        razao = min(self.razao, float(self.cfg["razao_local_max"]))
+        lim = fundo.astype(np.float32) * razao
+        escuro = (roi.astype(np.float32) < lim) & (fundo >= self.cfg["fundo_min"])
+        return escuro.astype(np.uint8) * 255, float(np.median(lim[::4, ::4]))
+
     def calcular_limiar(self, roi):
         modo = self.cfg["limiar_modo"]
         if modo == "fixo":
@@ -102,12 +122,15 @@ class DetectorLinha(object):
         y0 = int(H * cfg["inicio_roi"])
         roi = cinza[y0:H]
 
-        limiar = self.calcular_limiar(roi)
-        a = float(cfg["suavizar_limiar"])
-        if self.limiar_ant is not None and cfg["limiar_modo"] != "fixo" and a < 1.0:
-            limiar = self.limiar_ant + a * (limiar - self.limiar_ant)  # evita saltos entre quadros
-        self.limiar_ant = limiar
-        _, mascara = cv2.threshold(roi, limiar, 255, cv2.THRESH_BINARY_INV)
+        if cfg["limiar_modo"] == "local":
+            mascara, limiar = self.mascara_local(roi)
+        else:
+            limiar = self.calcular_limiar(roi)
+            a = float(cfg["suavizar_limiar"])
+            if self.limiar_ant is not None and cfg["limiar_modo"] != "fixo" and a < 1.0:
+                limiar = self.limiar_ant + a * (limiar - self.limiar_ant)  # evita saltos entre quadros
+            self.limiar_ant = limiar
+            _, mascara = cv2.threshold(roi, limiar, 255, cv2.THRESH_BINARY_INV)
         if cfg["abertura"]:
             mascara = cv2.morphologyEx(mascara, cv2.MORPH_OPEN, self.kernel)
 

@@ -61,9 +61,10 @@ class TestDeteccao(unittest.TestCase):
         self.assertEqual(r["n_validos"], 0)
 
     def test_marca_grande_sinalizada_e_linha_comum_nao(self):
-        com_marca = detector().processar(
+        # marca grande (box pintado) so e "escura" no limiar unico: no modo local ela vira o proprio fundo
+        com_marca = detector(limiar_modo="adaptativo").processar(
             Cena().linha(vertical(160)).retangulo((40, 90), (280, H)).imagem())
-        so_linha = detector().processar(Cena().linha(vertical(160)).imagem())
+        so_linha = detector(limiar_modo="adaptativo").processar(Cena().linha(vertical(160)).imagem())
         self.assertTrue(com_marca["marca"])
         self.assertFalse(so_linha["marca"])
 
@@ -93,6 +94,43 @@ class TestIluminacao(unittest.TestCase):
         self.assertAlmostEqual(r["erro"], -0.5, delta=0.05)
 
 
+class TestLimiarLocal(unittest.TestCase):
+    """Caso real de 28/11/2026: os cantos de baixo (lente grande-angular) e as sombras viravam "linha" e o
+    robo perseguia o canto, girando. O modo local compara cada pixel com o chao ao redor."""
+
+    @staticmethod
+    def _vinheta(img, forca=0.75):
+        H, W = img.shape
+        yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+        r = np.sqrt(((xx - W / 2.0) / (W / 2.0)) ** 2 + ((yy - H * 0.3) / H) ** 2)
+        return np.clip(img.astype(np.float32) * np.clip(1.0 - forca * np.maximum(r - 0.55, 0) * 1.6, 0.15, 1),
+                       0, 255).astype(np.uint8)
+
+    def test_cantos_escuros_nao_viram_linha(self):
+        img = self._vinheta(Cena(brilho=160).linha(vertical(170), cor=56).imagem())
+        global_ = detector(limiar_modo="adaptativo").processar(img)
+        local = detector(limiar_modo="local").processar(img)
+        self.assertAlmostEqual(local["erro"], 10 / 160.0, delta=0.05)
+        self.assertGreaterEqual(local["n_validos"], 3)
+        self.assertLess(local["frac_escura"], 0.15)
+        self.assertGreater(global_["frac_escura"], local["frac_escura"] + 0.1, "o modo antigo pegava os cantos")
+
+    def test_sombra_grande_nao_vira_linha(self):
+        cena = Cena(brilho=160).linha(vertical(100), cor=56)
+        cena.img[110:, 190:] *= 0.55                      # sombra grande (mao/robo) do lado direito
+        r = detector(limiar_modo="local").processar(cena.imagem())
+        self.assertAlmostEqual(r["erro"], -60 / 160.0, delta=0.05)
+        self.assertLess(r["frac_escura"], 0.15)
+
+    def test_cruzamento_e_x_continuam_na_mesma_linha(self):
+        d = detector(limiar_modo="local")
+        cruz = Cena(brilho=160).linha(vertical(160), cor=56).linha([(0, 140), (320, 140)], cor=56).imagem()
+        self.assertAlmostEqual(d.processar(cruz)["erro"], 0.0, delta=0.06)
+        d = detector(limiar_modo="local")
+        x = Cena(brilho=160).linha(vertical(160), cor=56).linha([(60, 180), (260, 60)], cor=56).imagem()
+        self.assertAlmostEqual(d.processar(x)["erro"], 0.0, delta=0.06)
+
+
 class TestCalibracaoRuim(unittest.TestCase):
     """Caso real de 22/11/2026: calibracao 106/66 (razao 0,81) e fita brilhante. Com um reflexo claro
     na imagem, o limiar (81 % do "branco") ficava acima do chao: o chao virava "escuro" e a linha sumia."""
@@ -115,18 +153,18 @@ class TestCalibracaoRuim(unittest.TestCase):
         self.assertFalse(r["cruzamento"])
 
     def test_sem_limite_o_chao_vira_linha(self):
-        det = DetectorLinha(config(razao_max=1.0)["visao"], self.CAL_RUIM)
+        det = DetectorLinha(config(razao_max=1.0, limiar_modo="adaptativo")["visao"], self.CAL_RUIM)
         r = det.processar(self._cena())
         self.assertTrue(r["erro"] is None or r["cruzamento"] or abs(r["erro"] + 0.25) > 0.05)
 
 
 class TestSuavizacaoDoLimiar(unittest.TestCase):
 
-    def test_limiar_muda_aos_poucos(self):
-        det = detector()
+    def test_limiar_muda_aos_poucos(self):            # suavizacao: so no modo de limiar unico
+        det = detector(limiar_modo="adaptativo")
         claro = det.processar(Cena(brilho=200).linha(vertical(160)).imagem())["limiar"]
         escuro = det.processar(Cena(brilho=120).linha(vertical(160)).imagem())["limiar"]
-        cru = detector().processar(Cena(brilho=120).linha(vertical(160)).imagem())["limiar"]
+        cru = detector(limiar_modo="adaptativo").processar(Cena(brilho=120).linha(vertical(160)).imagem())["limiar"]
         self.assertGreater(escuro, cru)       # nao pulou direto para o valor novo
         self.assertLess(escuro, claro)        # mas ja andou na direcao certa
 

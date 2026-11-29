@@ -8,7 +8,7 @@
   },
   "visao": {
     "inicio_roi": 0.45,
-    "limiar_modo": "adaptativo",
+    "limiar_modo": "local",
     "preferencia_bifurcacao": "reto"
   },
   "controle": {

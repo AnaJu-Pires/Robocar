@@ -36,7 +36,12 @@ PADRAO = {
     "visao": {
         "inicio_roi": 0.45,           # fracao da altura onde comeca a regiao analisada
         "n_faixas": 4,                # faixas horizontais (de baixo/perto para cima/longe)
-        "limiar_modo": "adaptativo",  # "adaptativo" | "fixo" | "otsu"
+        "limiar_modo": "local",       # "local" (padrao desde 28/11: cantos e sombras nao viram linha) |
+                                      # "adaptativo" (limiar unico) | "fixo" | "otsu"
+        "fundo_px": 41,               # local: janela do "chao ao redor" (> largura da linha na imagem, ~20 px)
+        "fundo_min": 35,              # local: chao mais escuro que isso (canto preto da lente) e ignorado
+        "razao_local_max": 0.68,      # local: escuro = abaixo de razao x chao ao redor (razao da calibracao,
+                                      #   limitada a este maximo)
         "limiar_fixo": 60.5,          # usado no modo "fixo" (valor do codigo original)
         "razao_limiar_padrao": 0.55,  # limiar/branco quando nao ha calibracao.json
         "razao_min": 0.35,            # limites da razao vinda da calibracao: com contraste baixo
