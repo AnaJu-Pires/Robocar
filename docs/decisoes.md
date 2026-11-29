@@ -547,3 +547,27 @@ parou na **2ª curva** em 3 de 3 voltas (`20261129_174559.csv`, vídeos). Três 
 **Consequências:** 2 testes novos (123). Se ele passar a "serpentear" na reta, baixar `k_frente` ou `kp`; se ainda
 sair na curva, baixar `v_max` ou subir `severidade` (frear antes).
 
+### D-047 — Reconhecer a entrada do box e parar pela distância do encoder
+*29/11/2026 · aceita (distância de parada a calibrar)*
+**Contexto:** com a D-046, 3 de 3 voltas completas até o box (`20261129_180059.csv`, vídeos), mas o robô **passou
+reto e bateu na parede**. O box da pista de testes é um contorno de fita no fim da linha. Ao chegar, a câmera via o
+contorno: a borda de entrada virava "cruzamento" (AVANCANDO) e, logo depois, a **lateral direita do box virava "a
+linha"** (SEGUINDO, erro +0,67): o robô seguia a lateral, saía pelo canto e seguia reto 1,65 s até a parede. Além
+disso, a `v_avanco` 0,10 o encoder mostrou ~7,5 cm/s (não os ~18 estimados): parar por tempo não é confiável.
+**Decisão:**
+* Visão (`det["box"]`): a linha termina numa borda perpendicular, vista na faixa 0 ou 1 (`box_faixa_max`), que sai
+  ≥ `box_lados_rel` (1,5) × largura da linha **para os dois lados**, e **nada estreito continua** acima do miolo da
+  borda (cruzamento, X e marca "|" continuam; as laterais do box sobem perto das pontas). Um trecho largo da faixa
+  seguinte encostado na borda entra nela (borda inclinada). Nas 374 fotos de 28–29/11: as 3 entradas de box
+  reconhecidas, nenhum X, marca ou curva.
+* Controle: box em `box_quadros` (2) quadros seguidos, depois de `box_tempo_minimo_s` (2 s) da largada → AVANCANDO
+  **sem voltar a seguir linha** e parada após `box_cm` (36 cm, **a calibrar**) pelo encoder (motivo "box").
+  "Fim da linha" também passa a parar pela distância (`avanco_cm` 31). Sem encoder, por tempo (`avanco_s`); com
+  encoder, `avanco_max_s` (8 s) de segurança.
+* `controle.Odometro`: distância desde a largada pelo encoder que **mais** contou (o direito não conta),
+  `pulsos_por_cm` 36. O log ganha as colunas `box` e `dist_cm`; a tela mostra a distância ao parar.
+* Visão: a largura de referência só aprende com a linha seguida (antes, o que ficava além de um cruzamento também
+  ensinava).
+**Consequências:** 11 testes novos (134). Se o box oficial for só o fim da linha (sem contorno), o "fim da linha"
+continua valendo.
+

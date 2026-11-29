@@ -204,7 +204,13 @@ Largada pelo botão. Ao terminar, Ctrl+C e `make metricas`. Faça um trecho por 
 X → **fim da linha dentro de um box** de **27 × 17 cm** (resposta da organização: o tamanho do carro + ~1 cm de cada
 lado; ver [01_regulamento.md](01_regulamento.md)).
 
-**Parar dentro do box:** o robô segue reto `controle.avanco_s` (1,65 s) depois de a linha sumir, freia e para. A linha
+**Box com contorno de fita (D-047):** ao reconhecer a entrada, a tela mostra `BOX: RETO`; ele anda `controle.box_cm`
+(36 cm, pelo encoder) e para com `>>> PARADO: box (... cm desde a largada)`. Meça onde o **eixo** parou em relação à
+borda de entrada (meta: ~10,7 cm para dentro). Parou antes: aumente `box_cm` no `config.json` pela diferença; passou:
+diminua. Se ele **não** mostrar `BOX: RETO` e passar reto, mande o diagnóstico (fotos).
+
+**Linha que só acaba (sem contorno):** o robô segue reto `controle.avanco_cm` (31 cm, pelo encoder; sem encoder,
+`avanco_s`) depois de a linha sumir, freia e para. A linha
 some da imagem **19,9 cm** à frente do eixo (medido em 28/11): 1,65 s a ~18 cm/s ≈ 30 cm, para o eixo parar ~10 cm
 depois da borda de entrada de um box de 27 cm.
 * Parou **antes** do box: aumente `avanco_s` (cada +0,1 s ≈ +1,8 cm a `v_avanco` 0,10; estimativa, confira).

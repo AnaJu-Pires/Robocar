@@ -67,6 +67,10 @@ PADRAO = {
                                       #   cruzamento o robo segue pelo trecho de baixo e, sem ele, reto
         "salto_max_frac": 0.35,       # deslocamento maximo aceito em relacao a posicao prevista
         "preferencia_bifurcacao": "reto",  # "reto" | "esquerda" | "direita"
+        "box_faixa_max": 1,           # entrada do box: a linha termina numa borda perpendicular que sai >=
+        "box_lados_rel": 1.5,         #   box_lados_rel x largura da linha para OS DOIS lados, vista ate a faixa
+                                      #   box_faixa_max (0 = a de baixo), sem nada estreito continuando acima do
+                                      #   miolo dela (cruzamento, X e marca "|" continuam). D-047
         "marca_frac_escura": 0.45,    # fracao escura da ROI que conta como "marca" (box)
     },
     "controle": {
@@ -96,6 +100,17 @@ PADRAO = {
                                       # (chassi v1, box 27 cm) sao ~30,6 cm: a v_avanco 0,10 (PWM 0,26,
                                       # ~18,5 cm/s) -> 1,65 s. avanco_s = 0,306 / velocidade em m/s.
                                       # 0 = desliga (volta ao comportamento antigo: girar)
+        "avanco_cm": 31.0,            # com encoder: AVANCANDO para depois de andar isso (mais confiavel que o tempo:
+                                      #   29/11 a 0,10 ele andou so ~12 cm em 1,65 s). 0 = usa so avanco_s
+        "pulsos_por_cm": 36.0,        # encoder (medido em 28/11: 1257 pulsos em 35 cm); 0 = sem encoder
+        "box_cm": 36.0,               # com encoder: depois de reconhecer a entrada do box (borda na faixa 0 ou 1,
+                                      #   ~25 cm a frente do eixo), anda isso e para. Meta: eixo ~10,7 cm depois da
+                                      #   borda de entrada. Parou antes: aumente; passou: diminua (A CALIBRAR)
+        "avanco_max_s": 8.0,          # com encoder: seguranca, AVANCANDO nunca passa disso (a v_avanco 0,10 ele
+                                      #   andou ~7,5 cm/s em 29/11: 36 cm ~ 5 s)
+        "box_quadros": 2,             # entrada do box vista em N quadros seguidos -> AVANCANDO ate parar, sem
+                                      #   voltar a seguir a linha (o contorno do box virava "linha", 29/11, D-047)
+        "box_tempo_minimo_s": 2.0,    # entrada do box so conta depois disso desde a largada
         "v_avanco": 0.10,             # velocidade maxima ao seguir reto sem linha (PWM 0,26 ~ 18 cm/s)
         "v_busca": 0.40,              # giro no lugar ao perder a linha (PWM 0,51). 29/11: com 0,27 (PWM 0,40) o
                                       #   giro para a esquerda nao saia do lugar (encoder parado) (D-046)

@@ -181,6 +181,7 @@ def main():
         print("Fotos de depuracao em", pasta)
 
     armado_ant = False
+    odometro = controle.Odometro(cfg["controle"]["pulsos_por_cm"])
     armar_pendente = bool(link and args.armar)  # a ESP32 so arma depois de estar PRONTO
     estado_ant = estado_foto_ant = ctrl.estado
     n, fps, proc_ms, falhas = 0, 0.0, 0.0, 0
@@ -234,6 +235,7 @@ def main():
                     armar_pendente = False
                 armado = bool(tel and tel["armado"])
                 if armado and not armado_ant:
+                    odometro.zerar(tel)
                     freio.cancelar()
                     detector.resetar()
                     ctrl.iniciar(t)
@@ -243,12 +245,13 @@ def main():
                     print(">>> DESARMADO (%s)" % protocolo.NOMES_ESTADO.get(tel["estado"] if tel else -1, "?"))
                 armado_ant = armado
 
-            esq, dir_, info = ctrl.atualizar(det, t)
+            dist_cm = odometro.atualizar(tel)
+            esq, dir_, info = ctrl.atualizar(det, t, dist_cm)
             if link:   # enviado sempre: mantem o link "vivo" na ESP32; PWM com a zona morta compensada
                 link.enviar_motores(*controle.compensar_zona_morta(esq, dir_, cfg["controle"]["zona_morta"],
                                                                    cfg["controle"]["trim"]))
             if ctrl.estado == controle.PARADO and estado_ant != controle.PARADO:
-                print(">>> PARADO:", ctrl.motivo)
+                print(">>> PARADO: %s%s" % (ctrl.motivo, "" if dist_cm is None else " (%.0f cm desde a largada)" % dist_cm))
                 freio.parou(t)          # zero armado = freio; desarma (roda solta) so depois de freio_s
             if link and freio.hora_de_desarmar(t):
                 link.parar()
@@ -263,7 +266,9 @@ def main():
 
             erro = det["erro"]
             direcao = desenho.rotulo_direcao(erro, margem)
-            if erro is None and ctrl.estado == controle.AVANCANDO:
+            if ctrl.no_box and ctrl.estado == controle.AVANCANDO:
+                direcao = "BOX: RETO"
+            elif erro is None and ctrl.estado == controle.AVANCANDO:
                 direcao = "SEM LINHA: RETO"
             elif erro is None:
                 direcao = "PROCURAR %s" % ("DIREITA" if ctrl.ultimo_lado > 0 else "ESQUERDA")
@@ -291,7 +296,7 @@ def main():
                              estado=ctrl.estado, v=info["v"], u=info["u"], esq=esq, dir=dir_,
                              vbat=tel["vbat"] if tel else None, enc_e=tel["enc_e"] if tel else None,
                              enc_d=tel["enc_d"] if tel else None,
-                             estado_esp32=tel["estado"] if tel else None)
+                             estado_esp32=tel["estado"] if tel else None, box=det["box"], dist_cm=dist_cm)
 
             if janela and n % a_cada == 0:
                 textos = textos_debug(direcao, erro, det, ctrl, info, esq, dir_, fps, proc_ms)

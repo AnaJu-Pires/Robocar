@@ -59,6 +59,24 @@ def compensar_zona_morta(esq, dir_, zona_morta, trim=0.0):
     return um(esq), um(dir_)
 
 
+class Odometro(object):
+    """Distancia andada desde a largada (cm) pelos encoders. Usa o que MAIS contou: um encoder parado
+    (29/11: o da roda direita nunca conta) nao puxa a media para baixo. None sem telemetria/sem encoder."""
+
+    def __init__(self, pulsos_por_cm):
+        self.ppc = float(pulsos_por_cm)
+        self.e0 = self.d0 = None
+
+    def zerar(self, tel):
+        if tel:
+            self.e0, self.d0 = tel["enc_e"], tel["enc_d"]
+
+    def atualizar(self, tel):
+        if not tel or self.ppc <= 0 or self.e0 is None:
+            return None
+        return max(abs(tel["enc_e"] - self.e0), abs(tel["enc_d"] - self.d0)) / self.ppc
+
+
 def _limitar(x, lo, hi):
     return lo if x < lo else hi if x > hi else x
 
@@ -87,6 +105,10 @@ class Controlador(object):
         self.ult_erro = 0.0  # ultimo erro perto/longe vistos (decide AVANCANDO x BUSCANDO)
         self.ult_erro_longe = 0.0
         self.quadros_linha = 0  # quadros seguidos com a linha confirmada, enquanto perdida
+        self.cont_box = 0       # quadros seguidos vendo a entrada do box
+        self.no_box = False     # entrou no box: segue reto ate parar, sem olhar a linha
+        self.dist = None        # distancia andada desde a largada (cm, encoder) ou None
+        self.d_perdeu = None
 
     def iniciar(self, t):
         self._zerar()
@@ -103,15 +125,26 @@ class Controlador(object):
         self.estado = PARADO
         self.motivo = motivo
 
-    def atualizar(self, det, t):
-        """Recebe o resultado da visao; retorna (esquerda, direita, info)."""
+    def atualizar(self, det, t, dist_cm=None):
+        """Recebe o resultado da visao (e a distancia do encoder, se houver); retorna (esquerda, direita, info)."""
         info = {"v": 0.0, "u": 0.0}
+        self.dist = dist_cm
         if self.estado in (AGUARDANDO, PARADO):
             return 0.0, 0.0, info
 
         if self._chegou(det, t):
             self.parar("chegada (marca)")
             return 0.0, 0.0, info
+
+        # entrada do box (29/11): dentro dele o contorno virava "linha" e o robo seguia a borda ate a parede
+        if not self.no_box:
+            perto = det.get("box") and t - self.t_inicio >= self.c["box_tempo_minimo_s"]
+            self.cont_box = self.cont_box + 1 if perto and self.estado in (SEGUINDO, AVANCANDO) else 0
+            if self.cont_box >= self.c["box_quadros"]:
+                self.no_box = True
+                self.estado = SEGUINDO      # (re)comeca a contar a distancia a partir daqui
+        if self.no_box:
+            return self._avancar(t, info)
 
         erro = self._linha_confirmada(det)
         if erro is None:
@@ -196,11 +229,20 @@ class Controlador(object):
         return abs(self.ult_erro) <= lim and abs(self.ult_erro_longe) <= lim
 
     def _avancar(self, t, info):
+        c = self.c
         if self.estado != AVANCANDO:
             self.estado = AVANCANDO
             self.t_perdeu = t
-        if t - self.t_perdeu > self.c["avanco_s"]:
-            self.parar("fim da linha")
+            self.d_perdeu = self.dist
+        dt = t - self.t_perdeu
+        if self.dist is not None and self.d_perdeu is not None and c["avanco_cm"] > 0 and c["box_cm"] > 0:
+            # pelo encoder; o tempo maximo e so seguranca (encoder parado, robo encostado em algo)
+            alvo = c["box_cm"] if self.no_box else c["avanco_cm"]
+            fim = self.dist - self.d_perdeu >= alvo or dt > c["avanco_max_s"]
+        else:
+            fim = dt > c["avanco_s"]
+        if fim:
+            self.parar("box" if self.no_box else "fim da linha")
             return 0.0, 0.0, info
         self.e_ant = None
         v = min(self.v_ant, self.c["v_avanco"]) if self.v_ant > 0 else self.c["v_avanco"]

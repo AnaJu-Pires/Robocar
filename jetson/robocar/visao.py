@@ -147,6 +147,8 @@ class DetectorLinha(object):
         validos = []  # (indice_faixa, x)
         varias_linhas = False
         acima_do_cruzamento = False   # 28/11: no X perto da largada, a faixa de cima pegou o braco do X
+        borda = None                  # 1a faixa "larga": [indice, x da linha, inicio, fim, largura da linha]
+        acima = []                    # centros dos trechos estreitos acima dela
         for i in range(self.n):
             yb = h_roi - i * hf
             ya = max(0, yb - hf)
@@ -179,13 +181,28 @@ class DetectorLinha(object):
                     estado = LARGO          # linha perpendicular ou marca grande
                 else:
                     estado = OK
-                    self.largura_ref[i] = larg if ref_l is None else 0.8 * ref_l + 0.2 * larg
+            # entrada do box (29/11): a linha termina numa borda perpendicular que sai para OS DOIS lados e,
+            # acima do miolo dela, nada estreito continua a linha. Cruzamento, X e marca "|": a linha continua.
+            # A borda inclinada (robo torto, lente) passa para a faixa de cima: os trechos largos encostados nela
+            # na faixa seguinte entram na mesma borda. As laterais do box sobem perto das pontas, fora do miolo.
+            if estado == LARGO and borda is None:
+                ref_b = max(self.largura_ref[i] or 0.0, cfg["largura_ref_min_frac"] * W)
+                borda = [i, validos[-1][1] if validos else previsto, melhor[0], melhor[1], ref_b]
+            elif borda is not None and i > borda[0]:
+                for s in segs:
+                    if s[1] - s[0] + 1 > cfg["fator_largo"] * borda[4]:
+                        if i == borda[0] + 1 and s[0] <= borda[3] + 8 and s[1] >= borda[2] - 8:
+                            borda[2], borda[3] = min(borda[2], s[0]), max(borda[3], s[1])
+                    else:
+                        acima.append(_centro(s))
             if estado == OK and acima_do_cruzamento and cfg["ignorar_acima_cruzamento"]:
                 estado = AUSENTE            # alem de um cruzamento, braco do X ou outra linha: nao segue
             if estado == LARGO:
                 acima_do_cruzamento = True
 
             if estado == OK:
+                # so a linha seguida ensina a largura (29/11: o que ficava alem do X/box viciava a referencia)
+                self.largura_ref[i] = larg if ref_l is None else 0.8 * ref_l + 0.2 * larg
                 validos.append((i, x))
                 self.x_ant[i] = x
             pontos.append((x, y0 + (ya + yb) // 2, larg, estado))
@@ -208,6 +225,16 @@ class DetectorLinha(object):
             if self.frames_sem_linha > 3:
                 self.x_ant = [None] * self.n  # permite readquirir a linha em qualquer posicao
 
+        box = False
+        if borda is not None:
+            i_b, x_b, a_b, b_b, ref_b = borda
+            # metade da distancia ate a ponta mais perto (laterais do box ficam fora), no minimo 2 larguras da linha
+            meio = max(0.5 * min(x_b - a_b, b_b - x_b), 2.0 * ref_b)
+            continua = any(abs(c - x_b) <= meio for c in acima)
+            lados = cfg["box_lados_rel"] * ref_b
+            box = (not continua and i_b <= cfg["box_faixa_max"] and self.n - 1 - i_b >= 2
+                   and x_b - a_b >= lados and b_b - x_b >= lados)
+
         frac_escura = float(np.count_nonzero(mascara)) / mascara.size
         return {
             "erro": erro,                  # -1 (esquerda) .. +1 (direita), faixa mais proxima
@@ -215,6 +242,7 @@ class DetectorLinha(object):
             "inclinacao": inclinacao,      # variacao de x por faixa (normalizada)
             "n_validos": len(validos),
             "cruzamento": any(p[3] == LARGO for p in pontos),
+            "box": box,                    # a linha termina numa borda perpendicular perto (entrada do box)
             "varias_linhas": varias_linhas,
             "marca": frac_escura >= cfg["marca_frac_escura"],
             "frac_escura": frac_escura,

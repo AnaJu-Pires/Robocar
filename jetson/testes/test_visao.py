@@ -131,6 +131,46 @@ class TestLimiarLocal(unittest.TestCase):
         self.assertAlmostEqual(d.processar(x)["erro"], 0.0, delta=0.06)
 
 
+class TestEntradaDoBox(unittest.TestCase):
+    """29/11/2026: a linha termina na borda de um box desenhado com fita; dentro dele o contorno virava
+    "linha" e o robo seguia a lateral ate a parede. A entrada do box tem de ser reconhecida."""
+
+    def _rodar(self, cena, quadros=3):
+        d = detector(limiar_modo="local")
+        for _ in range(5):                                   # vinha seguindo a reta no centro
+            d.processar(Cena(brilho=160).linha(vertical(160), cor=56, espessura=20).imagem())
+        for _ in range(quadros):
+            r = d.processar(cena.imagem())
+        return r
+
+    def test_linha_termina_no_contorno_do_box(self):
+        cena = (Cena(brilho=160).linha([(160, 180), (160, 148)], cor=56, espessura=20)
+                .linha([(70, 148), (250, 148)], cor=56, espessura=14)      # borda de entrada
+                .linha([(70, 148), (60, 0)], cor=56, espessura=14)         # laterais
+                .linha([(250, 148), (260, 0)], cor=56, espessura=14))
+        r = self._rodar(cena)
+        self.assertTrue(r["box"])
+
+    def test_cruzamento_nao_e_box(self):
+        cena = Cena(brilho=160).linha(vertical(160), cor=56, espessura=20).linha([(40, 148), (280, 148)], cor=56)
+        self.assertFalse(self._rodar(cena)["box"])
+
+    def test_marca_curta_nao_e_box(self):
+        cena = Cena(brilho=160).linha(vertical(160), cor=56, espessura=20).linha([(110, 150), (210, 150)], cor=56)
+        self.assertFalse(self._rodar(cena)["box"])
+
+    def test_curva_para_um_lado_nao_e_box(self):
+        cena = (Cena(brilho=160).linha([(160, 180), (160, 148)], cor=56, espessura=20)
+                .linha([(160, 148), (320, 148)], cor=56, espessura=20))
+        self.assertFalse(self._rodar(cena)["box"])
+
+    def test_box_longe_ainda_nao_conta(self):
+        # borda na faixa de cima: sem faixas acima para conferir se a linha continua
+        cena = (Cena(brilho=160).linha([(160, 180), (160, 96)], cor=56, espessura=20)
+                .linha([(70, 96), (250, 96)], cor=56, espessura=14))
+        self.assertFalse(self._rodar(cena)["box"])
+
+
 class TestRejunte(unittest.TestCase):
     """29/11/2026: piso de ceramica - rejunte e veios sao riscos finos; nao podem virar "a linha"."""
 

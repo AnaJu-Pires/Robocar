@@ -3,9 +3,9 @@ import unittest
 from robocar import configuracao, controle
 
 
-def det(erro, erro_longe=None, marca=False, cruzamento=False, n_validos=4):
+def det(erro, erro_longe=None, marca=False, cruzamento=False, n_validos=4, box=False):
     return {"erro": erro, "erro_longe": erro if erro_longe is None else erro_longe, "marca": marca,
-            "cruzamento": cruzamento, "n_validos": n_validos if erro is not None else 0}
+            "cruzamento": cruzamento, "n_validos": n_validos if erro is not None else 0, "box": box}
 
 
 class TestControlador(unittest.TestCase):
@@ -180,6 +180,66 @@ class TestControlador(unittest.TestCase):
         self.c.atualizar(det(0.0, marca=True), 1.1)
         self.c.atualizar(det(0.0, marca=True), 1.2)
         self.assertEqual(self.c.estado, controle.PARADO)
+
+
+class TestBox(unittest.TestCase):
+    """29/11/2026: dentro do box o contorno virava "linha"; o robo seguia a lateral e batia na parede."""
+
+    def setUp(self):
+        self.cfg = configuracao.carregar_config()
+        self.c = controle.Controlador(self.cfg["controle"], self.cfg["parada"])
+        self.c.iniciar(0.0)
+
+    def test_entrada_do_box_segue_reto_sem_olhar_a_linha_e_para_pela_distancia(self):
+        avanco = self.cfg["controle"]["box_cm"]
+        self.c.atualizar(det(0.0), 3.0, 200.0)
+        self.c.atualizar(det(None, cruzamento=True, box=True), 3.02, 201.0)
+        self.c.atualizar(det(None, cruzamento=True, box=True), 3.04, 202.0)   # 2 quadros: entrou
+        self.assertEqual(self.c.estado, controle.AVANCANDO)
+        esq, dir_, _ = self.c.atualizar(det(0.7), 3.10, 205.0)              # lateral do box: ignorada
+        self.assertEqual(self.c.estado, controle.AVANCANDO)
+        self.assertEqual(esq, dir_)
+        self.c.atualizar(det(0.7), 4.0, 202.0 + avanco - 0.5)
+        self.assertEqual(self.c.estado, controle.AVANCANDO)
+        self.c.atualizar(det(0.7), 4.1, 202.0 + avanco + 0.5)
+        self.assertEqual(self.c.estado, controle.PARADO)
+        self.assertEqual(self.c.motivo, "box")
+
+    def test_box_logo_apos_a_largada_nao_conta(self):
+        for k in range(5):
+            self.c.atualizar(det(0.0, box=True), 0.5 + 0.02 * k, 1.0)
+        self.assertEqual(self.c.estado, controle.SEGUINDO)
+
+    def test_um_quadro_so_nao_conta(self):
+        self.c.atualizar(det(0.0, box=True), 3.0, 100.0)
+        self.c.atualizar(det(0.0), 3.02, 101.0)
+        self.c.atualizar(det(0.0, box=True), 3.04, 102.0)
+        self.assertEqual(self.c.estado, controle.SEGUINDO)
+
+    def test_sem_encoder_para_pelo_tempo(self):
+        self.c.atualizar(det(0.0), 3.0)
+        self.c.atualizar(det(None), 3.02)
+        self.c.atualizar(det(None), 3.02 + self.cfg["controle"]["avanco_s"] + 0.01)
+        self.assertEqual(self.c.estado, controle.PARADO)
+
+    def test_encoder_parado_tem_tempo_maximo(self):
+        self.c.atualizar(det(0.0), 3.0, 50.0)
+        self.c.atualizar(det(None), 3.02, 50.0)
+        self.c.atualizar(det(None), 3.02 + self.cfg["controle"]["avanco_s"] + 0.5, 50.0)
+        self.assertEqual(self.c.estado, controle.AVANCANDO, "com encoder, o tempo curto nao vale")
+        self.c.atualizar(det(None), 3.02 + self.cfg["controle"]["avanco_max_s"] + 0.01, 50.0)
+        self.assertEqual(self.c.estado, controle.PARADO)
+
+
+class TestOdometro(unittest.TestCase):
+
+    def test_usa_o_encoder_que_mais_contou(self):
+        o = controle.Odometro(36.0)
+        self.assertIsNone(o.atualizar({"enc_e": 10, "enc_d": 0}))       # antes de zerar na largada
+        o.zerar({"enc_e": 100, "enc_d": 7})
+        self.assertAlmostEqual(o.atualizar({"enc_e": 460, "enc_d": 7}), 10.0)   # direito parado (29/11)
+        self.assertIsNone(o.atualizar(None))
+        self.assertIsNone(controle.Odometro(0).atualizar({"enc_e": 1, "enc_d": 1}))
 
 
 class TestZonaMorta(unittest.TestCase):
