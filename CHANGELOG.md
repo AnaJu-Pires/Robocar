@@ -3,6 +3,9 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Corrigido (29/11/2026, D-045: robô virando para o lado contrário)
+- Logs e vídeo de 28/11: o robô vira para o lado **oposto** ao comando (motores aparentemente nos conectores trocados). Nova opção `esp32.trocar_motores` (padrão false; troca comandos e encoders na Jetson) e `make movimento OPCOES="--armar --lados"` (só a roda esquerda, só a direita, giro para a direita, com aviso na tela) para confirmar. Roteiro: etapa 5a.
+- Visão: trecho com espessura média abaixo de 0,4 × a largura da linha não é candidato (rejunte e veios do piso). Controle: com a linha perdida, só volta a seguir com a linha em ≥ 2 faixas por ≥ 2 quadros. 8 testes novos.
 ### Corrigido (29/11/2026, D-044)
 - Controle: roda de dentro nunca a zero (`giro_max_frac` 0,7: 0 era freio na ESP32); termo integral (`ki` 0,3, `i_max` 0,15); `trim` para motor mais fraco no `seguir_linha.py` e no `make movimento --trim`. Roteiro: etapa 5b (teste de reta). 4 testes novos.
 ### Corrigido (29/11/2026, D-043)
@@ -43,7 +46,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões n
 ### Adicionado (27/11/2026, trabalhar só pelo SSH)
 - `make fotos` / `seguir_linha.py --fotos [SEG]`: sem janela, salva imagem + máscara a cada SEG s e nos eventos (largada, linha sumiu, parou) em `dados/capturas/<data>/`.
 - Log CSV com flush a cada 0,5 s e fsync numa thread a cada 2 s: o corte da chave não apaga mais a corrida (o log `20261121_204647.csv` do cartão ficou só com o cabeçalho).
-- `camera.trava_balanco_branco` (awblock), junto da trava de exposição que já existia. 7 testes novos (`test_registro.py`).
+- `camera.trava_balanco_branco` (awblock), junto da trava de exposição que já existia. 8 testes novos (`test_registro.py`).
 ### Alterado (27/11/2026, seguir a linha: fim da linha, cruzamento e freio)
 - Controle: novo estado **AVANCANDO** (D-038). Linha some indo reto (`|erro|`, `|erro_longe|` ≤ `reto_max_erro` 0,25) ou num cruzamento: segue reto a no máximo `v_avanco` (0,25) por até `avanco_s` (0,35 s); a linha voltou → segue; não voltou → PARADO "fim da linha" (box). Na curva continua girando (BUSCANDO). `avanco_s` = 0 volta ao comportamento antigo.
 - `seguir_linha.py`: ao parar, mantém zero armado (freio) por `parada.freio_s` (0,5 s) antes de desarmar; antes desarmava na hora e a roda ficava solta. `make metricas` conta "vezes que seguiu reto sem linha". 9 testes novos.
@@ -64,7 +67,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões n
 - O MOSFET da luz sai da placa e vai para um módulo junto da luz (J2 de 3 vias: 5V, LUZ, GND). Chicote do J41 com 8 fios (15–20, 2 e 6).
 - Chassi v4: passa-fios dos motores no andar 3 para a frente da placa da ESP32 (o do motor direito ficava embaixo da placa de interface). Nova verificação "cabo não atravessa placa de circuito" (e teste negativo), que corrigiu também as rotas do VM esquerdo, do VBAT e do chicote do J41. Fios do VM: ≥ 216 / 156 mm.
 ### Adicionado (27/11/2026, rodada 2)
-- Luz da câmera e LED amarelo "código rodando" na placa extra, que vira placa de interface (D-033): `jetson/robocar/leds.py`. A luz (J41 pino 15, IRLZ44N, 5 V regulados) acende antes de abrir a câmera no `seguir_linha.py` e no `calibrar.py`, apaga ao sair e com 5 quadros seguidos sem imagem; o amarelo (pino 19) pisca 1 Hz esperando e 4 Hz andando. `seguir_linha.py --sem-leds`. O serviço `botao-desligar` exporta os 2 pinos e libera a escrita para o programa do robô (`Before=robocar.service`). 7 testes novos (6 em `test_leds.py`, 1 no serviço).
+- Luz da câmera e LED amarelo "código rodando" na placa extra, que vira placa de interface (D-033): `jetson/robocar/leds.py`. A luz (J41 pino 15, IRLZ44N, 5 V regulados) acende antes de abrir a câmera no `seguir_linha.py` e no `calibrar.py`, apaga ao sair e com 5 quadros seguidos sem imagem; o amarelo (pino 19) pisca 1 Hz esperando e 4 Hz andando. `seguir_linha.py --sem-leds`. O serviço `botao-desligar` exporta os 2 pinos e libera a escrita para o programa do robô (`Before=robocar.service`). 8 testes novos (6 em `test_leds.py`, 1 no serviço).
 - Chassi v4: placa extra de 30 × 18 para 40 × 18 mm, LED amarelo no modelo e chicote do J41 com 7 fios (pinos 15–20 + pino 2). 51 verificações e 30 testes negativos passam; DXF, PDF, STEP e imagens regerados.
 ### Adicionado (27/11/2026, rodada 1)
 - `make metricas` (`jetson/metricas_log.py`, `robocar/metricas.py`): números da corrida a partir do log CSV (tempo andando, distância e velocidade pelos encoders, vezes que perdeu a linha, % de quadros com linha, |erro| p50/p95, cruzamentos, fps real, maior travada, processamento, queda da bateria). 4 testes.

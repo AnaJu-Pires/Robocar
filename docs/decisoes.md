@@ -497,3 +497,28 @@ robô girava com ela travada e passava da linha.
 (`ki` 0,3, limitado a `i_max` 0,15) que compensa sozinho um lado mais fraco; **`trim`** (> 0 = mais força na roda
 esquerda) aplicado ao PWM no `seguir_linha.py` e no `make movimento` (`--trim`), para calibrar no teste de reta.
 
+### D-045 — O robô virava para o lado contrário do comando; rejunte e linha "achada" em uma faixa só
+*29/11/2026 · proposta (confirmar no teste 5a)*
+**Contexto:** em 4 das 5 voltas de 28/11 (`20261128_220820.csv`) o erro cresceu sem parar **enquanto** o controle
+mandava virar para o lado da linha (ex.: erro +0,02 → +0,99 em 1 s com E 0,20 e D 0,00, que deveria virar para a
+direita). No vídeo da 1ª volta o comando era virar para a **esquerda** (E 0, D 0,20) e o robô girou para a **direita**.
+Sinal certo no código (erro > 0 = linha à direita = roda esquerda mais rápida); o retorno físico é invertido, como se
+os motores estivessem nos conectores trocados. Bate com: (a) T05 (21/11), em que as duas rodas giravam ao contrário e
+os dois `INVERTER_*` foram trocados; (b) `trim` 0,08 ("mais força na esquerda") fez o robô puxar **mais** para a
+esquerda; (c) só o encoder do canal "esquerdo" nunca conta. O usuário conferiu a placa com o multímetro (28/11):
+todos os fios com continuidade. Depois de perder a linha, o robô também "achava" a linha em pedaços de sombra ou no
+canto da imagem, numa faixa só (erro ±0,99), e virava atrás deles.
+**Decisão:** sem mudar pinagem nem protocolo:
+* `esp32.trocar_motores` (padrão **false**): a Jetson troca esquerda e direita nos comandos e nos encoders
+  (`LinkESP32(trocar_lados=...)`). A equipe liga depois de confirmar com `make movimento OPCOES="--armar --lados"`
+  (só a roda esquerda, só a direita, giro para a direita). Alternativa definitiva: trocar os cabos na placa.
+* Visão: trecho com espessura média (pixels escuros por linha da faixa) < `largura_min_rel` (0,4) × largura típica
+  da linha não é candidato: rejunte, veio e risco de até ~4 px saem; a fita tem 18–27 px.
+* Controle: com a linha perdida (BUSCANDO/AVANCANDO), só volta a seguir com a linha em ≥ `readquirir_faixas` (2)
+  faixas por ≥ `readquirir_quadros` (2) quadros seguidos. Seguindo, uma faixa continua bastando.
+* Testado e descartado: abertura de 5 px (apagava a fita longe e quase deitada, ~6 px de altura) e "chão ao redor"
+  por fechamento morfológico (pegava sombras largas que a mediana ignora).
+**Consequências:** nas 150 + 68 fotos de 28/11, as detecções de uma faixa só em sombra/canto somem; nas fotos com a
+linha, ela continua achada (3–4 faixas). 8 testes novos. Se o teste 5a mostrar os lados certos, a causa é outra:
+mandar o diagnóstico antes de mexer em ganhos.
+

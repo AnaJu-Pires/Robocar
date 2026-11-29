@@ -161,7 +161,27 @@ Frente, giro e ré, com os pulsos dos encoders de cada etapa.
 **Critério:** sentido certo nas duas rodas; os dois encoders contando e com o sinal coerente. **Mandar:** a saída do
 terminal.
 
+## Etapa 5a — Os lados: o comando "esquerda" chega na roda esquerda? (rodas no ar, 1 min)
+
+Em 28/11 o robô virava para o lado **contrário** do comando (D-045). Antes de qualquer volta na pista:
+```bash
+make movimento OPCOES="--armar --lados"
+```
+Robô com as rodas no ar, olhando **por trás** (câmera apontando para longe de você). A tela avisa o que deve
+acontecer em cada etapa: só a roda **esquerda**, só a **direita** e um giro para a **direita** (esquerda para a frente,
+direita para trás).
+* Girou a roda **errada** (a direita quando a tela diz "SO a roda ESQUERDA"): os motores estão nos conectores
+  trocados. Abra o `config.json` (`nano jetson/config/config.json`) e, dentro de `"esp32"`, deixe
+  `"trocar_motores": true` (ex.: `"esp32": {"porta": null, "trocar_motores": true}`). Rode de novo: agora tem de
+  girar a roda certa. (Alternativa definitiva: trocar os cabos dos motores e dos encoders de lado na placa.)
+* Girou a roda certa: não mude nada.
+
+**Mandar:** a saída da tela e qual roda girou em cada etapa.
+
 ## Etapa 5b — Reta com as duas rodas iguais (trim)
+
+**Só depois da 5a.** Com os lados trocados, o `trim` também agia no lado errado (em 28/11, `trim` 0,08 fez o robô
+puxar **mais** para a esquerda).
 
 Robô no chão, alinhado sobre uma fita reta de ~1 m (sem a câmera mandar nada):
 ```bash
@@ -173,7 +193,10 @@ certo vai no `config.json`: `"controle": {"trim": 0.08}` (por exemplo).
 
 ## Etapa 6 — Pista, devagar
 
-Comece com `"v_max": 0.25` no `config.json`. Robô no início da linha:
+**Só depois da 5a.** Velocidade padrão (`v_max` 0,15, ~24 cm/s). Prefira um fundo **liso e claro** (cartolina,
+lona, piso sem juntas): no piso de cerâmica de 28/11 havia rejunte, veios e sombras grandes. Desde 29/11 a visão
+descarta riscos finos (rejunte) e, com a linha perdida, só volta a seguir uma linha vista em 2 faixas por 2 quadros
+seguidos (D-045). Robô no início da linha:
 ```bash
 make carro OPCOES="--fotos 1"
 ```
@@ -181,8 +204,10 @@ Largada pelo botão. Ao terminar, Ctrl+C e `make metricas`. Faça um trecho por 
 X → **fim da linha dentro de um box** de **27 × 17 cm** (resposta da organização: o tamanho do carro + ~1 cm de cada
 lado; ver [01_regulamento.md](01_regulamento.md)).
 
-**Parar dentro do box:** o robô segue reto `controle.avanco_s` (0,5 s) depois de a linha sumir, freia e para. A linha some da imagem **19,9 cm** à frente do eixo (medido em 28/11): com 0,5 s o eixo deve parar perto do fim da linha.
-* Parou **antes** do box: aumente `avanco_s` (cada +0,1 s ≈ +4 cm a `v_avanco` 0,25; estimativa, confira).
+**Parar dentro do box:** o robô segue reto `controle.avanco_s` (1,65 s) depois de a linha sumir, freia e para. A linha
+some da imagem **19,9 cm** à frente do eixo (medido em 28/11): 1,65 s a ~18 cm/s ≈ 30 cm, para o eixo parar ~10 cm
+depois da borda de entrada de um box de 27 cm.
+* Parou **antes** do box: aumente `avanco_s` (cada +0,1 s ≈ +1,8 cm a `v_avanco` 0,10; estimativa, confira).
 * Passou do box: diminua.
 
 **Critério:** completa cada trecho sem "linha perdida" e para dentro do box em 5 de 5 tentativas. **Mandar:**

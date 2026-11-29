@@ -38,13 +38,14 @@ jetson/
 
 ## 3. Visão (visao.py)
 
-1. ROI = parte inferior da imagem (`inicio_roi`). Limiar → máscara de pixels escuros. Abertura 3 × 3 remove ruído.
+1. ROI = parte inferior da imagem (`inicio_roi`). Limiar → máscara de pixels escuros. Abertura 3 × 3 remove ruído. Padrão desde 28/11: limiar **local** (cada pixel comparado com a mediana do chão ao redor, D-042).
 2. **Limiar adaptativo:** `limiar = razao × percentil90(ROI)`. A `razao` vem da calibração (limiar/branco). Acompanha a iluminação do local e a exposição automática ([decisoes.md](decisoes.md) D-003).
 3. A ROI é dividida em `n_faixas` faixas, de baixo para cima. Em cada faixa: perfil de colunas escuras → segmentos contínuos.
 4. O segmento escolhido é o **mais próximo da posição prevista**, extrapolada das faixas de baixo ou do quadro anterior. Assim:
    * em cruzamentos e interseções em X o robô continua na linha que seguia;
    * segmento **largo demais** (linha perpendicular ou marca) não é usado → `cruzamento`;
    * segmento **longe demais** da previsão (outra linha, ruído) não é usado.
+   * segmento **fino demais** (espessura média < `largura_min_rel` × largura típica da linha: rejunte, veio, risco) nem é candidato ([D-045](decisoes.md)).
 5. Saídas:
    * `erro` (faixa mais próxima, −1 = esquerda … +1 = direita);
    * `erro_longe` (faixa válida mais distante);
@@ -60,6 +61,8 @@ jetson/
 * Subida de `v` limitada a `acel_max` (fração do PWM por segundo, padrão 2,0 ≈ 0,4 g): o chassi v3 levanta a esfera acima de ~0,47 g ([D-030](decisoes.md)). Só a subida: frear e virar continuam imediatos. Na largada, 0 → 0,35 leva 0,18 s.
 * Linha sumiu **indo reto** (último `|erro|` e `|erro_longe|` ≤ `reto_max_erro`) ou num **cruzamento**: estado AVANCANDO, segue reto a no máximo `v_avanco` por até `avanco_s`. Se a linha volta, segue normalmente (cruzamento, falha na fita); se não volta, PARADO "fim da linha" — é assim que o robô entra no box e para ([D-038](decisoes.md)).
 * Linha sumiu **numa curva**: BUSCANDO, gira para o último lado visto por até `tempo_busca_s`; depois PARADO.
+* Com a linha perdida (BUSCANDO ou AVANCANDO), uma detecção só conta depois de aparecer em ≥ `readquirir_faixas` faixas por ≥ `readquirir_quadros` quadros seguidos: um pedaço de sombra ou do canto da imagem numa faixa só não faz o robô virar atrás dele ([D-045](decisoes.md)).
+* A ESP32 recebe esquerda e direita trocadas quando `esp32.trocar_motores` = true (motores nos conectores trocados; conferir com `make movimento OPCOES="--armar --lados"`, [D-045](decisoes.md)).
 * Ao parar (PARADO), a Jetson ainda manda motores em zero por `parada.freio_s` (a ESP32 armada com zero = freio) e só então desarma; desarmada, a roda fica solta.
 * Marca do box (opcional): parada após `tempo_minimo_s` e `frames_confirmacao` quadros seguidos.
 * Os ganhos atuais (`kp` 0,6, `kd` 0,05, `k_frente` 0,3, `v_max` 0,35) são **iniciais e conservadores**. O ajuste é feito na pista com os logs.
@@ -79,7 +82,9 @@ jetson/
 | Bifurcação e box | `visao.preferencia_bifurcacao`, `visao.marca_frac_escura`, `parada.*` |
 | Comportamento na pista | `controle.kp`, `kd`, `k_frente`, `v_max`, `v_min`, `severidade_max`, `acel_max`, `giro_max_frac` |
 | Limiar local (padrão): cantos e sombras não viram linha | `visao.limiar_modo`, `fundo_px`, `fundo_min`, `razao_local_max` ([D-042](decisoes.md)) |
-| Perda de linha, fim da linha e box | `controle.reto_max_erro`, `avanco_s`, `v_avanco`, `tempo_busca_s`, `v_busca`, `parada.freio_s` |
+| Perda de linha, fim da linha e box | `controle.reto_max_erro`, `avanco_s`, `v_avanco`, `tempo_busca_s`, `v_busca`, `readquirir_faixas`, `readquirir_quadros`, `parada.freio_s` |
+| Piso com juntas, veios e riscos | `visao.largura_min_rel`, `abertura_px` ([D-045](decisoes.md)) |
+| Motores nos conectores trocados | `esp32.trocar_motores` ([D-045](decisoes.md)) |
 
 ## 6. Dados de teste
 
