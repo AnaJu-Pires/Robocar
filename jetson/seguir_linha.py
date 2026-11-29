@@ -296,7 +296,8 @@ def main():
                              estado=ctrl.estado, v=info["v"], u=info["u"], esq=esq, dir=dir_,
                              vbat=tel["vbat"] if tel else None, enc_e=tel["enc_e"] if tel else None,
                              enc_d=tel["enc_d"] if tel else None,
-                             estado_esp32=tel["estado"] if tel else None, box=det["box"], dist_cm=dist_cm)
+                             estado_esp32=tel["estado"] if tel else None, box=det["box"], dist_cm=dist_cm,
+                             destravar=info.get("destravar"))
 
             if janela and n % a_cada == 0:
                 textos = textos_debug(direcao, erro, det, ctrl, info, esq, dir_, fps, proc_ms)

@@ -571,3 +571,20 @@ disso, a `v_avanco` 0,10 o encoder mostrou ~7,5 cm/s (não os ~18 estimados): pa
 **Consequências:** 11 testes novos (134). Se o box oficial for só o fim da linha (sem contorno), o "fim da linha"
 continua valendo.
 
+### D-048 — Destravar na largada e ajuste da parada no box
+*29/11/2026 · aceita*
+**Contexto:** com a D-047, **3 de 3 voltas pararam no box** (`20261129_181437.csv`, "BOX: RETO" nas 3), a
+36,1–36,7 cm do reconhecimento da entrada. Na 1ª, a traseira ficou ~1 cm em cima da borda de entrada; nas outras
+duas, "perfeito". Mas nas voltas 2 e 3 o robô **não saiu do lugar** por 8 s (comando ~0,38 = PWM ~0,49 nas duas
+rodas; encoder parado) até um empurrão; na 3ª, girando com a roda de fora a 0,46 também ficou parado. Na 1ª saiu na
+hora. Atrito de partida (esfera no piso/rejunte), não comando.
+**Decisão:**
+* **Destravar** (`controle.destravar_*`): com as rodas comandadas e o encoder parado por 0,5 s, soma força aos
+  poucos (0,6 por s, até +0,3) a cada roda comandada, até o encoder andar 0,5 cm; aí tira. Sem resposta por mais
+  1 s com a força máxima, desiste até a próxima largada e avisa (encoder solto não pode virar "força extra" eterna).
+  Vale seguindo, avançando e no giro de busca. Log: coluna `destravar`.
+* `controle.Odometro` passa a somar o |movimento| de cada encoder (cresce sempre, também girando no lugar).
+* `box_cm` 36 → **37,5** (traseira em cima da borda numa volta; margem do box de 27 cm com o chassi de 24,6 cm:
+  2,4 cm no total).
+**Consequências:** 3 testes novos (137).
+

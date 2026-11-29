@@ -103,11 +103,16 @@ PADRAO = {
         "avanco_cm": 31.0,            # com encoder: AVANCANDO para depois de andar isso (mais confiavel que o tempo:
                                       #   29/11 a 0,10 ele andou so ~12 cm em 1,65 s). 0 = usa so avanco_s
         "pulsos_por_cm": 36.0,        # encoder (medido em 28/11: 1257 pulsos em 35 cm); 0 = sem encoder
-        "box_cm": 36.0,               # com encoder: depois de reconhecer a entrada do box (borda na faixa 0 ou 1,
+        "box_cm": 37.5,               # com encoder: depois de reconhecer a entrada do box (borda na faixa 0 ou 1,
                                       #   ~25 cm a frente do eixo), anda isso e para. Meta: eixo ~10,7 cm depois da
-                                      #   borda de entrada. Parou antes: aumente; passou: diminua (A CALIBRAR)
+                                      #   borda de entrada. Parou antes: aumente; passou: diminua. 29/11: 36 -> traseira
+                                      #   ~1 cm em cima da borda numa de 3 voltas -> 37,5 (D-048)
         "avanco_max_s": 8.0,          # com encoder: seguranca, AVANCANDO nunca passa disso (a v_avanco 0,10 ele
                                       #   andou ~7,5 cm/s em 29/11: 36 cm ~ 5 s)
+        "destravar_apos_s": 0.5,      # rodas comandadas e encoder parado por isso: soma forca aos poucos
+        "destravar_taxa": 0.6,        #   (por s) ate destravar_max, ate o robo se mexer (29/11: ficou 8 s parado
+        "destravar_max": 0.3,         #   na largada ate um empurrao). Sem resposta por destravar_desiste_s com a
+        "destravar_desiste_s": 1.0,   #   forca maxima, desiste ate a proxima largada. destravar_max 0 = desliga
         "box_quadros": 2,             # entrada do box vista em N quadros seguidos -> AVANCANDO ate parar, sem
                                       #   voltar a seguir a linha (o contorno do box virava "linha", 29/11, D-047)
         "box_tempo_minimo_s": 2.0,    # entrada do box so conta depois disso desde a largada

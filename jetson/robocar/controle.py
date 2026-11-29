@@ -60,21 +60,28 @@ def compensar_zona_morta(esq, dir_, zona_morta, trim=0.0):
 
 
 class Odometro(object):
-    """Distancia andada desde a largada (cm) pelos encoders. Usa o que MAIS contou: um encoder parado
-    (29/11: o da roda direita nunca conta) nao puxa a media para baixo. None sem telemetria/sem encoder."""
+    """Caminho andado desde a largada (cm) pelos encoders: soma do |movimento| de cada encoder e usa o que
+    MAIS contou (29/11: o da roda direita nunca conta e nao pode puxar para baixo). Sempre cresce, inclusive
+    girando no lugar (serve para saber se o robo esta se mexendo). None sem telemetria ou sem encoder."""
 
     def __init__(self, pulsos_por_cm):
         self.ppc = float(pulsos_por_cm)
-        self.e0 = self.d0 = None
+        self.ant = None
+        self.soma = [0, 0]
 
     def zerar(self, tel):
         if tel:
-            self.e0, self.d0 = tel["enc_e"], tel["enc_d"]
+            self.ant = (tel["enc_e"], tel["enc_d"])
+            self.soma = [0, 0]
 
     def atualizar(self, tel):
-        if not tel or self.ppc <= 0 or self.e0 is None:
+        if not tel or self.ppc <= 0 or self.ant is None:
             return None
-        return max(abs(tel["enc_e"] - self.e0), abs(tel["enc_d"] - self.d0)) / self.ppc
+        atual = (tel["enc_e"], tel["enc_d"])
+        for k in (0, 1):
+            self.soma[k] += abs(atual[k] - self.ant[k])
+        self.ant = atual
+        return max(self.soma) / self.ppc
 
 
 def _limitar(x, lo, hi):
@@ -109,6 +116,9 @@ class Controlador(object):
         self.no_box = False     # entrou no box: segue reto ate parar, sem olhar a linha
         self.dist = None        # distancia andada desde a largada (cm, encoder) ou None
         self.d_perdeu = None
+        self.t_mov = None       # destravar: ultimo instante/distancia em que o encoder andou
+        self.d_mov = None
+        self.destravar_desistiu = False
 
     def iniciar(self, t):
         self._zerar()
@@ -127,8 +137,38 @@ class Controlador(object):
 
     def atualizar(self, det, t, dist_cm=None):
         """Recebe o resultado da visao (e a distancia do encoder, se houver); retorna (esquerda, direita, info)."""
-        info = {"v": 0.0, "u": 0.0}
         self.dist = dist_cm
+        esq, dir_, info = self._atualizar(det, t)
+        b = self._destravar(t, esq, dir_)
+        if b > 0:
+            def somar(w):
+                return w if w == 0 else (1.0 if w > 0 else -1.0) * min(1.0, abs(w) + b)
+            esq, dir_ = somar(esq), somar(dir_)
+        info["destravar"] = b
+        return esq, dir_, info
+
+    def _destravar(self, t, esq, dir_):
+        """29/11: armado e mandando ~50 % de PWM, o robo ficou 8 s parado na largada ate um empurrao (atrito
+        da esfera no piso). Se o encoder nao anda por destravar_apos_s com as rodas comandadas, soma forca
+        aos poucos (destravar_taxa por s, ate destravar_max) ate ele se mexer. Sem resposta mesmo assim por
+        destravar_desiste_s, desiste ate a proxima largada (encoder parado: nao da para saber se andou)."""
+        c = self.c
+        ativo = (self.dist is not None and c["destravar_max"] > 0 and not self.destravar_desistiu
+                 and self.estado in (SEGUINDO, AVANCANDO, BUSCANDO) and max(abs(esq), abs(dir_)) >= 0.05)
+        if not ativo or self.d_mov is None or self.dist - self.d_mov >= 0.5:
+            self.t_mov, self.d_mov = t, self.dist
+            return 0.0
+        parado = t - self.t_mov - c["destravar_apos_s"]
+        if parado <= 0:
+            return 0.0
+        if parado > c["destravar_max"] / c["destravar_taxa"] + c["destravar_desiste_s"]:
+            self.destravar_desistiu = True
+            print("AVISO: forca extra nao fez o encoder andar; desligada ate a proxima largada (encoder solto?)")
+            return 0.0
+        return min(c["destravar_max"], c["destravar_taxa"] * parado)
+
+    def _atualizar(self, det, t):
+        info = {"v": 0.0, "u": 0.0}
         if self.estado in (AGUARDANDO, PARADO):
             return 0.0, 0.0, info
 

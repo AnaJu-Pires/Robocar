@@ -231,6 +231,49 @@ class TestBox(unittest.TestCase):
         self.assertEqual(self.c.estado, controle.PARADO)
 
 
+class TestDestravar(unittest.TestCase):
+    """29/11: mandando ~50 % de PWM o robo ficou 8 s parado na largada (encoder parado) ate um empurrao."""
+
+    def setUp(self):
+        self.cfg = configuracao.carregar_config()
+        self.cc = self.cfg["controle"]
+        self.c = controle.Controlador(self.cc, self.cfg["parada"])
+        self.c.iniciar(0.0)
+
+    def _passos(self, t0, t1, dist=lambda t: 0.0):
+        r = None
+        t = t0
+        while t <= t1 + 1e-9:
+            r = self.c.atualizar(det(0.0), t, dist(t))
+            t += 0.02
+        return r
+
+    def test_soma_forca_aos_poucos_e_tira_quando_anda(self):
+        esq0, _, info = self._passos(0.0, 0.4)
+        self.assertEqual(info["destravar"], 0.0)
+        esq, dir_, info = self._passos(0.42, 0.9)
+        self.assertGreater(info["destravar"], 0.1)
+        self.assertGreater(esq, esq0 + 0.1)
+        self.assertLessEqual(info["destravar"], self.cc["destravar_max"] + 1e-9)
+        _, _, info = self._passos(0.92, 1.0, dist=lambda t: 5.0 + 20 * t)    # andou: sem forca extra
+        self.assertEqual(info["destravar"], 0.0)
+
+    def test_desiste_se_o_encoder_nunca_anda(self):
+        fim = self.cc["destravar_apos_s"] + self.cc["destravar_max"] / self.cc["destravar_taxa"]
+        _, _, info = self._passos(0.0, fim + self.cc["destravar_desiste_s"] + 0.1)
+        self.assertEqual(info["destravar"], 0.0)
+        self.assertTrue(self.c.destravar_desistiu)
+        self.c.iniciar(10.0)                                                 # nova largada: volta a valer
+        self.assertFalse(self.c.destravar_desistiu)
+
+    def test_sem_encoder_nao_mexe(self):
+        t = 0.0
+        while t < 2.0:
+            _, _, info = self.c.atualizar(det(0.0), t)
+            self.assertEqual(info["destravar"], 0.0)
+            t += 0.02
+
+
 class TestOdometro(unittest.TestCase):
 
     def test_usa_o_encoder_que_mais_contou(self):
@@ -238,6 +281,7 @@ class TestOdometro(unittest.TestCase):
         self.assertIsNone(o.atualizar({"enc_e": 10, "enc_d": 0}))       # antes de zerar na largada
         o.zerar({"enc_e": 100, "enc_d": 7})
         self.assertAlmostEqual(o.atualizar({"enc_e": 460, "enc_d": 7}), 10.0)   # direito parado (29/11)
+        self.assertAlmostEqual(o.atualizar({"enc_e": 280, "enc_d": 7}), 15.0)   # girando de volta: soma
         self.assertIsNone(o.atualizar(None))
         self.assertIsNone(controle.Odometro(0).atualizar({"enc_e": 1, "enc_d": 1}))
 

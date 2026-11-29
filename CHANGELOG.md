@@ -3,6 +3,8 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Adicionado (29/11/2026, D-048: destravar na largada)
+- Controle: com as rodas comandadas e o encoder parado por 0,5 s, soma força aos poucos (até +0,3) até o robô se mexer; desiste e avisa se nem assim o encoder andar. `Odometro` soma o movimento de cada encoder. `box_cm` 37,5. Log com `destravar`. 3 testes novos (137).
 ### Adicionado (29/11/2026, D-047: box)
 - Visão reconhece a **entrada do box** (linha termina numa borda perpendicular dos dois lados, sem continuar acima): o robô segue reto sem olhar a linha e para depois de `controle.box_cm` (36 cm, a calibrar) **pelo encoder** (`controle.Odometro`, `pulsos_por_cm` 36). "Fim da linha" também para pela distância (`avanco_cm` 31); `avanco_max_s` de segurança. Log com `box` e `dist_cm`; tela mostra `BOX: RETO` e a distância ao parar. Largura de referência só aprende com a linha seguida. 11 testes novos (134).
 ### Corrigido (29/11/2026, D-046: parava na 2ª curva)
