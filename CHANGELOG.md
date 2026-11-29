@@ -3,6 +3,8 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Alterado (29/11/2026, pista com os lados certos)
+- `config.json`: `controle.v_max` 0,15 → **0,40** a pedido da equipe (com os lados certos, o robô estava lento para sair do lugar). PWM = 0,18 + 0,82 × 0,40 ≈ 0,51 (~2× a velocidade anterior, estimativa). `v_min` continua 0,10 (curvas).
 ### Alterado (29/11/2026, D-045 confirmada)
 - Teste dos lados confirmou os motores nos conectores trocados: `config.json` com `esp32.trocar_motores` = true. Aviso na `docs/10_placa_unica.md` para ligar certo na placa nova e voltar para false.
 ### Corrigido (29/11/2026, D-045: robô virando para o lado contrário)
