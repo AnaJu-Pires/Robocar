@@ -3,6 +3,8 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Corrigido (29/11/2026, D-044)
+- Controle: roda de dentro nunca a zero (`giro_max_frac` 0,7: 0 era freio na ESP32); termo integral (`ki` 0,3, `i_max` 0,15); `trim` para motor mais fraco no `seguir_linha.py` e no `make movimento --trim`. Roteiro: etapa 5b (teste de reta). 4 testes novos.
 ### Corrigido (29/11/2026, D-043)
 - `controle.compensar_zona_morta`: PWM = 0,18 + 0,82 × comando (0 = freio); velocidades redefinidas acima da zona morta (`v_max` 0,15, `v_min` 0,10, `v_avanco` 0,10, `v_busca` 0,27, `avanco_s` 1,65 s) e ganhos menores (`kp` 0,30, `k_frente` 0,10).
 - Visão: nada além de um cruzamento conta como linha (`ignorar_acima_cruzamento`); piso na largura de referência (`largura_ref_min_frac` 4 %). 5 testes novos.

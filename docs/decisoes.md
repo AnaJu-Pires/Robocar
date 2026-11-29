@@ -486,3 +486,14 @@ linha, "viciada" por mãos e sombras durante a espera da largada, fez a linha no
   (linha normal vira cruzamento, 0 faixas válidas).
 **Consequências:** o `make movimento` continua em PWM direto (sem compensação). 5 testes novos.
 
+### D-044 — Roda de dentro nunca a zero (freio), integral e trim para motor mais fraco
+*29/11/2026 · aceita*
+**Contexto:** com a D-043, em 3 de 5 voltas o robô começou seguindo e saiu para a **esquerda** (`20261128_220817.csv`,
+vídeos). Na volta 2, com as rodas quase iguais (E 0,16, D 0,14 — até puxando para a direita), a linha foi do centro a
++0,30 em menos de 0,5 s: **o motor esquerdo rende menos**. (O encoder esquerdo também nunca contou: conferir cabo e
+conector do motor esquerdo.) Ao corrigir, a roda de dentro recebia exatamente 0, que na ESP32 armada é **freio**: o
+robô girava com ela travada e passava da linha.
+**Decisão:** `giro_max_frac` 1,0 → **0,7** (a roda de dentro fica em ≥ 30 % de v, nunca zero); termo **integral**
+(`ki` 0,3, limitado a `i_max` 0,15) que compensa sozinho um lado mais fraco; **`trim`** (> 0 = mais força na roda
+esquerda) aplicado ao PWM no `seguir_linha.py` e no `make movimento` (`--trim`), para calibrar no teste de reta.
+

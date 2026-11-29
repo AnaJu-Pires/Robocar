@@ -43,13 +43,15 @@ class FreioFinal(object):
         return False
 
 
-def compensar_zona_morta(esq, dir_, zona_morta):
+def compensar_zona_morta(esq, dir_, zona_morta, trim=0.0):
     """Comando de roda w em [-1, 1] -> PWM: 0 continua 0 (freio); |w| > 0 vira zona + (1 - zona) x |w|.
 
     Medido em 28/11: abaixo de ~0,2 de PWM o motor nao arranca. Sem compensar, toda correcao pequena
     travava a roda de dentro e o robo girava de uma vez (e na largada "se esforcava" para sair).
     Com a compensacao, w pequeno = roda girando devagar, e a direcao fica proporcional.
+    trim > 0 da mais forca a roda esquerda (motor esquerdo mais fraco); trim < 0, a direita.
     """
+    esq, dir_ = esq * (1.0 + trim), dir_ * (1.0 - trim)
     def um(w):
         if abs(w) < 1e-3 or zona_morta <= 0:
             return 0.0 if abs(w) < 1e-3 else w
@@ -81,6 +83,7 @@ class Controlador(object):
         self.t_marca = None
         self.v_ant = 0.0     # ultima velocidade comum aplicada (para limitar a subida: acel_max)
         self.t_v = None
+        self.integral = 0.0  # soma do erro (compensa motor mais fraco de um lado)
         self.ult_erro = 0.0  # ultimo erro perto/longe vistos (decide AVANCANDO x BUSCANDO)
         self.ult_erro_longe = 0.0
 
@@ -117,13 +120,15 @@ class Controlador(object):
 
         self.estado = SEGUINDO
         erro_longe = det["erro_longe"] if det["erro_longe"] is not None else erro
-        if self.e_ant is not None and t > self.t_ant:
-            derivada = (erro - self.e_ant) / (t - self.t_ant)
-            self.de = 0.7 * self.de + 0.3 * derivada  # filtro passa-baixa simples
-        self.e_ant, self.t_ant = erro, t
-
         c = self.c
-        u = _limitar(c["kp"] * erro + c["kd"] * self.de + c["k_frente"] * erro_longe, -1.0, 1.0)
+        if self.e_ant is not None and t > self.t_ant:   # quadros seguidos com linha
+            dt = t - self.t_ant
+            derivada = (erro - self.e_ant) / dt
+            self.de = 0.7 * self.de + 0.3 * derivada  # filtro passa-baixa simples
+            self.integral = _limitar(self.integral + erro * dt, -c["i_max"], c["i_max"])
+        self.e_ant, self.t_ant = erro, t
+        u = _limitar(c["kp"] * erro + c["kd"] * self.de + c["k_frente"] * erro_longe + c["ki"] * self.integral,
+                     -1.0, 1.0)
         # reduz a velocidade quando a linha esta deslocada perto OU longe (curva a frente)
         severidade = max(abs(erro), abs(erro_longe))
         v = c["v_max"] - (c["v_max"] - c["v_min"]) * min(1.0, severidade / c["severidade_max"])

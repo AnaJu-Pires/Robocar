@@ -30,6 +30,8 @@ def argumentos(argv=None):
     ap.add_argument("--vel-giro", type=float, default=manobra.VEL_GIRO, help="velocidade das rodas no giro (0-1)")
     ap.add_argument("--giro", type=float, default=manobra.TEMPO_GIRO_S, help="segundos de giro (360 graus)")
     ap.add_argument("--pausa", type=float, default=manobra.PAUSA_S, help="segundos parado entre as etapas")
+    ap.add_argument("--trim", type=float, default=None,
+                    help="> 0: mais forca na roda esquerda (padrao: controle.trim do config.json); teste de reta")
     args = ap.parse_args(argv)
     for nome in ("vel", "vel_giro"):
         if not 0.0 <= getattr(args, nome) <= 1.0:
@@ -151,6 +153,9 @@ def main(argv=None):
         return 2
     porta = args.esp32 or cfg["esp32"]["porta"] or "/dev/ttyUSB0"
     sequencia = manobra.criar_sequencia(args.vel, args.tempo, args.vel_giro, args.giro, args.pausa)
+    trim = cfg["controle"]["trim"] if args.trim is None else args.trim
+    if trim:   # mesmo ajuste do seguir_linha.py: compensa um motor mais fraco (PWM direto, sem zona morta)
+        sequencia = [(n, e * (1.0 + trim), d * (1.0 - trim), s) for (n, e, d, s) in sequencia]
 
     from robocar.esp32 import LinkESP32, abrir_porta
     try:
@@ -160,8 +165,8 @@ def main(argv=None):
         print("Outro programa usando a porta? Veja com: pgrep -af 'teste_movimento|seguir_linha'")
         return 2
     link.pedir_versao()
-    print("ESP32 em %s. Frente %.1f s a %.0f%%, giro %.1f s a %.0f%%, re %.1f s." % (
-        porta, args.tempo, args.vel * 100, args.giro, args.vel_giro * 100, args.tempo))
+    print("ESP32 em %s. Frente %.1f s a %.0f%%, giro %.1f s a %.0f%%, re %.1f s, trim %+.2f." % (
+        porta, args.tempo, args.vel * 100, args.giro, args.vel_giro * 100, args.tempo, trim))
     try:
         return rodar(link, sequencia, armar=args.armar)
     except KeyboardInterrupt:

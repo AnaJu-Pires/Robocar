@@ -37,6 +37,21 @@ class TestControlador(unittest.TestCase):
             self.assertGreaterEqual(min(esq, dir_), -1e-9, "erro %.2f: E=%.2f D=%.2f" % (e, esq, dir_))
             self.assertLessEqual(abs(info["u"]), info["v"] + 1e-9)
 
+    def test_roda_de_dentro_nunca_zera_seguindo(self):
+        # 28/11: a roda de dentro chegava a 0 = freio na ESP32 armada; o robo girava com ela travada
+        self.c.iniciar(0.0)
+        for k, e in enumerate((-1.0, 1.0, 0.6, -0.4)):
+            esq, dir_, info = self.c.atualizar(det(e, e), 1.0 + 0.02 * k)
+            self.assertGreater(min(esq, dir_), 0.0, "erro %.2f: E=%.3f D=%.3f" % (e, esq, dir_))
+
+    def test_integral_compensa_desvio_constante(self):
+        cfg = dict(self.cfg["controle"], kp=0.0, kd=0.0, k_frente=0.0)
+        c = controle.Controlador(cfg, self.cfg["parada"])
+        c.iniciar(0.0)
+        u = [c.atualizar(det(0.2, 0.2), 1.0 + 0.02 * k)[2]["u"] for k in range(200)]
+        self.assertGreater(u[-1], u[5])                                 # cresce com o erro parado
+        self.assertLessEqual(u[-1], cfg["ki"] * cfg["i_max"] + 1e-9)     # e tem limite
+
     def test_reduz_velocidade_em_curva(self):
         self.c.iniciar(0.0)
         _, _, reta = self.c.atualizar(det(0.0, 0.0), 1.0)     # depois da rampa de largada
@@ -136,6 +151,10 @@ class TestZonaMorta(unittest.TestCase):
         self.assertAlmostEqual(e, -(0.18 + 0.82 * 0.27))
         self.assertAlmostEqual(d, 1.0)
         self.assertEqual(controle.compensar_zona_morta(0.3, -0.2, 0.0), (0.3, -0.2))
+
+    def test_trim_reforca_um_lado(self):
+        e, d = controle.compensar_zona_morta(0.10, 0.10, 0.18, trim=0.1)
+        self.assertGreater(e, d)
 
     def test_direcao_continua_proporcional(self):
         # diferenca entre as rodas preservada (escala 0,82): a correcao nao "trava" a roda de dentro

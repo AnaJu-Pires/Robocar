@@ -243,7 +243,8 @@ def main():
 
             esq, dir_, info = ctrl.atualizar(det, t)
             if link:   # enviado sempre: mantem o link "vivo" na ESP32; PWM com a zona morta compensada
-                link.enviar_motores(*controle.compensar_zona_morta(esq, dir_, cfg["controle"]["zona_morta"]))
+                link.enviar_motores(*controle.compensar_zona_morta(esq, dir_, cfg["controle"]["zona_morta"],
+                                                                   cfg["controle"]["trim"]))
             if ctrl.estado == controle.PARADO and estado_ant != controle.PARADO:
                 print(">>> PARADO:", ctrl.motivo)
                 freio.parou(t)          # zero armado = freio; desarma (roda solta) so depois de freio_s

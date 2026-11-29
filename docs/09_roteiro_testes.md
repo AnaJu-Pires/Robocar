@@ -161,6 +161,16 @@ Frente, giro e ré, com os pulsos dos encoders de cada etapa.
 **Critério:** sentido certo nas duas rodas; os dois encoders contando e com o sinal coerente. **Mandar:** a saída do
 terminal.
 
+## Etapa 5b — Reta com as duas rodas iguais (trim)
+
+Robô no chão, alinhado sobre uma fita reta de ~1 m (sem a câmera mandar nada):
+```bash
+make movimento OPCOES="--vel 0.3 --tempo 3 --giro 0 --pausa 8"
+```
+Na pausa, meça quanto o eixo saiu da fita para o lado. **Puxou para a esquerda: motor esquerdo mais fraco** → repita
+com `--trim 0.05`, `0.10`... até andar reto (< 2 cm em 50 cm). Para a direita, use valores negativos. O valor que deu
+certo vai no `config.json`: `"controle": {"trim": 0.08}` (por exemplo).
+
 ## Etapa 6 — Pista, devagar
 
 Comece com `"v_max": 0.25` no `config.json`. Robô no início da linha:

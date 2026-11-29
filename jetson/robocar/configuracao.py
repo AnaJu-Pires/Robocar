@@ -73,7 +73,11 @@ PADRAO = {
                                       #   velocidades abaixo sao ACIMA dela: PWM = 0,18 + 0,82 x v (D-043)
         "v_max": 0.15,                # -> PWM 0,30 (~24 cm/s, medido); 28/11: PWM 0,35 rapido demais
         "v_min": 0.10,                # -> PWM 0,26 (~18 cm/s; PWM 0,25 andou 35 cm em 2 s em 28/11)
-        "giro_max_frac": 1.0,         # |correcao| <= isso x v: 1,0 = roda de dentro no maximo parada, sem re
+        "giro_max_frac": 0.7,         # |correcao| <= isso x v: a roda de dentro fica em >= 30 % de v. Com 1,0
+                                      #   ela chegava a 0, que na ESP32 armada e FREIO: girava travada (28/11)
+        "ki": 0.3,                    # integral do erro: compensa um motor mais fraco (o robo puxava para a
+        "i_max": 0.15,                #   esquerda com as rodas iguais, 28/11); contribuicao max ki x i_max
+        "trim": 0.0,                  # > 0: mais forca na roda esquerda; < 0: na direita (teste de reta, D-044)
         "severidade_max": 0.6,        # erro a partir do qual a velocidade cai para v_min
         "acel_max": 2.0,              # subida maxima da velocidade comum (fracao do PWM por s; 0 = sem limite).
                                       # 2,0/s ~ 0,4 g com a roda de 42 mm: abaixo de 0,47 g, onde o chassi v3 empina
