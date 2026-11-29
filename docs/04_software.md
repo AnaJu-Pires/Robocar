@@ -57,9 +57,9 @@ jetson/
 
 * `u = kp·erro + kd·d(erro)/dt + k_frente·erro_longe`, limitado a [−1, 1]. A derivada passa por um filtro passa-baixa.
 * Velocidade: `v = v_max − (v_max − v_min) · min(1, max(|erro|, |erro_longe|) / severidade_max)`. O robô freia **antes** da curva.
-* Rodas: `esquerda = v + u`, `direita = v − u`, normalizadas para que nenhuma passe de 1.
+* Rodas: `esquerda = v + u`, `direita = v − u` (`|u|` ≤ `giro_max`), normalizadas para que nenhuma passe de 1. A roda de dentro nunca fica abaixo de `roda_dentro_min` (nem ré, nem 0 = freio na ESP32): o que faltar vai para a roda de fora, mantendo a diferença 2u ([D-046](decisoes.md)).
 * Subida de `v` limitada a `acel_max` (fração do PWM por segundo, padrão 2,0 ≈ 0,4 g): o chassi v3 levanta a esfera acima de ~0,47 g ([D-030](decisoes.md)). Só a subida: frear e virar continuam imediatos. Na largada, 0 → 0,35 leva 0,18 s.
-* Linha sumiu **indo reto** (último `|erro|` e `|erro_longe|` ≤ `reto_max_erro`) ou num **cruzamento**: estado AVANCANDO, segue reto a no máximo `v_avanco` por até `avanco_s`. Se a linha volta, segue normalmente (cruzamento, falha na fita); se não volta, PARADO "fim da linha" — é assim que o robô entra no box e para ([D-038](decisoes.md)).
+* Linha sumiu **indo reto** (último `|erro|` e `|erro_longe|` ≤ `reto_max_erro`) ou num **cruzamento** (com os dois ≤ `reto_max_erro_cruzamento`; acima disso era curva, D-046): estado AVANCANDO, segue reto a no máximo `v_avanco` por até `avanco_s`. Se a linha volta, segue normalmente (cruzamento, falha na fita); se não volta, PARADO "fim da linha" — é assim que o robô entra no box e para ([D-038](decisoes.md)).
 * Linha sumiu **numa curva**: BUSCANDO, gira para o último lado visto por até `tempo_busca_s`; depois PARADO.
 * Com a linha perdida (BUSCANDO ou AVANCANDO), uma detecção só conta depois de aparecer em ≥ `readquirir_faixas` faixas por ≥ `readquirir_quadros` quadros seguidos: um pedaço de sombra ou do canto da imagem numa faixa só não faz o robô virar atrás dele ([D-045](decisoes.md)).
 * A ESP32 recebe esquerda e direita trocadas quando `esp32.trocar_motores` = true (motores nos conectores trocados; conferir com `make movimento OPCOES="--armar --lados"`, [D-045](decisoes.md)).
@@ -80,9 +80,9 @@ jetson/
 | Região analisada e robustez | `visao.inicio_roi`, `n_faixas`, `limiar_modo`, `salto_max_frac`, `fator_largo` |
 | Limiar com calibração ruim ou luz variando | `visao.razao_min`, `razao_max`, `suavizar_limiar` |
 | Bifurcação e box | `visao.preferencia_bifurcacao`, `visao.marca_frac_escura`, `parada.*` |
-| Comportamento na pista | `controle.kp`, `kd`, `k_frente`, `v_max`, `v_min`, `severidade_max`, `acel_max`, `giro_max_frac` |
+| Comportamento na pista | `controle.kp`, `kd`, `k_frente`, `v_max`, `v_min`, `severidade_max`, `acel_max`, `giro_max`, `roda_dentro_min` |
 | Limiar local (padrão): cantos e sombras não viram linha | `visao.limiar_modo`, `fundo_px`, `fundo_min`, `razao_local_max` ([D-042](decisoes.md)) |
-| Perda de linha, fim da linha e box | `controle.reto_max_erro`, `avanco_s`, `v_avanco`, `tempo_busca_s`, `v_busca`, `readquirir_faixas`, `readquirir_quadros`, `parada.freio_s` |
+| Perda de linha, fim da linha e box | `controle.reto_max_erro`, `reto_max_erro_cruzamento`, `avanco_s`, `v_avanco`, `tempo_busca_s`, `v_busca`, `readquirir_faixas`, `readquirir_quadros`, `parada.freio_s` |
 | Piso com juntas, veios e riscos | `visao.largura_min_rel`, `abertura_px` ([D-045](decisoes.md)) |
 | Motores nos conectores trocados | `esp32.trocar_motores` ([D-045](decisoes.md)) |
 

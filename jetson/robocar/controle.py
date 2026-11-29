@@ -140,16 +140,19 @@ class Controlador(object):
         self.v_ant, self.t_v = v, t
 
         self.ult_erro, self.ult_erro_longe = erro, erro_longe
-        # a roda de dentro nao anda para tras seguindo a linha (28/11: com u > v ela dava re, o robo
-        # girava no proprio eixo, passava da linha e se perdia); |u| <= giro_max_frac x v
-        lim_u = c["giro_max_frac"] * v
-        u = _limitar(u, -lim_u, lim_u)
-
+        u = _limitar(u, -c["giro_max"], c["giro_max"])
         lado = erro if abs(erro) > 0.02 else erro_longe
         if abs(lado) > 0.02:
             self.ultimo_lado = 1.0 if lado > 0 else -1.0
 
         esq, dir_ = v + u, v - u   # erro > 0: linha a direita -> roda esquerda mais rapida
+        # a roda de dentro nunca da re (28/11: girava no proprio eixo) nem fica em 0 (= freio na ESP32 armada);
+        # o que faltar a ela vai para a de FORA, mantendo a diferenca 2u. 29/11: limitar |u| a 0,7 x v deixava
+        # o robo sem forca para virar depois de frear para a curva (v_min 0,10 -> u <= 0,07) e ele saia da linha
+        dentro = min(esq, dir_)
+        if dentro < c["roda_dentro_min"]:
+            extra = c["roda_dentro_min"] - dentro
+            esq, dir_ = esq + extra, dir_ + extra
         m = max(abs(esq), abs(dir_))
         if m > 1.0:
             esq, dir_ = esq / m, dir_ / m
@@ -187,8 +190,9 @@ class Controlador(object):
         lim = self.c["reto_max_erro"]
         if self.c["avanco_s"] <= 0:
             return False
-        if det.get("cruzamento"):
-            return True
+        if det.get("cruzamento"):   # 29/11: a marca "|" logo antes da curva virava "cruzamento" e ele seguia reto
+            lim_c = self.c["reto_max_erro_cruzamento"]
+            return abs(self.ult_erro) <= lim_c and abs(self.ult_erro_longe) <= lim_c
         return abs(self.ult_erro) <= lim and abs(self.ult_erro_longe) <= lim
 
     def _avancar(self, t, info):

@@ -528,3 +528,22 @@ seja, está na roda esquerda física. No teste `--lados`, "SO a roda ESQUERDA" g
 **direita** física (canal "esquerdo" da ESP32, J12). **Na placa única** ([10_placa_unica.md](10_placa_unica.md)),
 ligar cada motor no lado certo e voltar `trocar_motores` para false — conferir de novo com `--lados`.
 
+### D-046 — Força para virar na curva, giro de busca mais forte e marca antes da curva
+*29/11/2026 · aceita*
+**Contexto:** primeira pista com os lados certos (D-045) e `v_max` 0,40: o robô seguiu a reta, a 1ª curva e o X, mas
+parou na **2ª curva** em 3 de 3 voltas (`20261129_174559.csv`, vídeos). Três causas nos logs:
+1. Ao ver a curva, `v` cai para `v_min` (0,10) e a correção ficava limitada a `giro_max_frac` × v = **0,07**: rodas
+   E 0,03 / D 0,17 por até 0,6 s, com o erro parado em ~0,7. Sem força para virar, a linha saía da imagem.
+2. No giro de busca para a **esquerda** (`v_busca` 0,27 = PWM 0,40) o encoder da roda esquerda **parou** e o robô
+   quase não girou (vídeo); para a direita girou e achou a linha em 0,3 s.
+3. Numa volta, a marca "|" logo antes da 2ª curva virou "cruzamento" e o robô seguiu reto (`erro_longe` −0,72).
+**Decisão:**
+* Sai `giro_max_frac`; entram `giro_max` (0,35, limite de |u|) e `roda_dentro_min` (0,02): a roda de dentro nunca
+  fica abaixo disso (nem ré, nem 0 = freio) e o que faltar vai para a de fora, mantendo a diferença 2u.
+* `v_busca` 0,27 → **0,40** (PWM 0,51); `tempo_busca_s` 1,0 → 1,5 s.
+* Linha perdida num cruzamento só segue reto se `|erro|` e `|erro_longe|` ≤ `reto_max_erro_cruzamento` (0,5);
+  acima disso era curva: BUSCANDO para o lado dela.
+* `config.json`: `k_frente` 0,1 → **0,2** (começa a virar antes, a 0,40 a curva chega rápido).
+**Consequências:** 2 testes novos (123). Se ele passar a "serpentear" na reta, baixar `k_frente` ou `kp`; se ainda
+sair na curva, baixar `v_max` ou subir `severidade` (frear antes).
+

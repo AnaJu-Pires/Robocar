@@ -77,8 +77,10 @@ PADRAO = {
                                       #   velocidades abaixo sao ACIMA dela: PWM = 0,18 + 0,82 x v (D-043)
         "v_max": 0.15,                # -> PWM 0,30 (~24 cm/s, medido); 28/11: PWM 0,35 rapido demais
         "v_min": 0.10,                # -> PWM 0,26 (~18 cm/s; PWM 0,25 andou 35 cm em 2 s em 28/11)
-        "giro_max_frac": 0.7,         # |correcao| <= isso x v: a roda de dentro fica em >= 30 % de v. Com 1,0
-                                      #   ela chegava a 0, que na ESP32 armada e FREIO: girava travada (28/11)
+        "giro_max": 0.35,             # |correcao u| maxima (esquerda = v + u, direita = v - u)
+        "roda_dentro_min": 0.02,      # a roda de dentro nunca fica abaixo disso (nem re, nem 0 = freio na ESP32):
+                                      #   o que faltar vai para a roda de fora. Ate 29/11 era |u| <= 0,7 x v
+                                      #   (giro_max_frac), que tirava a forca de virar na curva (D-046)
         "ki": 0.3,                    # integral do erro: compensa um motor mais fraco (o robo puxava para a
         "i_max": 0.15,                #   esquerda com as rodas iguais, 28/11); contribuicao max ki x i_max
         "trim": 0.0,                  # > 0: mais forca na roda esquerda; < 0: na direita (teste de reta, D-044)
@@ -86,6 +88,8 @@ PADRAO = {
         "acel_max": 2.0,              # subida maxima da velocidade comum (fracao do PWM por s; 0 = sem limite).
                                       # 2,0/s ~ 0,4 g com a roda de 42 mm: abaixo de 0,47 g, onde o chassi v3 empina
         "reto_max_erro": 0.25,        # linha some com |erro| e |erro_longe| ate isso = "indo reto" -> AVANCANDO
+        "reto_max_erro_cruzamento": 0.5,  # linha some num cruzamento: segue reto so se |erro| e |erro_longe| ate
+                                      #   isso; acima, era curva (marca logo antes da curva, 29/11) -> BUSCANDO
         "avanco_s": 1.65,             # AVANCANDO: segue reto ate isso sem linha e para ("fim da linha" = box).
                                       # Distancia cega MEDIDA em 28/11: a linha some da imagem 19,9 cm a frente
                                       # do eixo (18,6 cm nos cantos). Para o eixo parar ~10,7 cm dentro do box
@@ -93,8 +97,9 @@ PADRAO = {
                                       # ~18,5 cm/s) -> 1,65 s. avanco_s = 0,306 / velocidade em m/s.
                                       # 0 = desliga (volta ao comportamento antigo: girar)
         "v_avanco": 0.10,             # velocidade maxima ao seguir reto sem linha (PWM 0,26 ~ 18 cm/s)
-        "v_busca": 0.27,              # giro no lugar ao perder a linha (PWM 0,40, que girava no chao)
-        "tempo_busca_s": 1.0,         # linha perdida por mais tempo -> PARADO
+        "v_busca": 0.40,              # giro no lugar ao perder a linha (PWM 0,51). 29/11: com 0,27 (PWM 0,40) o
+                                      #   giro para a esquerda nao saia do lugar (encoder parado) (D-046)
+        "tempo_busca_s": 1.5,         # linha perdida por mais tempo -> PARADO
         "readquirir_faixas": 2,       # linha perdida (BUSCANDO/AVANCANDO): so volta a seguir com a linha em
         "readquirir_quadros": 2,      #   >= N faixas por >= M quadros seguidos. 28/11: o robo "achava" a linha
                                       #   num pedaco de sombra ou no canto da imagem, numa faixa so

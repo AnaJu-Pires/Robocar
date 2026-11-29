@@ -35,7 +35,25 @@ class TestControlador(unittest.TestCase):
         for k, e in enumerate((-1.0, -0.98, 0.9, 1.0, -0.5)):
             esq, dir_, info = self.c.atualizar(det(e, e), 1.0 + 0.02 * k)
             self.assertGreaterEqual(min(esq, dir_), -1e-9, "erro %.2f: E=%.2f D=%.2f" % (e, esq, dir_))
-            self.assertLessEqual(abs(info["u"]), info["v"] + 1e-9)
+
+    def test_forca_para_virar_mesmo_devagar(self):
+        # 29/11: freando para a curva (v_min), a correcao ficava limitada a 0,7 x v (0,07) e o robo saia da
+        # linha. Agora a diferenca entre as rodas e 2u e a roda de dentro fica no minimo, sem freio nem re
+        self.c.iniciar(0.0)
+        for k in range(5):
+            esq, dir_, info = self.c.atualizar(det(-0.6, -0.8), 1.0 + 0.02 * k)
+        self.assertLess(info["u"], -0.2)
+        self.assertAlmostEqual(dir_ - esq, -2 * info["u"], places=6)
+        self.assertAlmostEqual(esq, self.cfg["controle"]["roda_dentro_min"], places=6)
+        self.assertGreater(dir_, 0.4)
+
+    def test_marca_antes_da_curva_nao_faz_seguir_reto(self):
+        # 29/11: a marca "|" logo antes da curva virou "cruzamento" e o robo seguiu reto para fora da pista
+        self.c.iniciar(0.0)
+        self.c.atualizar(det(-0.27, -0.72), 1.0)
+        self.c.atualizar(det(None, cruzamento=True), 1.02)
+        self.assertEqual(self.c.estado, controle.BUSCANDO)
+        self.assertLess(self.c.ultimo_lado, 0)
 
     def test_roda_de_dentro_nunca_zera_seguindo(self):
         # 28/11: a roda de dentro chegava a 0 = freio na ESP32 armada; o robo girava com ela travada

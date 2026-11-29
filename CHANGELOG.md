@@ -3,6 +3,8 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Corrigido (29/11/2026, D-046: parava na 2ª curva)
+- Controle: sai `giro_max_frac`; entram `giro_max` (0,35) e `roda_dentro_min` (0,02): a roda de dentro nunca fica abaixo do mínimo e o que falta vai para a de fora (a correção não fica mais presa a 0,7 × v na curva). `v_busca` 0,27 → 0,40 e `tempo_busca_s` 1,0 → 1,5 s (o giro para a esquerda não saía do lugar). Cruzamento só segue reto com `|erro|` e `|erro_longe|` ≤ `reto_max_erro_cruzamento` (0,5). `config.json`: `k_frente` 0,2. 2 testes novos.
 ### Alterado (29/11/2026, pista com os lados certos)
 - `config.json`: `controle.v_max` 0,15 → **0,40** a pedido da equipe (com os lados certos, o robô estava lento para sair do lugar). PWM = 0,18 + 0,82 × 0,40 ≈ 0,51 (~2× a velocidade anterior, estimativa). `v_min` continua 0,10 (curvas).
 ### Alterado (29/11/2026, D-045 confirmada)
