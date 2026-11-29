@@ -3,6 +3,9 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Corrigido (29/11/2026, D-043)
+- `controle.compensar_zona_morta`: PWM = 0,18 + 0,82 × comando (0 = freio); velocidades redefinidas acima da zona morta (`v_max` 0,15, `v_min` 0,10, `v_avanco` 0,10, `v_busca` 0,27, `avanco_s` 1,65 s) e ganhos menores (`kp` 0,30, `k_frente` 0,10).
+- Visão: nada além de um cruzamento conta como linha (`ignorar_acima_cruzamento`); piso na largura de referência (`largura_ref_min_frac` 4 %). 5 testes novos.
 ### Corrigido (29/11/2026, zona morta do motor)
 - Velocidades acima da zona morta medida (0,18 não arranca; 0,25 = 17,5 cm/s): `v_min` 0,25, `v_max` 0,30, `v_avanco` 0,25, `avanco_s` 1,75 s (≈ 30,6 cm). Limiar local com janela de 81 px (com 41 o trecho de baixo da linha sumia).
 ### Corrigido (29/11/2026, D-042: robô girando no próprio eixo)

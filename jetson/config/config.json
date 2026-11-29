@@ -12,11 +12,11 @@
     "preferencia_bifurcacao": "reto"
   },
   "controle": {
-    "kp": 0.45,
+    "kp": 0.30,
     "kd": 0.05,
-    "k_frente": 0.2,
-    "v_max": 0.30,
-    "v_min": 0.25
+    "k_frente": 0.1,
+    "v_max": 0.15,
+    "v_min": 0.10
   },
   "parada": {
     "usar_marca": false

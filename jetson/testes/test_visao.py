@@ -131,6 +131,19 @@ class TestLimiarLocal(unittest.TestCase):
         self.assertAlmostEqual(d.processar(x)["erro"], 0.0, delta=0.06)
 
 
+class TestReferenciaDeLargura(unittest.TestCase):
+
+    def test_ruido_fino_nao_faz_a_linha_virar_larga(self):
+        # esperando a largada, um fio/borda fina (4 px) vira "a linha" e a referencia de largura fica fina;
+        # depois a linha de verdade (~20 px) nao pode ser tomada por cruzamento
+        d = detector(limiar_modo="local")
+        for _ in range(10):
+            d.processar(Cena(brilho=160).linha(vertical(160), cor=56, espessura=4).imagem())
+        r = d.processar(Cena(brilho=160).linha(vertical(160), cor=56, espessura=20).imagem())
+        self.assertFalse(r["cruzamento"])
+        self.assertGreaterEqual(r["n_validos"], 3)
+
+
 class TestCalibracaoRuim(unittest.TestCase):
     """Caso real de 22/11/2026: calibracao 106/66 (razao 0,81) e fita brilhante. Com um reflexo claro
     na imagem, o limiar (81 % do "branco") ficava acima do chao: o chao virava "escuro" e a linha sumia."""

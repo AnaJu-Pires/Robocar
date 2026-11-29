@@ -123,6 +123,26 @@ class TestControlador(unittest.TestCase):
         self.assertEqual(self.c.estado, controle.PARADO)
 
 
+class TestZonaMorta(unittest.TestCase):
+
+    def test_zero_continua_zero_e_pequeno_vira_minimo(self):
+        self.assertEqual(controle.compensar_zona_morta(0.0, 0.0, 0.18), (0.0, 0.0))
+        e, d = controle.compensar_zona_morta(0.10, 0.02, 0.18)
+        self.assertAlmostEqual(e, 0.18 + 0.82 * 0.10)
+        self.assertAlmostEqual(d, 0.18 + 0.82 * 0.02)          # roda de dentro devagar, mas girando
+
+    def test_sinal_limite_e_desligada(self):
+        e, d = controle.compensar_zona_morta(-0.27, 1.0, 0.18)
+        self.assertAlmostEqual(e, -(0.18 + 0.82 * 0.27))
+        self.assertAlmostEqual(d, 1.0)
+        self.assertEqual(controle.compensar_zona_morta(0.3, -0.2, 0.0), (0.3, -0.2))
+
+    def test_direcao_continua_proporcional(self):
+        # diferenca entre as rodas preservada (escala 0,82): a correcao nao "trava" a roda de dentro
+        e1, d1 = controle.compensar_zona_morta(0.15, 0.05, 0.18)
+        self.assertAlmostEqual(e1 - d1, 0.82 * 0.10)
+
+
 class TestFreioFinal(unittest.TestCase):
 
     def test_desarma_uma_vez_depois_do_freio(self):

@@ -55,8 +55,12 @@ PADRAO = {
         "frac_coluna": 0.4,           # fracao de pixels escuros para a coluna contar como linha
         "largura_min_px": 2,
         "gap_max_px": 2,              # une trechos separados por reflexo
+        "largura_ref_min_frac": 0.04, # piso da largura tipica (~13 px): esperando a largada, maos e sombras
+                                      #   deixavam a referencia fina e a linha normal virava "larga" (28/11)
         "fator_largo": 2.5,           # largura > fator x largura tipica = faixa "larga" (cruzamento)
         "largura_larga_frac": 0.3,    # ou largura > fracao da imagem
+        "ignorar_acima_cruzamento": True,  # faixas alem de uma faixa "larga" (cruzamento/X) nao contam: no
+                                      #   cruzamento o robo segue pelo trecho de baixo e, sem ele, reto
         "salto_max_frac": 0.35,       # deslocamento maximo aceito em relacao a posicao prevista
         "preferencia_bifurcacao": "reto",  # "reto" | "esquerda" | "direita"
         "marca_frac_escura": 0.45,    # fracao escura da ROI que conta como "marca" (box)
@@ -65,22 +69,23 @@ PADRAO = {
         "kp": 0.6,
         "kd": 0.05,
         "k_frente": 0.3,              # peso do erro da faixa mais distante (antecipacao)
-        "v_max": 0.30,                # fracao do PWM maximo (28/11: 0,35 rapido demais para o 1o teste)
-        "v_min": 0.25,                # zona morta medida em 28/11: 0,18 nao tira o robo do lugar; 0,25 anda
-                                      #   17,5 cm/s (35 cm em 2 s). Abaixo de ~0,2 o motor nao arranca
+        "zona_morta": 0.18,           # PWM em que o motor comeca a girar (0,18 nao arranca parado; 0,25 anda):
+                                      #   velocidades abaixo sao ACIMA dela: PWM = 0,18 + 0,82 x v (D-043)
+        "v_max": 0.15,                # -> PWM 0,30 (~24 cm/s, medido); 28/11: PWM 0,35 rapido demais
+        "v_min": 0.10,                # -> PWM 0,26 (~18 cm/s; PWM 0,25 andou 35 cm em 2 s em 28/11)
         "giro_max_frac": 1.0,         # |correcao| <= isso x v: 1,0 = roda de dentro no maximo parada, sem re
         "severidade_max": 0.6,        # erro a partir do qual a velocidade cai para v_min
         "acel_max": 2.0,              # subida maxima da velocidade comum (fracao do PWM por s; 0 = sem limite).
                                       # 2,0/s ~ 0,4 g com a roda de 42 mm: abaixo de 0,47 g, onde o chassi v3 empina
         "reto_max_erro": 0.25,        # linha some com |erro| e |erro_longe| ate isso = "indo reto" -> AVANCANDO
-        "avanco_s": 1.75,             # AVANCANDO: segue reto ate isso sem linha e para ("fim da linha" = box).
+        "avanco_s": 1.65,             # AVANCANDO: segue reto ate isso sem linha e para ("fim da linha" = box).
                                       # Distancia cega MEDIDA em 28/11: a linha some da imagem 19,9 cm a frente
                                       # do eixo (18,6 cm nos cantos). Para o eixo parar ~10,7 cm dentro do box
-                                      # (chassi v1, box 27 cm) sao ~30,6 cm: a v_avanco 0,25 = 17,5 cm/s
-                                      # (medido 28/11) -> 1,75 s. avanco_s = 0,306 / velocidade em m/s.
+                                      # (chassi v1, box 27 cm) sao ~30,6 cm: a v_avanco 0,10 (PWM 0,26,
+                                      # ~18,5 cm/s) -> 1,65 s. avanco_s = 0,306 / velocidade em m/s.
                                       # 0 = desliga (volta ao comportamento antigo: girar)
-        "v_avanco": 0.25,             # velocidade maxima ao seguir reto sem linha (= 17,5 cm/s, medido)
-        "v_busca": 0.40,              # giro no lugar ao perder a linha; 0,25 nao movia o carro no chao
+        "v_avanco": 0.10,             # velocidade maxima ao seguir reto sem linha (PWM 0,26 ~ 18 cm/s)
+        "v_busca": 0.27,              # giro no lugar ao perder a linha (PWM 0,40, que girava no chao)
         "tempo_busca_s": 1.0,         # linha perdida por mais tempo -> PARADO
         "margem_centro": 0.12,        # so para o rotulo ESQUERDA/RETO/DIREITA
     },

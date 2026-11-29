@@ -43,6 +43,20 @@ class FreioFinal(object):
         return False
 
 
+def compensar_zona_morta(esq, dir_, zona_morta):
+    """Comando de roda w em [-1, 1] -> PWM: 0 continua 0 (freio); |w| > 0 vira zona + (1 - zona) x |w|.
+
+    Medido em 28/11: abaixo de ~0,2 de PWM o motor nao arranca. Sem compensar, toda correcao pequena
+    travava a roda de dentro e o robo girava de uma vez (e na largada "se esforcava" para sair).
+    Com a compensacao, w pequeno = roda girando devagar, e a direcao fica proporcional.
+    """
+    def um(w):
+        if abs(w) < 1e-3 or zona_morta <= 0:
+            return 0.0 if abs(w) < 1e-3 else w
+        return (1.0 if w > 0 else -1.0) * min(1.0, zona_morta + (1.0 - zona_morta) * abs(w))
+    return um(esq), um(dir_)
+
+
 def _limitar(x, lo, hi):
     return lo if x < lo else hi if x > hi else x
 

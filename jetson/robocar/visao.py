@@ -143,6 +143,7 @@ class DetectorLinha(object):
         pontos = []
         validos = []  # (indice_faixa, x)
         varias_linhas = False
+        acima_do_cruzamento = False   # 28/11: no X perto da largada, a faixa de cima pegou o braco do X
         for i in range(self.n):
             yb = h_roi - i * hf
             ya = max(0, yb - hf)
@@ -158,6 +159,8 @@ class DetectorLinha(object):
                 x = _centro(melhor)
                 larg = melhor[1] - melhor[0] + 1
                 ref_l = self.largura_ref[i]
+                if ref_l is not None:       # piso: ruido fino (fio, borda de sombra) nao vicia a referencia
+                    ref_l = max(ref_l, cfg["largura_ref_min_frac"] * W)
                 if tem_referencia and abs(x - previsto) > salto_max:
                     estado = AUSENTE        # salto grande: outra linha ou ruido
                 elif larg > largura_larga or (ref_l is not None and larg > cfg["fator_largo"] * ref_l):
@@ -165,6 +168,10 @@ class DetectorLinha(object):
                 else:
                     estado = OK
                     self.largura_ref[i] = larg if ref_l is None else 0.8 * ref_l + 0.2 * larg
+            if estado == OK and acima_do_cruzamento and cfg["ignorar_acima_cruzamento"]:
+                estado = AUSENTE            # alem de um cruzamento, braco do X ou outra linha: nao segue
+            if estado == LARGO:
+                acima_do_cruzamento = True
 
             if estado == OK:
                 validos.append((i, x))

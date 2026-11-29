@@ -471,3 +471,18 @@ parada é por "fim da linha". Para usar `parada.usar_marca`, voltar ao modo "ada
 `v_max` 0,30, `v_avanco` 0,25 e `avanco_s` = 0,306 m / 0,175 m/s ≈ **1,75 s**. A janela do limiar local passa de 41
 para **81 px**: perto da câmera a linha tem ~27 px e, com 41, o trecho de baixo sumia da máscara.
 
+### D-043 — Compensar a zona morta do motor; cruzamento perto da largada (28/11, noite)
+*29/11/2026 · aceita*
+**Contexto:** com velocidades acima da zona morta (D-042, revisão), o robô "se esforçava" para arrancar e, em
+qualquer correção, a roda de dentro caía abaixo de ~0,2 de PWM e **travava**: ele virava de uma vez, passava da linha
+e se perdia. No X a poucos centímetros da largada, a faixa de cima pegou o braço do X; e a largura de referência da
+linha, "viciada" por mãos e sombras durante a espera da largada, fez a linha normal parecer "larga" (cruzamento).
+**Decisão:**
+* `controle.zona_morta` = 0,18: o comando de cada roda vira PWM = 0,18 + 0,82 × |w| (0 continua 0 = freio). As
+  velocidades passam a ser **acima da zona morta**: `v_max` 0,15 (PWM 0,30, ~24 cm/s), `v_min` 0,10 (PWM 0,26, ~18 cm/s),
+  `v_avanco` 0,10, `v_busca` 0,27 (PWM 0,40), `avanco_s` 1,65 s; `kp` 0,30, `k_frente` 0,10.
+* Visão: faixas além de uma faixa "larga" (cruzamento/X) não contam (`ignorar_acima_cruzamento`); a largura de
+  referência tem piso de 4 % da largura da imagem (`largura_ref_min_frac`). Sem o piso, o teste novo reproduz o caso
+  (linha normal vira cruzamento, 0 faixas válidas).
+**Consequências:** o `make movimento` continua em PWM direto (sem compensação). 5 testes novos.
+
