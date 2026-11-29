@@ -64,19 +64,21 @@ PADRAO = {
         "kp": 0.6,
         "kd": 0.05,
         "k_frente": 0.3,              # peso do erro da faixa mais distante (antecipacao)
-        "v_max": 0.35,                # fracao do PWM maximo (conservador para os primeiros testes)
-        "v_min": 0.2,
+        "v_max": 0.22,                # fracao do PWM maximo (28/11: 0,35 rapido demais para o 1o teste)
+        "v_min": 0.15,                # se o robo parar nas curvas (motor sem forca), subir para 0,18
+        "giro_max_frac": 1.0,         # |correcao| <= isso x v: 1,0 = roda de dentro no maximo parada, sem re
         "severidade_max": 0.6,        # erro a partir do qual a velocidade cai para v_min
         "acel_max": 2.0,              # subida maxima da velocidade comum (fracao do PWM por s; 0 = sem limite).
                                       # 2,0/s ~ 0,4 g com a roda de 42 mm: abaixo de 0,47 g, onde o chassi v3 empina
         "reto_max_erro": 0.25,        # linha some com |erro| e |erro_longe| ate isso = "indo reto" -> AVANCANDO
-        "avanco_s": 0.5,              # AVANCANDO: segue reto ate isso sem linha e para ("fim da linha" = box).
+        "avanco_s": 0.9,              # AVANCANDO: segue reto ate isso sem linha e para ("fim da linha" = box).
                                       # Distancia cega MEDIDA em 28/11: a linha some da imagem 19,9 cm a frente
-                                      # do eixo (18,6 cm nos cantos). A v_avanco 0,25 (~0,4 m/s, ESTIMATIVA)
-                                      # 0,5 s ~ 20 cm: o eixo para perto do fim da linha. Ajustar na pista.
+                                      # do eixo (18,6 cm nos cantos). Para o eixo parar ~10,7 cm dentro do box
+                                      # (chassi v1, box 27 cm) sao ~30,6 cm: a v_avanco 0,18 (velocidade a
+                                      # MEDIR) 0,9 s e um chute. avanco_s = 0,306 / velocidade em m/s.
                                       # 0 = desliga (volta ao comportamento antigo: girar)
-        "v_avanco": 0.25,             # velocidade maxima ao seguir reto sem linha
-        "v_busca": 0.45,              # giro no lugar ao perder a linha; 0,25 nao movia o carro no chao
+        "v_avanco": 0.18,             # velocidade maxima ao seguir reto sem linha
+        "v_busca": 0.40,              # giro no lugar ao perder a linha; 0,25 nao movia o carro no chao
         "tempo_busca_s": 1.0,         # linha perdida por mais tempo -> PARADO
         "margem_centro": 0.12,        # so para o rotulo ESQUERDA/RETO/DIREITA
     },

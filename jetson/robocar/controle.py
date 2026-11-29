@@ -120,6 +120,11 @@ class Controlador(object):
         self.v_ant, self.t_v = v, t
 
         self.ult_erro, self.ult_erro_longe = erro, erro_longe
+        # a roda de dentro nao anda para tras seguindo a linha (28/11: com u > v ela dava re, o robo
+        # girava no proprio eixo, passava da linha e se perdia); |u| <= giro_max_frac x v
+        lim_u = c["giro_max_frac"] * v
+        u = _limitar(u, -lim_u, lim_u)
+
         lado = erro if abs(erro) > 0.02 else erro_longe
         if abs(lado) > 0.02:
             self.ultimo_lado = 1.0 if lado > 0 else -1.0

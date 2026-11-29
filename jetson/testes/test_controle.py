@@ -29,6 +29,14 @@ class TestControlador(unittest.TestCase):
         esq, dir_, _ = self.c.atualizar(det(1.0, 1.0), 0.02)
         self.assertLessEqual(max(abs(esq), abs(dir_)), 1.0)
 
+    def test_roda_de_dentro_nunca_da_re_seguindo(self):
+        # 28/11: com erro grande a correcao passava de v e uma roda dava re: o robo girava no proprio eixo
+        self.c.iniciar(0.0)
+        for k, e in enumerate((-1.0, -0.98, 0.9, 1.0, -0.5)):
+            esq, dir_, info = self.c.atualizar(det(e, e), 1.0 + 0.02 * k)
+            self.assertGreaterEqual(min(esq, dir_), -1e-9, "erro %.2f: E=%.2f D=%.2f" % (e, esq, dir_))
+            self.assertLessEqual(abs(info["u"]), info["v"] + 1e-9)
+
     def test_reduz_velocidade_em_curva(self):
         self.c.iniciar(0.0)
         _, _, reta = self.c.atualizar(det(0.0, 0.0), 1.0)     # depois da rampa de largada

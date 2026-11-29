@@ -449,3 +449,21 @@ ESP32 sem mandar nenhum comando. Sem mudança no firmware nem no protocolo.
 os XL4016, o LED da placa de distribuição e o divisor ainda puxam alguns mA. A leitura do ADC da ESP32 tem erro de
 alguns %: conferir uma vez com o multímetro (comparar com o `make bateria`).
 
+### D-042 — Limiar local, roda de dentro sem ré e velocidade menor (falha da pista de 28/11)
+*29/11/2026 · aceita*
+**Contexto:** na sessão de 5 voltas de 28/11 à noite o robô girava no próprio eixo e se perdia logo depois da
+largada (vídeos e `20261128_210340.csv`). As máscaras das fotos mostraram a causa: com o limiar único da imagem, os
+**cantos de baixo** (a lente grande-angular escurece as bordas) e as **sombras** (mão, robô, pessoas) viravam "linha".
+Quando a linha de verdade saía do centro, o detector pegava o canto (erro ±0,95) e o controle mandava virar com
+força: com a correção maior que a velocidade, **a roda de dentro dava ré** e o robô girava no lugar.
+**Decisão:**
+* `visao.limiar_modo` = **"local"** (padrão e `config.json`): cada pixel comparado com o chão ao redor (mediana numa
+  janela de ~41 px, feita na imagem reduzida 4×; 0,3 ms no PC). Escuro = abaixo de razão × chão ao redor (razão da
+  calibração, no máximo 0,68). Nas fotos reais a fração "escura" caiu de 12–69 % para 5–6 % (só a linha) e dois
+  quadros em que o modo antigo perdia a linha passaram a achá-la.
+* `controle.giro_max_frac` = 1,0: |correção| ≤ velocidade, a roda de dentro no máximo para.
+* Mais devagar e mais suave: `v_max` 0,35 → 0,22, `v_min` 0,2 → 0,15, `v_avanco` 0,25 → 0,18, `v_busca` 0,40,
+  `kp` 0,6 → 0,45, `k_frente` 0,3 → 0,2. `avanco_s` 0,9 s (estimativa para ~30 cm a 0,18; medir a velocidade).
+**Limite:** no modo local uma **marca grande pintada** (box preenchido) não fica "escura" (vira o próprio fundo); a
+parada é por "fim da linha". Para usar `parada.usar_marca`, voltar ao modo "adaptativo".
+

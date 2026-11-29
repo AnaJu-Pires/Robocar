@@ -77,7 +77,8 @@ jetson/
 | Região analisada e robustez | `visao.inicio_roi`, `n_faixas`, `limiar_modo`, `salto_max_frac`, `fator_largo` |
 | Limiar com calibração ruim ou luz variando | `visao.razao_min`, `razao_max`, `suavizar_limiar` |
 | Bifurcação e box | `visao.preferencia_bifurcacao`, `visao.marca_frac_escura`, `parada.*` |
-| Comportamento na pista | `controle.kp`, `kd`, `k_frente`, `v_max`, `v_min`, `severidade_max`, `acel_max` |
+| Comportamento na pista | `controle.kp`, `kd`, `k_frente`, `v_max`, `v_min`, `severidade_max`, `acel_max`, `giro_max_frac` |
+| Limiar local (padrão): cantos e sombras não viram linha | `visao.limiar_modo`, `fundo_px`, `fundo_min`, `razao_local_max` ([D-042](decisoes.md)) |
 | Perda de linha, fim da linha e box | `controle.reto_max_erro`, `avanco_s`, `v_avanco`, `tempo_busca_s`, `v_busca`, `parada.freio_s` |
 
 ## 6. Dados de teste

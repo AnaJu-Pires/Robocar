@@ -30,7 +30,9 @@ ls -t "$REPO"/dados/capturas/*.png 2>/dev/null | head -4 | while read -r f; do c
 FOTOS=$(ls -td "$REPO"/dados/capturas/*/ 2>/dev/null | head -1)
 if [ -n "$FOTOS" ]; then
   mkdir -p "$D/fotos"
-  ls "$FOTOS"*.jpg 2>/dev/null | head -60 | while read -r f; do cp "$f" "$D/fotos/"; done
+  # eventos (largada, linha sumiu, parou...) primeiro, depois as periodicas mais recentes
+  find "$FOTOS" -maxdepth 1 -name '*.jpg' ! -name '*periodica*' | sort | tail -120 | while read -r f; do cp "$f" "$D/fotos/"; done
+  ls "$FOTOS"*periodica.jpg 2>/dev/null | tail -30 | while read -r f; do cp "$f" "$D/fotos/"; done
 fi
 
 tar czf "$HOME/$NOME.tar.gz" -C "$TMP" "$NOME"

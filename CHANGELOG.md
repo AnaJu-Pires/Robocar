@@ -3,6 +3,10 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Corrigido (29/11/2026, D-042: robô girando no próprio eixo)
+- Visão: novo `limiar_modo` "local" (padrão): pixel comparado com o chão ao redor (mediana, imagem reduzida 4×). Cantos da lente e sombras deixam de virar linha; nas fotos de 28/11 a fração escura caiu de 12–69 % para 5–6 %. 3 testes novos (vinheta, sombra grande, cruzamento e X).
+- Controle: `giro_max_frac` (a roda de dentro não dá ré seguindo a linha); mais devagar e suave (`v_max` 0,22, `v_min` 0,15, `v_avanco` 0,18, `v_busca` 0,40, `kp` 0,45, `k_frente` 0,2, `avanco_s` 0,9 s). 1 teste novo.
+- `make diagnostico`: leva as fotos dos eventos e as 30 periódicas mais recentes (antes, as 60 primeiras: só a espera antes da largada).
 ### Alterado (28/11/2026)
 - `docs/01_regulamento.md`: respostas da organização (luz própria e esfera permitidas; 250 × 150 é o máximo; box ≈ carro + 1 cm de cada lado ≈ 270 × 170 mm, a confirmar no treino; box e bifurcação sem resposta) e a conta de parada no box (com o v1, 2,4 cm de margem; andar ≈ 30,6 cm depois de a linha sumir). Box da pista de testes: 27 × 17 cm.
 ### Adicionado (28/11/2026, testes no hardware)
