@@ -466,4 +466,8 @@ força: com a correção maior que a velocidade, **a roda de dentro dava ré** e
   `kp` 0,6 → 0,45, `k_frente` 0,3 → 0,2. `avanco_s` 0,9 s (estimativa para ~30 cm a 0,18; medir a velocidade).
 **Limite:** no modo local uma **marca grande pintada** (box preenchido) não fica "escura" (vira o próprio fundo); a
 parada é por "fim da linha". Para usar `parada.usar_marca`, voltar ao modo "adaptativo".
+**Revisão (29/11, medidas no chão):** o motor tem **zona morta**: a 0,18 o robô não sai do lugar, a 0,25 anda 35 cm em
+2 s (**17,5 cm/s**; 0,30 → ~24 cm/s). Com `v_max` 0,22 o robô armou e não andou. Velocidades passam para `v_min` 0,25,
+`v_max` 0,30, `v_avanco` 0,25 e `avanco_s` = 0,306 m / 0,175 m/s ≈ **1,75 s**. A janela do limiar local passa de 41
+para **81 px**: perto da câmera a linha tem ~27 px e, com 41, o trecho de baixo sumia da máscara.
 

@@ -15,8 +15,8 @@
     "kp": 0.45,
     "kd": 0.05,
     "k_frente": 0.2,
-    "v_max": 0.22,
-    "v_min": 0.15
+    "v_max": 0.30,
+    "v_min": 0.25
   },
   "parada": {
     "usar_marca": false
