@@ -498,7 +498,7 @@ robô girava com ela travada e passava da linha.
 esquerda) aplicado ao PWM no `seguir_linha.py` e no `make movimento` (`--trim`), para calibrar no teste de reta.
 
 ### D-045 — O robô virava para o lado contrário do comando; rejunte e linha "achada" em uma faixa só
-*29/11/2026 · proposta (confirmar no teste 5a)*
+*29/11/2026 · aceita (teste 5a confirmou: lados trocados; `trocar_motores` true no `config.json`)*
 **Contexto:** em 4 das 5 voltas de 28/11 (`20261128_220820.csv`) o erro cresceu sem parar **enquanto** o controle
 mandava virar para o lado da linha (ex.: erro +0,02 → +0,99 em 1 s com E 0,20 e D 0,00, que deveria virar para a
 direita). No vídeo da 1ª volta o comando era virar para a **esquerda** (E 0, D 0,20) e o robô girou para a **direita**.
@@ -521,4 +521,10 @@ canto da imagem, numa faixa só (erro ±0,99), e virava atrás deles.
 **Consequências:** nas 150 + 68 fotos de 28/11, as detecções de uma faixa só em sombra/canto somem; nas fotos com a
 linha, ela continua achada (3–4 faixas). 8 testes novos. Se o teste 5a mostrar os lados certos, a causa é outra:
 mandar o diagnóstico antes de mexer em ganhos.
+**Confirmação (29/11):** `make movimento` com as rodas no ar: no GIRO (comando esquerda +, direita −) a roda direita
+física foi para a frente e a esquerda para trás, e o encoder lido no canal "direito" contou para trás (−8701), ou
+seja, está na roda esquerda física. No teste `--lados`, "SO a roda ESQUERDA" girou a direita e vice-versa.
+`trocar_motores` = true no `config.json` da equipe. Consequência: o encoder que **nunca conta** é o da roda
+**direita** física (canal "esquerdo" da ESP32, J12). **Na placa única** ([10_placa_unica.md](10_placa_unica.md)),
+ligar cada motor no lado certo e voltar `trocar_motores` para false — conferir de novo com `--lados`.
 

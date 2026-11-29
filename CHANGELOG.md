@@ -3,6 +3,8 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Alterado (29/11/2026, D-045 confirmada)
+- Teste dos lados confirmou os motores nos conectores trocados: `config.json` com `esp32.trocar_motores` = true. Aviso na `docs/10_placa_unica.md` para ligar certo na placa nova e voltar para false.
 ### Corrigido (29/11/2026, D-045: robô virando para o lado contrário)
 - Logs e vídeo de 28/11: o robô vira para o lado **oposto** ao comando (motores aparentemente nos conectores trocados). Nova opção `esp32.trocar_motores` (padrão false; troca comandos e encoders na Jetson) e `make movimento OPCOES="--armar --lados"` (só a roda esquerda, só a direita, giro para a direita, com aviso na tela) para confirmar. Roteiro: etapa 5a.
 - Visão: trecho com espessura média abaixo de 0,4 × a largura da linha não é candidato (rejunte e veios do piso). Controle: com a linha perdida, só volta a seguir com a linha em ≥ 2 faixas por ≥ 2 quadros. 8 testes novos.

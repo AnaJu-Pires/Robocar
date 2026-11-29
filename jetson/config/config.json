@@ -22,6 +22,8 @@
     "usar_marca": false
   },
   "esp32": {
-    "porta": null
+    "porta": null,
+    "trocar_motores": true,
+    "_trocar_motores": "29/11/2026: motores nos conectores trocados na placa v0.8 (teste make movimento OPCOES=--lados). Placa nova ligada certo: false (D-045)"
   }
 }

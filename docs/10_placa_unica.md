@@ -87,6 +87,11 @@ GND (BAT−) ─► XL4016 #1 −, XL4016 #2 −
 * **USB acessível** com a placa montada (para gravar o firmware sem desmontar).
 * Divisor 220 k / 47 k do VBAT (B1) para o GPIO36.
 
+> **Atenção (29/11/2026, D-045):** na placa v0.8 os motores (e seus encoders) ficaram nos conectores **trocados**: o
+> conector do motor "esquerdo" vai na roda direita. O software compensa com `esp32.trocar_motores` = true. Na placa
+> nova, ligue o motor da roda **esquerda** (olhando o robô por trás) nos pinos do motor esquerdo da tabela, volte
+> `trocar_motores` para **false** e confira com `make movimento OPCOES="--lados"` (rodas no ar).
+
 ### B4 — Encoders
 
 * J12 (esquerdo) e J13 (direito): **A, B, −, +**, com o **+ no 3V3 da DevKit**. **Nunca** 5 V ou VM no + do encoder
