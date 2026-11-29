@@ -3,9 +3,9 @@ import unittest
 from robocar import configuracao, controle
 
 
-def det(erro, erro_longe=None, marca=False, cruzamento=False):
+def det(erro, erro_longe=None, marca=False, cruzamento=False, n_validos=4):
     return {"erro": erro, "erro_longe": erro if erro_longe is None else erro_longe, "marca": marca,
-            "cruzamento": cruzamento}
+            "cruzamento": cruzamento, "n_validos": n_validos if erro is not None else 0}
 
 
 class TestControlador(unittest.TestCase):
@@ -108,6 +108,32 @@ class TestControlador(unittest.TestCase):
         self.c.atualizar(det(None), 1.10)
         self.assertEqual(self.c.estado, controle.AVANCANDO)
         self.c.atualizar(det(0.02), 1.12)
+        self.assertEqual(self.c.estado, controle.AVANCANDO, "1 quadro so ainda nao confirma a linha")
+        self.c.atualizar(det(0.02), 1.14)
+        self.assertEqual(self.c.estado, controle.SEGUINDO)
+
+    def test_linha_perdida_so_volta_com_linha_confirmada(self):
+        # 28/11: girando atras da linha, um pedaco de sombra/canto numa faixa so virava "a linha"
+        self.c.iniciar(0.0)
+        self.c.atualizar(det(0.3), 0.02)
+        self.c.atualizar(det(None), 0.05)
+        self.assertEqual(self.c.estado, controle.BUSCANDO)
+        for i in range(5):                                    # uma faixa so: nao conta
+            self.c.atualizar(det(-0.99, n_validos=1), 0.07 + 0.02 * i)
+            self.assertEqual(self.c.estado, controle.BUSCANDO)
+        self.c.atualizar(det(0.2, n_validos=3), 0.20)         # 1 quadro bom
+        self.assertEqual(self.c.estado, controle.BUSCANDO)
+        self.c.atualizar(det(None), 0.22)                     # sumiu de novo: zera a contagem
+        self.c.atualizar(det(0.2, n_validos=3), 0.24)
+        self.assertEqual(self.c.estado, controle.BUSCANDO)
+        self.c.atualizar(det(0.2, n_validos=3), 0.26)         # 2 quadros seguidos: volta a seguir
+        self.assertEqual(self.c.estado, controle.SEGUINDO)
+
+    def test_seguindo_uma_faixa_basta(self):
+        # ja seguindo (linha rastreada), uma faixa so continua valendo (curva fechada, linha na borda)
+        self.c.iniciar(0.0)
+        self.c.atualizar(det(0.1), 0.02)
+        self.c.atualizar(det(0.6, n_validos=1), 0.04)
         self.assertEqual(self.c.estado, controle.SEGUINDO)
 
     def test_cruzamento_sem_faixa_valida_segue_reto_mesmo_com_erro(self):

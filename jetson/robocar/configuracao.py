@@ -51,7 +51,11 @@ PADRAO = {
         "percentil_branco": 90,       # percentil da ROI que mede o "branco" atual
         "limiar_min": 15,
         "limiar_max": 220,
-        "abertura": True,             # filtro morfologico 3x3 contra ruido
+        "abertura": True,             # filtro morfologico contra ruido
+        "abertura_px": 3,             # tamanho do filtro: some o que tiver menos que isso de espessura. 5 apagava
+                                      #   a fita longe e quase deitada (~6 px de altura na imagem), 29/11
+        "largura_min_rel": 0.4,       # trecho com espessura media (pixels escuros por linha da faixa) menor que
+                                      #   isso x largura tipica da linha nao e candidato (rejunte, risco, veio)
         "frac_coluna": 0.4,           # fracao de pixels escuros para a coluna contar como linha
         "largura_min_px": 2,
         "gap_max_px": 2,              # une trechos separados por reflexo
@@ -91,6 +95,9 @@ PADRAO = {
         "v_avanco": 0.10,             # velocidade maxima ao seguir reto sem linha (PWM 0,26 ~ 18 cm/s)
         "v_busca": 0.27,              # giro no lugar ao perder a linha (PWM 0,40, que girava no chao)
         "tempo_busca_s": 1.0,         # linha perdida por mais tempo -> PARADO
+        "readquirir_faixas": 2,       # linha perdida (BUSCANDO/AVANCANDO): so volta a seguir com a linha em
+        "readquirir_quadros": 2,      #   >= N faixas por >= M quadros seguidos. 28/11: o robo "achava" a linha
+                                      #   num pedaco de sombra ou no canto da imagem, numa faixa so
         "margem_centro": 0.12,        # so para o rotulo ESQUERDA/RETO/DIREITA
     },
     "parada": {
@@ -107,6 +114,9 @@ PADRAO = {
     "esp32": {
         "porta": None,                # ex.: "/dev/ttyUSB0"
         "baud": 115200,
+        "trocar_motores": False,      # true = motores ligados nos conectores trocados: a Jetson troca esquerda
+                                      # e direita (comandos e encoders). Conferir com as rodas no ar:
+                                      # make movimento OPCOES="--armar --lados" (29/11/2026, D-045)
     },
     "exibicao": {
         "janela": True,

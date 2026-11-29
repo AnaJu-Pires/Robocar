@@ -86,6 +86,7 @@ class Controlador(object):
         self.integral = 0.0  # soma do erro (compensa motor mais fraco de um lado)
         self.ult_erro = 0.0  # ultimo erro perto/longe vistos (decide AVANCANDO x BUSCANDO)
         self.ult_erro_longe = 0.0
+        self.quadros_linha = 0  # quadros seguidos com a linha confirmada, enquanto perdida
 
     def iniciar(self, t):
         self._zerar()
@@ -112,7 +113,7 @@ class Controlador(object):
             self.parar("chegada (marca)")
             return 0.0, 0.0, info
 
-        erro = det["erro"]
+        erro = self._linha_confirmada(det)
         if erro is None:
             if self.estado == AVANCANDO or (self.estado == SEGUINDO and self._indo_reto(det)):
                 return self._avancar(t, info)
@@ -154,6 +155,23 @@ class Controlador(object):
             esq, dir_ = esq / m, dir_ / m
         info["v"], info["u"] = v, u
         return esq, dir_, info
+
+    def _linha_confirmada(self, det):
+        """Erro da visao, ou None. Com a linha perdida (BUSCANDO/AVANCANDO), uma deteccao so conta depois
+        de aparecer em >= readquirir_faixas faixas por readquirir_quadros quadros seguidos: um pedaco de
+        sombra, canto ou rejunte numa faixa so nao faz o robo virar atras dele."""
+        erro = det["erro"]
+        if erro is None or self.estado not in (BUSCANDO, AVANCANDO):
+            self.quadros_linha = 0
+            return erro
+        if det.get("n_validos", 99) >= self.c.get("readquirir_faixas", 1):
+            self.quadros_linha += 1
+        else:
+            self.quadros_linha = 0
+        if self.quadros_linha < self.c.get("readquirir_quadros", 1):
+            return None
+        self.quadros_linha = 0
+        return erro
 
     def _chegou(self, det, t):
         p = self.p

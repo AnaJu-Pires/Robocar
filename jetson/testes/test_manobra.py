@@ -100,6 +100,26 @@ class TestSequencia(unittest.TestCase):
         self.assertIsNone(manobra.comando_em(seq, -0.1))
 
 
+class TestSequenciaLados(unittest.TestCase):
+
+    def test_so_esquerda_so_direita_e_giro(self):
+        seq = manobra.criar_sequencia_lados(vel=0.4, tempo=2.0, pausa=0.8)
+        moves = [(n, e, d) for n, e, d, _ in seq if n != "PAUSA"]
+        self.assertEqual(moves, [("SO_ESQ", 0.4, 0.0), ("SO_DIR", 0.0, 0.4), ("GIRO_D", 0.4, -0.4)])
+        self.assertTrue(all(n in manobra.AVISOS for n, _, _ in moves))
+
+    def test_avisa_o_que_olhar_e_troca_os_lados(self):
+        esp = ESP32Falsa()
+        rel = Relogio()
+        saida = []
+        codigo = teste_movimento.rodar(LinkESP32(esp, trocar_lados=True), manobra.criar_sequencia_lados(),
+                                       armar=True, relogio=rel.agora, dormir=rel.dormir, imprimir=saida.append)
+        self.assertEqual(codigo, 0)
+        self.assertTrue(any("SO a roda ESQUERDA" in s for s in saida))
+        armados = [(e, d) for estado, e, d in esp.recebidos if estado == protocolo.ARMADO and (e or d)]
+        self.assertEqual(armados[0], (0, 400), "trocar_lados: a esquerda vai no canal direito da ESP32")
+
+
 class TestTesteMovimento(unittest.TestCase):
 
     def test_sequencia_completa_armando_pela_jetson(self):

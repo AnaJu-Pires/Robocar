@@ -55,6 +55,26 @@ class TestLinkESP32(unittest.TestCase):
         self.assertTrue(link.telemetria["armado"])
 
 
+class TestTrocarLados(unittest.TestCase):
+    """29/11/2026: motores nos conectores trocados - o robo virava para o lado contrario do comando."""
+
+    def test_comando_e_encoders_trocados(self):
+        ser = SerialFalsa(protocolo.montar("T,500,10,12,11900,1,0"))
+        link = LinkESP32(ser, trocar_lados=True)
+        link.enviar_motores(0.25, -1.0)
+        self.assertEqual(protocolo.validar(ser.saida.decode()), "M,1,-1000,250")
+        link.ler()
+        self.assertEqual((link.telemetria["enc_e"], link.telemetria["enc_d"]), (12, 10))
+
+    def test_padrao_nao_troca(self):
+        ser = SerialFalsa(protocolo.montar("T,500,10,12,11900,1,0"))
+        link = LinkESP32(ser)
+        link.enviar_motores(0.25, -1.0)
+        self.assertEqual(protocolo.validar(ser.saida.decode()), "M,1,250,-1000")
+        link.ler()
+        self.assertEqual((link.telemetria["enc_e"], link.telemetria["enc_d"]), (10, 12))
+
+
 class TestReinicioDaESP32(unittest.TestCase):
 
     def test_relogio_que_volta_conta_reinicio(self):

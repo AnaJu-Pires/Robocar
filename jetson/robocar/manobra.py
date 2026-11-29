@@ -10,6 +10,15 @@ TEMPO_RETA_S = 1.5
 VEL_GIRO = 0.6
 TEMPO_GIRO_S = 2.0
 PAUSA_S = 0.8
+TEMPO_LADO_S = 2.0
+
+# o que olhar em cada etapa do teste dos lados (--lados), com as RODAS NO AR e o robo visto POR TRAS
+# (camera apontando para longe de voce)
+AVISOS = {
+    "SO_ESQ": "AGORA: deve girar SO a roda ESQUERDA, para a frente.",
+    "SO_DIR": "AGORA: deve girar SO a roda DIREITA, para a frente.",
+    "GIRO_D": "AGORA: giro para a DIREITA (esquerda para a frente, direita para tras).",
+}
 
 
 def criar_sequencia(vel=VEL_RETA, tempo=TEMPO_RETA_S, vel_giro=VEL_GIRO, tempo_giro=TEMPO_GIRO_S,
@@ -21,6 +30,20 @@ def criar_sequencia(vel=VEL_RETA, tempo=TEMPO_RETA_S, vel_giro=VEL_GIRO, tempo_g
         ("GIRO", vel_giro, -vel_giro, tempo_giro),
         ("PAUSA", 0.0, 0.0, pausa),
         ("RE", -vel, -vel, tempo),
+        ("PAUSA", 0.0, 0.0, pausa),
+    ]
+
+
+def criar_sequencia_lados(vel=VEL_RETA, tempo=TEMPO_LADO_S, pausa=PAUSA_S):
+    """Teste dos lados (29/11/2026): so a roda esquerda, so a direita e giro para a direita. Confere se o
+    comando de cada lado chega no motor daquele lado (senao: esp32.trocar_motores = true)."""
+    return [
+        ("PAUSA", 0.0, 0.0, pausa),
+        ("SO_ESQ", vel, 0.0, tempo),
+        ("PAUSA", 0.0, 0.0, 2 * pausa),
+        ("SO_DIR", 0.0, vel, tempo),
+        ("PAUSA", 0.0, 0.0, 2 * pausa),
+        ("GIRO_D", vel, -vel, tempo),
         ("PAUSA", 0.0, 0.0, pausa),
     ]
 

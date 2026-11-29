@@ -131,6 +131,26 @@ class TestLimiarLocal(unittest.TestCase):
         self.assertAlmostEqual(d.processar(x)["erro"], 0.0, delta=0.06)
 
 
+class TestRejunte(unittest.TestCase):
+    """29/11/2026: piso de ceramica - rejunte e veios sao riscos finos; nao podem virar "a linha"."""
+
+    def test_risco_fino_sozinho_nao_e_linha(self):
+        d = detector(limiar_modo="local")
+        cena = Cena(brilho=160).linha([(230, 180), (200, 60)], cor=70, espessura=4)
+        for _ in range(3):
+            r = d.processar(cena.imagem())
+        self.assertIsNone(r["erro"])
+
+    def test_linha_ao_lado_do_rejunte(self):
+        d = detector(limiar_modo="local")
+        cena = (Cena(brilho=160).linha(vertical(150), cor=56, espessura=20)
+                .linha([(200, 180), (320, 60)], cor=70, espessura=4))
+        for _ in range(3):
+            r = d.processar(cena.imagem())
+        self.assertAlmostEqual(r["erro"], -10 / 160.0, delta=0.05)
+        self.assertGreaterEqual(r["n_validos"], 3)
+
+
 class TestReferenciaDeLargura(unittest.TestCase):
 
     def test_ruido_fino_nao_faz_a_linha_virar_larga(self):

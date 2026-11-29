@@ -71,10 +71,17 @@ def abrir_porta(porta, baud=115200, esperar_boot_s=1.5, tentativas=4):
 
 
 class LinkESP32(object):
-    """Recebe um objeto do tipo serial ja aberto (real ou falso, nos testes)."""
+    """Recebe um objeto do tipo serial ja aberto (real ou falso, nos testes).
 
-    def __init__(self, ser):
+    trocar_lados=True (esp32.trocar_motores no config.json): o comando da roda esquerda vai para o
+    canal "direito" da ESP32 e vice-versa, e os encoders sao trocados na telemetria. Para quando os
+    motores estao ligados nos conectores trocados (29/11/2026: o robo virava para o lado contrario
+    do comando; confirmar com make movimento OPCOES="--armar --lados").
+    """
+
+    def __init__(self, ser, trocar_lados=False):
         self.ser = ser
+        self.trocar_lados = bool(trocar_lados)
         self.seq = 0
         self.buf = ""
         self.telemetria = None
@@ -91,6 +98,8 @@ class LinkESP32(object):
             print("AVISO serial:", e)
 
     def enviar_motores(self, esq, dir_):
+        if self.trocar_lados:
+            esq, dir_ = dir_, esq
         self.seq += 1
         self._escrever(protocolo.cmd_motores(self.seq, esq, dir_))
 
@@ -126,6 +135,8 @@ class LinkESP32(object):
                     print("AVISO: a ESP32 REINICIOU (%d vez(es)): alimentacao do USB, cabo ou brownout?"
                           % self.reinicios)
                 self._ms_ant = msg["ms"]
+                if self.trocar_lados:
+                    msg["enc_e"], msg["enc_d"] = msg["enc_d"], msg["enc_e"]
                 self.telemetria = msg
                 self.t_telemetria = time.time()
             else:

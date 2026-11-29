@@ -6,6 +6,8 @@ Exemplos (ou use o Makefile na raiz: make movimento PORTA=/dev/ttyUSB0):
   python3 teste_movimento.py --esp32 /dev/ttyUSB0             # largada pelo botao da ESP32
   python3 teste_movimento.py --esp32 /dev/ttyUSB0 --armar     # arma sem botao (RODAS SUSPENSAS!)
   python3 teste_movimento.py --esp32 /dev/ttyUSB0 --giro 2.2  # ajusta o tempo do giro (s)
+  python3 teste_movimento.py --esp32 /dev/ttyUSB0 --armar --lados  # so a esquerda, so a direita, giro
+                                                                  # (RODAS NO AR): confere os lados
 
 Apertar o botao da ESP32 durante o movimento (ou Ctrl+C) para na hora.
 """
@@ -30,6 +32,8 @@ def argumentos(argv=None):
     ap.add_argument("--vel-giro", type=float, default=manobra.VEL_GIRO, help="velocidade das rodas no giro (0-1)")
     ap.add_argument("--giro", type=float, default=manobra.TEMPO_GIRO_S, help="segundos de giro (360 graus)")
     ap.add_argument("--pausa", type=float, default=manobra.PAUSA_S, help="segundos parado entre as etapas")
+    ap.add_argument("--lados", action="store_true",
+                    help="teste dos lados: so a roda esquerda, so a direita e giro para a direita (rodas no ar)")
     ap.add_argument("--trim", type=float, default=None,
                     help="> 0: mais forca na roda esquerda (padrao: controle.trim do config.json); teste de reta")
     args = ap.parse_args(argv)
@@ -122,6 +126,8 @@ def rodar(link, sequencia, armar=False, relogio=time.time, dormir=time.sleep, im
             return 0
         if cmd[0] != etapa_atual:
             etapa_atual, inicio_etapa = cmd[0], (agora, tel["enc_e"], tel["enc_d"])
+            if cmd[1] in manobra.AVISOS:
+                imprimir(">>> " + manobra.AVISOS[cmd[1]])
 
         if not tel["armado"]:
             link.enviar_motores(0.0, 0.0)
@@ -152,19 +158,26 @@ def main(argv=None):
         print("ERRO de configuracao:", e)
         return 2
     porta = args.esp32 or cfg["esp32"]["porta"] or "/dev/ttyUSB0"
-    sequencia = manobra.criar_sequencia(args.vel, args.tempo, args.vel_giro, args.giro, args.pausa)
+    if args.lados:
+        sequencia = manobra.criar_sequencia_lados(args.vel, manobra.TEMPO_LADO_S, args.pausa)
+    else:
+        sequencia = manobra.criar_sequencia(args.vel, args.tempo, args.vel_giro, args.giro, args.pausa)
     trim = cfg["controle"]["trim"] if args.trim is None else args.trim
     if trim:   # mesmo ajuste do seguir_linha.py: compensa um motor mais fraco (PWM direto, sem zona morta)
         sequencia = [(n, e * (1.0 + trim), d * (1.0 - trim), s) for (n, e, d, s) in sequencia]
 
     from robocar.esp32 import LinkESP32, abrir_porta
     try:
-        link = LinkESP32(abrir_porta(porta, cfg["esp32"]["baud"]))
+        link = LinkESP32(abrir_porta(porta, cfg["esp32"]["baud"]), cfg["esp32"]["trocar_motores"])
     except Exception as e:  # porta inexistente ou ja aberta por outro programa
         print("ERRO ao abrir %s: %s" % (porta, e))
         print("Outro programa usando a porta? Veja com: pgrep -af 'teste_movimento|seguir_linha'")
         return 2
     link.pedir_versao()
+    if link.trocar_lados:
+        print("esp32.trocar_motores = true: esquerda e direita trocadas pela Jetson.")
+    if args.lados:
+        print("TESTE DOS LADOS: rodas NO AR; olhe o robo POR TRAS (camera apontando para longe de voce).")
     print("ESP32 em %s. Frente %.1f s a %.0f%%, giro %.1f s a %.0f%%, re %.1f s, trim %+.2f." % (
         porta, args.tempo, args.vel * 100, args.giro, args.vel_giro * 100, args.tempo, trim))
     try:

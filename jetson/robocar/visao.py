@@ -1,7 +1,8 @@
 """Deteccao da linha preta por faixas horizontais (logica pura; sem camera e sem janelas).
 
 Algoritmo (detalhes e motivacao em docs/04_software.md e docs/decisoes.md, D-003):
-  1. ROI = parte inferior da imagem; limiar (adaptativo, fixo ou Otsu) -> mascara de escuro.
+  1. ROI = parte inferior da imagem; limiar (local, adaptativo, fixo ou Otsu) -> mascara de escuro;
+     abertura morfologica de abertura_px (some o rejunte do piso, mais fino que a fita).
   2. A ROI e dividida em N faixas, de baixo (perto) para cima (longe).
   3. Em cada faixa: perfil de colunas escuras -> segmentos continuos.
   4. Escolhe o segmento mais proximo da posicao PREVISTA (extrapolada das faixas de baixo
@@ -52,7 +53,8 @@ class DetectorLinha(object):
             self.limiar_fixo = float(calibracao.get("limiar") or self.limiar_fixo)
         self.razao_calibrada = self.razao
         self.razao = min(max(self.razao, float(cfg_visao["razao_min"])), float(cfg_visao["razao_max"]))
-        self.kernel = np.ones((3, 3), np.uint8)
+        k = max(1, int(cfg_visao.get("abertura_px", 3)))
+        self.kernel = np.ones((k, k), np.uint8)
         self.resetar()
 
     def resetar(self):
@@ -76,7 +78,8 @@ class DetectorLinha(object):
         h, w = roi.shape[:2]
         peq = cv2.resize(roi, (max(1, w // 4), max(1, h // 4)), interpolation=cv2.INTER_AREA)
         k = max(3, (int(self.cfg["fundo_px"]) // 4) | 1)
-        fundo = cv2.resize(cv2.medianBlur(peq, k), (w, h), interpolation=cv2.INTER_LINEAR)
+        fundo_peq = cv2.medianBlur(peq, k)
+        fundo = cv2.resize(fundo_peq, (w, h), interpolation=cv2.INTER_LINEAR)
         razao = min(self.razao, float(self.cfg["razao_local_max"]))
         lim = fundo.astype(np.float32) * razao
         escuro = (roi.astype(np.float32) < lim) & (fundo >= self.cfg["fundo_min"])
@@ -149,6 +152,15 @@ class DetectorLinha(object):
             ya = max(0, yb - hf)
             perfil = np.count_nonzero(mascara[ya:yb], axis=0) >= min_pix
             segs = segmentos_1d(perfil, cfg["largura_min_px"], cfg["gap_max_px"])
+            # rejunte, risco, borda de sombra (29/11/2026): espessura media (pixels escuros por linha da
+            # faixa) bem menor que a da fita = nao e candidato. Pela media, um risco fino e inclinado (que
+            # ocupa varias colunas, mas poucos pixels em cada linha) tambem sai.
+            piso = cfg["largura_ref_min_frac"] * W
+            larg_tipica = min(max(self.largura_ref[i] or 0.0, piso), 2.0 * piso)  # linha na diagonal e mais larga
+            esp_min = cfg["largura_min_rel"] * larg_tipica
+            faixa = mascara[ya:yb]
+            segs = [s for s in segs
+                    if np.count_nonzero(faixa[:, s[0]:s[1] + 1]) >= esp_min * (yb - ya)]
             varias_linhas = varias_linhas or len(segs) > 1
             previsto = self._prever(i, validos, W)
             tem_referencia = bool(validos) or self.x_ant[i] is not None

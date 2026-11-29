@@ -151,8 +151,10 @@ def main():
     link = None
     if cfg["esp32"]["porta"]:
         from robocar.esp32 import LinkESP32, abrir_porta
-        link = LinkESP32(abrir_porta(cfg["esp32"]["porta"], cfg["esp32"]["baud"]))
+        link = LinkESP32(abrir_porta(cfg["esp32"]["porta"], cfg["esp32"]["baud"]), cfg["esp32"]["trocar_motores"])
         link.pedir_versao()
+        if link.trocar_lados:
+            print("esp32.trocar_motores = true: esquerda e direita trocadas pela Jetson (D-045).")
         print("ESP32 em %s - aperte o botao de largada para armar." % cfg["esp32"]["porta"])
         if not pode_desligar_sem_senha():
             print("AVISO: segurar a largada 3 s NAO vai desligar a Jetson (falta a regra do sudo). "
