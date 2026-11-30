@@ -6,15 +6,24 @@
 Gera pista.json (tracos = tudo o que esta pintado; rota = o caminho certo), pista.png (1 px = 1 mm) e pista.svg.
 Medidas em mm, x para a direita, y para baixo.
 """
-import json, math, os
+import json, math, os, sys
 import numpy as np
 import cv2
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 PASSO = 5.0
-W, H = 3400, 2000
-C1, R1 = np.array([1150.0, 1050.0]), 650.0          # circulo grande
-C2, R2 = np.array([2600.0, 1050.0]), 200.0          # circulo pequeno
+DUAS_PLACAS = '--2placas' in sys.argv                # versao que cabe nas 2 placas do laboratorio (2246 x 1123 mm)
+if DUAS_PLACAS:
+    AQUI = os.path.join(AQUI, '..', 'competicao_2placas'); os.makedirs(AQUI, exist_ok=True)
+    W, H = 2246, 1123
+    C1, R1 = np.array([560.0, 600.0]), 400.0
+    C2, R2 = np.array([1830.0, 600.0]), 150.0
+    CORTE_SOBRA, Rs, DESLOC, RETA_J = 180.0, 200.0, -110.0, 120.0
+else:
+    W, H = 3400, 2000
+    C1, R1 = np.array([1150.0, 1050.0]), 650.0      # circulo grande
+    C2, R2 = np.array([2600.0, 1050.0]), 200.0      # circulo pequeno
+    CORTE_SOBRA, Rs, DESLOC, RETA_J = 250.0, 300.0, 250.0, 450.0
 
 def arco(c, r, a0, a1, horario):
     """Pontos do arco de a0 a a1 (graus, eixo da foto: 0 = direita, 90 = baixo); horario = visualmente horario."""
@@ -49,15 +58,19 @@ cruz = math.degrees(2 * math.asin(R1 / np.linalg.norm(P - C1)))
 
 # largada: vem da esquerda, curva em S (2 arcos de 300 mm) e entra tangente no topo do circulo grande (J)
 J = C1 + [0, -R1]
-y0 = J[1] + 250.0                                         # a reta de largada comeca 250 mm abaixo do J
-Rs = 300.0
-ds = 250.0 / 2                                            # cada arco do S desloca metade
+y0 = J[1] + DESLOC                                        # a reta de largada fica DESLOC abaixo (>0) ou acima (<0) do J
+ds = abs(DESLOC) / 2                                      # cada arco do S desloca metade
 th = math.degrees(math.acos(1 - ds / Rs))
-xs = J[0] - 450.0 - 2 * Rs * math.sin(math.radians(th))
-largada = reta(np.array([150.0, y0]), np.array([xs, y0]))
-s1 = arco(np.array([xs, y0 - Rs]), Rs, 90, 90 - th, False)      # sobe (vira a esquerda)
-c2_ = np.array([s1[-1][0] + Rs * math.sin(math.radians(th)), J[1] + Rs])
-s2 = arco(c2_, Rs, 270 - th, 270, True)                          # endireita
+xs = J[0] - RETA_J - 2 * Rs * math.sin(math.radians(th))
+largada = reta(np.array([min(150.0, xs - 60.0), y0]), np.array([xs, y0]))
+if DESLOC > 0:                                            # sobe ate o J
+    s1 = arco(np.array([xs, y0 - Rs]), Rs, 90, 90 - th, False)
+    c2_ = np.array([s1[-1][0] + Rs * math.sin(math.radians(th)), J[1] + Rs])
+    s2 = arco(c2_, Rs, 270 - th, 270, True)
+else:                                                     # desce ate o J
+    s1 = arco(np.array([xs, y0 + Rs]), Rs, 270, 270 + th, True)
+    c2_ = np.array([s1[-1][0] + Rs * math.sin(math.radians(th)), J[1] - Rs])
+    s2 = arco(c2_, Rs, 90 + th, 90, False)
 entrada = reta(s2[-1], J)
 
 rota = np.vstack([largada, s1[1:], s2[1:], entrada[1:],
@@ -66,7 +79,7 @@ rota = np.vstack([largada, s1[1:], s2[1:], entrada[1:],
                   arco(C2, R2, ang(C2, T2l), ang(C2, T2u), False)[1:],  # circulo pequeno, anti-horario
                   reta(T2u, T1l)[1:],                              # outra tangente
                   arco(C1, R1, ang(C1, T1l), 270, True)[1:]])      # resto do circulo grande ate o J (box)
-corte = reta(C2 + [0, -R2 - 250], C2 + [0, R2 + 250])               # reta que corta o circulo pequeno (2 x 90 graus)
+corte = reta(C2 + [0, -R2 - CORTE_SOBRA], C2 + [0, R2 + CORTE_SOBRA])               # reta que corta o circulo pequeno (2 x 90 graus)
 tracos = [np.vstack([largada, s1[1:], s2[1:], entrada[1:]]), arco(C1, R1, 0, 360, True), arco(C2, R2, 0, 360, True),
           reta(T1u, T2l), reta(T2u, T1l), corte]
 L = 45.0                                                             # losango do box (60 mm de lado, preto)
@@ -76,7 +89,7 @@ d = dict(descricao=__doc__.strip().split('\n')[0], placa_mm=[W, H], placas=1, la
          centro_mm=[[round(a, 1), round(b, 1)] for a, b in rota],
          tracos_mm=[[[round(a, 1), round(b, 1)] for a, b in t] for t in tracos],
          marcas_mm=[[[round(a, 1), round(b, 1)] for a, b in losango]],
-         comprimento_rota_mm=round(comp), raio_minimo_mm=min(R2, Rs),
+         comprimento_rota_mm=round(comp), raio_minimo_mm=min(R2, Rs), pontos_mm=dict(C1=C1.tolist(), R1=R1, C2=C2.tolist(), R2=R2, J=J.tolist(), P=P.tolist(), T1_cima=T1u.tolist(), T1_baixo=T1l.tolist(), T2_cima=T2u.tolist(), T2_baixo=T2l.tolist(), largada=largada[0].tolist(), S_inicio=s1[0].tolist(), S_meio=s1[-1].tolist(), S_fim=s2[-1].tolist(), S_centro1=(s1[0]+([0,-Rs] if DESLOC>0 else [0,Rs])).tolist(), S_centro2=c2_.tolist(), corte_cima=corte[0].tolist(), corte_baixo=corte[-1].tolist()),
          angulo_cruzamento_tangentes_graus=round(cruz, 1),
          observacoes='A largada fica ANTES do losango: o robo passa por ele no comeco e tem de parar nele no fim '
                      '(a regra nao diz como o box e marcado; pergunta 1 do docs/01_regulamento.md).')
