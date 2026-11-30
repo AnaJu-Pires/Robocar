@@ -588,3 +588,28 @@ hora. Atrito de partida (esfera no piso/rejunte), não comando.
   2,4 cm no total).
 **Consequências:** 3 testes novos (137).
 
+### D-049 — Box falso, fotos que acabavam antes das voltas e travas na pista nova
+*30/11/2026 · aceita*
+**Contexto:** 4 voltas numa pista nova (formato não informado de propósito, para não enviesar; `20261130_174446.csv`).
+1. **Sem fotos das voltas:** a sessão ficou minutos esperando a largada e as fotos periódicas (0,5 s) encheram o
+   limite de 400 antes da 1ª volta.
+2. **2 "boxes" falsos** (a 394 cm e a 25 cm da largada): depois de "entrar", a linha continuou **no centro** por 174 e
+   268 quadros (|erro| ≤ 0,3, ≥ 3 faixas). Nos 3 boxes de verdade de 29/11: **0** quadros assim.
+3. **Travas:** na largada da volta 1, ~5 s parado com o comando E 0,23 / D 0,44 e, com o destravar, até E 0,56 / D 0,74
+   (PWM ~0,6–0,8): o encoder quase não andou e a bateria quase não caiu (12,33 → 12,32 V), como se os motores **não
+   puxassem corrente**. Depois saiu sozinho com menos força. Na volta 2, avançando a 0,10 ele se arrastou a ~4 cm/s
+   (parou por tempo, 8 s). O giro de busca para a esquerda andou 2,5 cm em 1,5 s. O destravar desistiu na largada
+   e ficou desligado o resto da volta.
+**Decisão:**
+* Fotos: periódicas só com o robô andando; limites separados para periódicas e eventos (1500 cada). O
+  `make diagnostico` leva os 200 eventos e as 150 periódicas mais recentes.
+* Box: a borda precisa ter ≥ `box_largura_min_frac` (0,45) da largura da imagem (as 3 de 29/11: 0,67–0,77). Depois
+  de entrar, linha no centro (`box_cancelar_*`: |erro| ≤ 0,3, ≥ 3 faixas, 3 quadros) **cancela** o box e volta a seguir
+  (`>>> BOX FALSO` na tela).
+* Destravar: depois de desistir, volta a valer quando o encoder anda de novo (antes: só na próxima largada).
+* `v_avanco` 0,10 → **0,15** (PWM 0,30).
+* **Hardware a conferir** (não é código): motor que não puxa corrente com PWM alto parado aponta para o trilho dos
+  motores (limite de corrente do XL4016 #2 baixo demais, tensão caindo na partida) ou para a proteção de sobrecorrente
+  do DRV8833. Medir a tensão dos motores com o robô travado.
+**Consequências:** 7 testes novos (141).
+

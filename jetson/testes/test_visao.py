@@ -164,6 +164,12 @@ class TestEntradaDoBox(unittest.TestCase):
                 .linha([(160, 148), (320, 148)], cor=56, espessura=20))
         self.assertFalse(self._rodar(cena)["box"])
 
+    def test_borda_curta_nao_e_box(self):
+        # 30/11: "box" falso no meio da pista; a borda do box de verdade ocupa 2/3 da imagem
+        cena = (Cena(brilho=160).linha([(160, 180), (160, 148)], cor=56, espessura=20)
+                .linha([(115, 148), (205, 148)], cor=56, espessura=14))
+        self.assertFalse(self._rodar(cena)["box"])
+
     def test_box_longe_ainda_nao_conta(self):
         # borda na faixa de cima: sem faixas acima para conferir se a linha continua
         cena = (Cena(brilho=160).linha([(160, 180), (160, 96)], cor=56, espessura=20)

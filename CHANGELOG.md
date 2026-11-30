@@ -3,6 +3,9 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Corrigido (30/11/2026, D-049: pista nova)
+- Fotos de depuração: periódicas só com o robô andando e limites separados (as da espera enchiam o limite antes das voltas); `make diagnostico` leva 200 eventos e 150 periódicas.
+- Box: borda com ≥ 45 % da largura da imagem; linha no centro depois de "entrar" cancela o box (`>>> BOX FALSO`). Destravar volta a valer quando o encoder anda de novo. `v_avanco` 0,15. 7 testes novos (141).
 ### Adicionado (29/11/2026, D-048: destravar na largada)
 - Controle: com as rodas comandadas e o encoder parado por 0,5 s, soma força aos poucos (até +0,3) até o robô se mexer; desiste e avisa se nem assim o encoder andar. `Odometro` soma o movimento de cada encoder. `box_cm` 37,5. Log com `destravar`. 3 testes novos (137).
 ### Adicionado (29/11/2026, D-047: box)

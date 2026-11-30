@@ -68,6 +68,8 @@ PADRAO = {
         "salto_max_frac": 0.35,       # deslocamento maximo aceito em relacao a posicao prevista
         "preferencia_bifurcacao": "reto",  # "reto" | "esquerda" | "direita"
         "box_faixa_max": 1,           # entrada do box: a linha termina numa borda perpendicular que sai >=
+        "box_largura_min_frac": 0.45, #   (e tem >= box_largura_min_frac da largura da imagem; as 3 entradas de
+                                      #   29/11 tinham 0,67-0,77) e
         "box_lados_rel": 1.5,         #   box_lados_rel x largura da linha para OS DOIS lados, vista ate a faixa
                                       #   box_faixa_max (0 = a de baixo), sem nada estreito continuando acima do
                                       #   miolo dela (cruzamento, X e marca "|" continuam). D-047
@@ -116,7 +118,11 @@ PADRAO = {
         "box_quadros": 2,             # entrada do box vista em N quadros seguidos -> AVANCANDO ate parar, sem
                                       #   voltar a seguir a linha (o contorno do box virava "linha", 29/11, D-047)
         "box_tempo_minimo_s": 2.0,    # entrada do box so conta depois disso desde a largada
-        "v_avanco": 0.10,             # velocidade maxima ao seguir reto sem linha (PWM 0,26 ~ 18 cm/s)
+        "box_cancelar_erro": 0.3,     # box falso: depois de "entrar", linha no centro (|erro| <= isso) em >=
+        "box_cancelar_faixas": 3,     #   box_cancelar_faixas faixas por box_cancelar_quadros quadros seguidos
+        "box_cancelar_quadros": 3,    #   -> volta a seguir. 30/11: 174 e 268 quadros nos 2 falsos; 0 nos 3 de verdade
+        "v_avanco": 0.15,             # velocidade maxima ao seguir reto sem linha (PWM 0,30). 30/11: com 0,10
+                                      #   (PWM 0,26) ele se arrastava a ~4 cm/s na pista nova
         "v_busca": 0.40,              # giro no lugar ao perder a linha (PWM 0,51). 29/11: com 0,27 (PWM 0,40) o
                                       #   giro para a esquerda nao saia do lugar (encoder parado) (D-046)
         "tempo_busca_s": 1.5,         # linha perdida por mais tempo -> PARADO

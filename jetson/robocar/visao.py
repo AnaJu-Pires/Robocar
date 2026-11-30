@@ -233,7 +233,8 @@ class DetectorLinha(object):
             continua = any(abs(c - x_b) <= meio for c in acima)
             lados = cfg["box_lados_rel"] * ref_b
             box = (not continua and i_b <= cfg["box_faixa_max"] and self.n - 1 - i_b >= 2
-                   and x_b - a_b >= lados and b_b - x_b >= lados)
+                   and x_b - a_b >= lados and b_b - x_b >= lados
+                   and b_b - a_b + 1 >= cfg["box_largura_min_frac"] * W)   # borda do box: larga (30/11)
 
         frac_escura = float(np.count_nonzero(mascara)) / mascara.size
         return {

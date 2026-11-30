@@ -26,13 +26,13 @@ ls -t "$REPO"/dados/logs/*.csv 2>/dev/null | head -3 | while read -r f; do cp "$
 # saida de tela do make carro / bancada / movimento (as 6 mais recentes)
 ls -t "$REPO"/dados/logs/*.txt 2>/dev/null | head -6 | while read -r f; do cp "$f" "$D/"; done
 ls -t "$REPO"/dados/capturas/*.png 2>/dev/null | head -4 | while read -r f; do cp "$f" "$D/"; done
-# fotos de depuracao (--fotos / make fotos): a pasta mais recente, ate 60 fotos
+# fotos de depuracao (--fotos / make fotos): a pasta mais recente; eventos e as periodicas mais recentes
 FOTOS=$(ls -td "$REPO"/dados/capturas/*/ 2>/dev/null | head -1)
 if [ -n "$FOTOS" ]; then
   mkdir -p "$D/fotos"
   # eventos (largada, linha sumiu, parou...) primeiro, depois as periodicas mais recentes
-  find "$FOTOS" -maxdepth 1 -name '*.jpg' ! -name '*periodica*' | sort | tail -120 | while read -r f; do cp "$f" "$D/fotos/"; done
-  ls "$FOTOS"*periodica.jpg 2>/dev/null | tail -30 | while read -r f; do cp "$f" "$D/fotos/"; done
+  find "$FOTOS" -maxdepth 1 -name '*.jpg' ! -name '*periodica*' | sort | tail -200 | while read -r f; do cp "$f" "$D/fotos/"; done
+  find "$FOTOS" -maxdepth 1 -name '*periodica.jpg' | sort | tail -150 | while read -r f; do cp "$f" "$D/fotos/"; done
 fi
 
 tar czf "$HOME/$NOME.tar.gz" -C "$TMP" "$NOME"

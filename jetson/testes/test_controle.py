@@ -205,6 +205,22 @@ class TestBox(unittest.TestCase):
         self.assertEqual(self.c.estado, controle.PARADO)
         self.assertEqual(self.c.motivo, "box")
 
+    def test_box_falso_volta_a_seguir_se_a_linha_continua_no_centro(self):
+        # 30/11: dois "boxes" no meio da pista; depois deles a linha continuou no centro por centenas de quadros
+        self.c.atualizar(det(0.0), 3.0, 100.0)
+        self.c.atualizar(det(None, cruzamento=True, box=True), 3.02, 101.0)
+        self.c.atualizar(det(None, cruzamento=True, box=True), 3.04, 102.0)
+        self.assertTrue(self.c.no_box)
+        self.c.atualizar(det(0.1, n_validos=1), 3.06, 103.0)               # trecho antes da borda: nao conta
+        self.c.atualizar(det(0.8, n_validos=4), 3.08, 104.0)               # lateral do box: nao conta
+        for k in range(2):
+            self.c.atualizar(det(0.1, n_validos=4), 3.10 + 0.02 * k, 105.0 + k)
+            self.assertEqual(self.c.estado, controle.AVANCANDO)
+        self.c.atualizar(det(0.1, n_validos=4), 3.14, 107.0)
+        self.assertEqual(self.c.estado, controle.SEGUINDO)
+        self.assertFalse(self.c.no_box)
+        self.assertEqual(self.c.box_cancelados, 1)
+
     def test_box_logo_apos_a_largada_nao_conta(self):
         for k in range(5):
             self.c.atualizar(det(0.0, box=True), 0.5 + 0.02 * k, 1.0)
@@ -265,6 +281,15 @@ class TestDestravar(unittest.TestCase):
         self.assertTrue(self.c.destravar_desistiu)
         self.c.iniciar(10.0)                                                 # nova largada: volta a valer
         self.assertFalse(self.c.destravar_desistiu)
+
+    def test_volta_a_valer_quando_o_encoder_conta_de_novo(self):
+        fim = self.cc["destravar_apos_s"] + self.cc["destravar_max"] / self.cc["destravar_taxa"]
+        self._passos(0.0, fim + self.cc["destravar_desiste_s"] + 0.1)
+        self.assertTrue(self.c.destravar_desistiu)
+        self._passos(3.0, 3.5, dist=lambda t: 10.0 * (t - 3.0))              # empurraram: andou
+        self.assertFalse(self.c.destravar_desistiu)
+        _, _, info = self._passos(3.52, 4.4, dist=lambda t: 5.0)             # travou de novo: ajuda de novo
+        self.assertGreater(info["destravar"], 0.1)
 
     def test_sem_encoder_nao_mexe(self):
         t = 0.0

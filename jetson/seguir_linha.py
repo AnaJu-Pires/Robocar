@@ -182,6 +182,7 @@ def main():
 
     armado_ant = False
     odometro = controle.Odometro(cfg["controle"]["pulsos_por_cm"])
+    box_cancelados_ant = 0
     armar_pendente = bool(link and args.armar)  # a ESP32 so arma depois de estar PRONTO
     estado_ant = estado_foto_ant = ctrl.estado
     n, fps, proc_ms, falhas = 0, 0.0, 0.0, 0
@@ -236,6 +237,7 @@ def main():
                 armado = bool(tel and tel["armado"])
                 if armado and not armado_ant:
                     odometro.zerar(tel)
+                    box_cancelados_ant = 0
                     freio.cancelar()
                     detector.resetar()
                     ctrl.iniciar(t)
@@ -250,6 +252,9 @@ def main():
             if link:   # enviado sempre: mantem o link "vivo" na ESP32; PWM com a zona morta compensada
                 link.enviar_motores(*controle.compensar_zona_morta(esq, dir_, cfg["controle"]["zona_morta"],
                                                                    cfg["controle"]["trim"]))
+            if ctrl.box_cancelados != box_cancelados_ant:
+                box_cancelados_ant = ctrl.box_cancelados
+                print(">>> BOX FALSO: a linha continuou no centro; voltando a seguir")
             if ctrl.estado == controle.PARADO and estado_ant != controle.PARADO:
                 print(">>> PARADO: %s%s" % (ctrl.motivo, "" if dist_cm is None else " (%.0f cm desde a largada)" % dist_cm))
                 freio.parou(t)          # zero armado = freio; desarma (roda solta) so depois de freio_s
@@ -277,7 +282,8 @@ def main():
                 motivo = ctrl.estado.lower() if ctrl.estado != estado_foto_ant else None
                 estado_foto_ant = ctrl.estado
                 salvo = fotos.talvez_salvar(t, lambda: desenho.painel_debug(cinza, det, textos_debug(
-                    direcao, erro, det, ctrl, info, esq, dir_, fps, proc_ms)), motivo)
+                    direcao, erro, det, ctrl, info, esq, dir_, fps, proc_ms)), motivo,
+                    periodica_agora=ctrl.estado not in (controle.AGUARDANDO, controle.PARADO))
                 if salvo and motivo:
                     print("Foto (%s): %s" % (motivo, salvo))
 

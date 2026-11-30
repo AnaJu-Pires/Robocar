@@ -97,29 +97,37 @@ class GravadorVideo(object):
 class FotosDebug(object):
     """Salva a imagem de depuracao (imagem + mascara) sem janela: para trabalhar so por SSH.
 
-    Salva a cada 'periodo_s' e tambem nos eventos (largada, linha sumiu, parou), ate 'max_fotos'.
+    Salva a cada 'periodo_s' (so com 'periodica_agora', isto e, com o robo andando) e tambem nos eventos
+    (largada, linha sumiu, parou). Limites separados: 30/11/2026 a sessao esperou minutos parada, as
+    periodicas encheram o limite unico antes das voltas e nao sobrou nenhuma foto delas.
     Os arquivos ficam em dados/capturas/<sessao>/NNNN_<motivo>.jpg (traga para o PC com scp).
     """
 
-    def __init__(self, pasta, periodo_s, max_fotos=400):
+    def __init__(self, pasta, periodo_s, max_fotos=1500, max_eventos=1500):
         self.pasta = pasta
         if not os.path.isdir(pasta):
             os.makedirs(pasta)
         self.periodo_s = float(periodo_s)
         self.max_fotos = int(max_fotos)
+        self.max_eventos = int(max_eventos)
         self.n = 0
+        self.n_periodicas = 0
+        self.n_eventos = 0
         self.t_ult = None
 
-    def talvez_salvar(self, t, gerar_imagem, motivo=None):
+    def talvez_salvar(self, t, gerar_imagem, motivo=None, periodica_agora=True):
         """gerar_imagem: funcao sem argumentos que devolve a imagem (so e chamada se for salvar)."""
-        if self.n >= self.max_fotos:
+        periodica = (periodica_agora and self.periodo_s > 0 and self.n_periodicas < self.max_fotos
+                     and (self.t_ult is None or t - self.t_ult >= self.periodo_s))
+        evento = bool(motivo) and self.n_eventos < self.max_eventos
+        if not (periodica or evento):
             return None
-        periodica = self.periodo_s > 0 and (self.t_ult is None or t - self.t_ult >= self.periodo_s)
-        if not (periodica or motivo):
-            return None
-        if periodica:
+        if evento:
+            self.n_eventos += 1
+        else:
             self.t_ult = t
+            self.n_periodicas += 1
         self.n += 1
-        caminho = os.path.join(self.pasta, "%04d_%s.jpg" % (self.n, motivo or "periodica"))
+        caminho = os.path.join(self.pasta, "%04d_%s.jpg" % (self.n, motivo if evento else "periodica"))
         cv2.imwrite(caminho, gerar_imagem(), [int(cv2.IMWRITE_JPEG_QUALITY), 90])
         return caminho

@@ -113,12 +113,15 @@ class Controlador(object):
         self.ult_erro_longe = 0.0
         self.quadros_linha = 0  # quadros seguidos com a linha confirmada, enquanto perdida
         self.cont_box = 0       # quadros seguidos vendo a entrada do box
+        self.cont_cancelar = 0  # quadros seguidos vendo a linha no centro depois de "entrar no box"
+        self.box_cancelados = 0
         self.no_box = False     # entrou no box: segue reto ate parar, sem olhar a linha
         self.dist = None        # distancia andada desde a largada (cm, encoder) ou None
         self.d_perdeu = None
         self.t_mov = None       # destravar: ultimo instante/distancia em que o encoder andou
         self.d_mov = None
         self.destravar_desistiu = False
+        self.d_desistiu = None
 
     def iniciar(self, t):
         self._zerar()
@@ -151,10 +154,13 @@ class Controlador(object):
         """29/11: armado e mandando ~50 % de PWM, o robo ficou 8 s parado na largada ate um empurrao (atrito
         da esfera no piso). Se o encoder nao anda por destravar_apos_s com as rodas comandadas, soma forca
         aos poucos (destravar_taxa por s, ate destravar_max) ate ele se mexer. Sem resposta mesmo assim por
-        destravar_desiste_s, desiste ate a proxima largada (encoder parado: nao da para saber se andou)."""
+        destravar_desiste_s, desiste ate o encoder voltar a contar (encoder solto: nao da para saber se andou;
+        30/11 desistir ate a proxima largada deixou o giro de busca travado sem ajuda o resto da volta)."""
         c = self.c
         ativo = (self.dist is not None and c["destravar_max"] > 0 and not self.destravar_desistiu
                  and self.estado in (SEGUINDO, AVANCANDO, BUSCANDO) and max(abs(esq), abs(dir_)) >= 0.05)
+        if self.destravar_desistiu and self.dist is not None and self.dist - self.d_desistiu >= 0.5:
+            self.destravar_desistiu = False     # o encoder voltou a contar: vale de novo na proxima trava
         if not ativo or self.d_mov is None or self.dist - self.d_mov >= 0.5:
             self.t_mov, self.d_mov = t, self.dist
             return 0.0
@@ -163,7 +169,9 @@ class Controlador(object):
             return 0.0
         if parado > c["destravar_max"] / c["destravar_taxa"] + c["destravar_desiste_s"]:
             self.destravar_desistiu = True
-            print("AVISO: forca extra nao fez o encoder andar; desligada ate a proxima largada (encoder solto?)")
+            self.d_desistiu = self.dist
+            print("AVISO: forca extra nao fez o encoder andar; desligada ate ele voltar a contar (encoder solto? "
+                  "motor sem forca? confira a tensao dos motores)")
             return 0.0
         return min(c["destravar_max"], c["destravar_taxa"] * parado)
 
@@ -182,9 +190,21 @@ class Controlador(object):
             self.cont_box = self.cont_box + 1 if perto and self.estado in (SEGUINDO, AVANCANDO) else 0
             if self.cont_box >= self.c["box_quadros"]:
                 self.no_box = True
+                self.cont_cancelar = 0
                 self.estado = SEGUINDO      # (re)comeca a contar a distancia a partir daqui
         if self.no_box:
-            return self._avancar(t, info)
+            # box falso (30/11): depois de "entrar", a linha continuou bem no centro por centenas de quadros.
+            # Dentro de um box de verdade a camera so ve as bordas (laterais longe do centro, fundo largo).
+            e = det.get("erro")
+            central = (e is not None and abs(e) <= self.c["box_cancelar_erro"]
+                       and det.get("n_validos", 0) >= self.c["box_cancelar_faixas"])
+            self.cont_cancelar = self.cont_cancelar + 1 if central else 0
+            if self.cont_cancelar < self.c["box_cancelar_quadros"]:
+                return self._avancar(t, info)
+            self.no_box = False
+            self.cont_box = 0
+            self.box_cancelados += 1
+            self.estado = SEGUINDO
 
         erro = self._linha_confirmada(det)
         if erro is None:

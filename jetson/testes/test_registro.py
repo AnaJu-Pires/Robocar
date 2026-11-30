@@ -48,15 +48,25 @@ class TestFotosDebug(unittest.TestCase):
         shutil.rmtree(self.pasta)
 
     def test_periodicas_eventos_e_limite(self):
-        f = registro.FotosDebug(os.path.join(self.pasta, "sessao"), periodo_s=1.0, max_fotos=4)
+        f = registro.FotosDebug(os.path.join(self.pasta, "sessao"), periodo_s=1.0, max_fotos=2, max_eventos=2)
         img = lambda: np.zeros((10, 20, 3), np.uint8)
         self.assertIsNotNone(f.talvez_salvar(0.0, img))            # primeira periodica
         self.assertIsNone(f.talvez_salvar(0.5, img))               # cedo demais
         self.assertTrue(f.talvez_salvar(0.6, img, "parado").endswith("_parado.jpg"))   # evento: sempre
         self.assertIsNotNone(f.talvez_salvar(1.0, img))
         self.assertIsNotNone(f.talvez_salvar(1.1, img, "buscando"))
-        self.assertIsNone(f.talvez_salvar(5.0, img, "parado"))     # chegou no limite
+        self.assertIsNone(f.talvez_salvar(5.0, img, "parado"))     # chegou no limite de eventos
+        self.assertIsNone(f.talvez_salvar(9.0, img))               # e no de periodicas
         self.assertEqual(len(os.listdir(os.path.join(self.pasta, "sessao"))), 4)
+
+    def test_parado_nao_gasta_o_limite(self):
+        # 30/11: esperando a largada por minutos, as periodicas enchiam o limite antes das voltas
+        img = lambda: np.zeros((4, 4, 3), np.uint8)
+        f = registro.FotosDebug(os.path.join(self.pasta, "sessao2"), periodo_s=0.5, max_fotos=3)
+        for k in range(100):
+            self.assertIsNone(f.talvez_salvar(0.5 * k, img, periodica_agora=False))
+        self.assertIsNotNone(f.talvez_salvar(60.0, img, "seguindo", periodica_agora=False))
+        self.assertIsNotNone(f.talvez_salvar(60.6, img))
 
     def test_painel_imagem_e_mascara_lado_a_lado(self):
         cfg = configuracao.carregar_config()
