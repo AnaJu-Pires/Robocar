@@ -22,7 +22,7 @@ if DUAS_PLACAS:
 else:
     W, H = 3400, 2000
     C1, R1 = np.array([1150.0, 1050.0]), 650.0      # circulo grande
-    C2, R2 = np.array([2600.0, 1050.0]), 200.0      # circulo pequeno
+    C2, R2 = np.array([2600.0, 1050.0]), 150.0      # circulo pequeno (regra: raio >= 100)
     CORTE_SOBRA, Rs, DESLOC, RETA_J = 250.0, 300.0, 250.0, 450.0
 
 def arco(c, r, a0, a1, horario):

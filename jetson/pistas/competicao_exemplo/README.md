@@ -13,12 +13,14 @@ os elementos da Figura 3 e do §3.2.3.
 | Bifurcações tangentes | onde as retas saem do círculo grande e entram no pequeno: o robô tem de **seguir reto** (sair pela reta) |
 | Interseção fora de 90° | as 2 retas se cruzam a ~72° |
 | Cruzamentos de 90° | a reta vertical corta o círculo pequeno em cima e embaixo |
-| Raio mínimo | 200 mm (círculo pequeno); a regra permite até 100 |
+| Raio mínimo | 150 mm (círculo pequeno); a regra permite até 100 |
 
-Rota: 7,2 m (a regra permite até 20 m). Área: 3,4 × 2,0 m. Arquivos: `pista.json` (`tracos_mm` = tudo o que está
+Rota: 6,9 m (a regra permite até 20 m). Área: 3,4 × 2,0 m. Arquivos: `pista.json` (`tracos_mm` = tudo o que está
 pintado; `centro_mm` = o caminho certo, usado pelo simulador para medir o progresso; `marcas_mm` = o losango),
 `pista.png` (1 px = 1 mm), `pista.svg`. Refazer ou mudar medidas: `python3 gerar.py`.
 
 ```bash
 cd jetson && python3 simular_pista.py --pista pistas/competicao_exemplo/pista.json
 ```
+
+**Para fazer com fita:** [planta_para_fita.pdf](planta_para_fita.pdf) (todas as medidas em cm, do canto de cima à esquerda).
