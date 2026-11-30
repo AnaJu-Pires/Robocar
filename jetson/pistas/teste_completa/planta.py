@@ -50,6 +50,6 @@ for col, bloco in enumerate((linhas[:meio], linhas[meio:])):
     for i, (n, txt, xy) in enumerate(bloco):
         tx.text(0.0 + col * 0.5, 1 - i * 0.068, '%2d  %s  %s' % (n, xy, txt), fontsize=8.3, family='monospace', va='top')
 tx.text(0, 0.06, 'O ramo da bifurcacao (Y) sai em 6 e volta em 7, abrindo 15 cm para a direita (arco de raio 24 cm).\nCirculos e curvas: barbante num prego no centro (+ verde) com o lapis no raio. Retas: linha esticada. '
-        'Fita isolante preta 19-20 mm centrada no risco; nas curvas, cortes na borda de fora.\nLosango do box: 6 x 6 cm girado 45 graus, cheio.',
+        'Fita isolante preta 19-20 mm centrada no risco; nas curvas, cortes na borda de fora.\nBox: contorno de fita 27 x 17 cm por dentro; a linha acaba no meio da borda de entrada.',
         fontsize=8.5, va='top')
 fig.savefig(os.path.join(AQUI, 'planta_para_fita.png'), dpi=110); fig.savefig(os.path.join(AQUI, 'planta_para_fita.pdf'))
