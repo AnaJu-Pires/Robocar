@@ -10,8 +10,9 @@ em carga) e anda. No fim grava a trajetoria por cima da pista e mostra o desvio 
   python3 simular_pista.py --v-max 0.5 --video sim.mp4      # mais rapido e grava o que a camera viu
   python3 simular_pista.py --ajuste controle.kp=0.9         # testar um ganho sem mexer no config.json
 
-O que NAO esta no modelo (testar na pista de verdade): distorcao da lente olho de peixe (aqui e uma camera
-pinhole com o mesmo campo vertical), reflexo, borrado, escorregamento do pneu e a latencia real da Jetson.
+Camera: olho de peixe equidistante com o campo vertical do modo 1280x720 (56 graus, estimado). O que NAO esta no
+modelo (testar na pista de verdade): a distorcao exata da lente, reflexo, borrado, escorregamento do pneu e a latencia
+real da Jetson (use --atraso-ms).
 """
 import argparse
 import json
@@ -48,8 +49,12 @@ class Pista(object):
         self.mm_px = mm_px
         self.centro = np.array(d["centro_mm"], float)          # x direita, y para baixo (foto)
         img = np.full((int(self.h / mm_px) + 1, int(self.w / mm_px) + 1), BRANCO, np.float32)
-        pts = np.round(self.centro / mm_px).astype(np.int32).reshape(-1, 1, 2)
-        cv2.polylines(img, [pts], False, PRETO, max(1, int(round(d["largura_linha_mm"] / mm_px))), cv2.LINE_AA)
+        esp = max(1, int(round(d["largura_linha_mm"] / mm_px)))
+        for t in d.get("tracos_mm", [d["centro_mm"]]):        # tudo o que esta pintado (bifurcacoes, cruzamentos)
+            pts = np.round(np.array(t) / mm_px).astype(np.int32).reshape(-1, 1, 2)
+            cv2.polylines(img, [pts], False, PRETO, esp, cv2.LINE_AA)
+        for mk in d.get("marcas_mm", []):                     # losango do box etc.
+            cv2.fillPoly(img, [np.round(np.array(mk) / mm_px).astype(np.int32)], PRETO)
         self.img = img
 
     def amostrar(self, x, y):
@@ -59,15 +64,25 @@ class Pista(object):
         return cv2.remap(self.img, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=CHAO)
 
 
-def raios_camera(tilt_graus):
-    """Ponto do chao (frente, esquerda) em mm, no referencial do carro, para cada pixel; NaN = ceu."""
-    f = (H / 2.0) / math.tan(math.radians(VFOV / 2))
+def raios_camera(tilt_graus, lente='olho_de_peixe'):
+    """Ponto do chao (frente, esquerda) em mm, no referencial do carro, para cada pixel; NaN = ceu.
+    olho_de_peixe: equidistante (angulo proporcional a distancia ao centro), como a IMX219-160; pinhole: lente comum.
+    Nos dois, o campo vertical e VFOV."""
     u, v = np.meshgrid(np.arange(W) + 0.5, np.arange(H) + 0.5)
+    px, py = u - W / 2, v - H / 2
+    if lente == 'pinhole':
+        f = (H / 2.0) / math.tan(math.radians(VFOV / 2))
+        dx, dy = px / f, py / f
+    else:
+        fe = (H / 2.0) / math.radians(VFOV / 2)       # pixels por radiano
+        r = np.hypot(px, py); th = r / fe
+        k = np.where(r > 1e-9, np.tan(np.minimum(th, math.radians(89))) / np.maximum(r, 1e-9), 1.0 / fe)
+        dx, dy = px * k, py * k
     a = math.radians(tilt_graus)
     zc = np.array([math.cos(a), 0, -math.sin(a)])     # frente da camera (para baixo)
     xc = np.array([0, -1.0, 0])                      # direita da imagem
     yc = np.array([-math.sin(a), 0, -math.cos(a)])   # baixo da imagem
-    d = ((u - W / 2) / f)[..., None] * xc + ((v - H / 2) / f)[..., None] * yc + zc
+    d = dx[..., None] * xc + dy[..., None] * yc + zc
     t = np.where(d[..., 2] < -1e-6, CAM_Z / -d[..., 2], np.nan)
     frente = CAM_X + t * d[..., 0]
     esquerda = t * d[..., 1]
@@ -99,6 +114,7 @@ def principal():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--pista', default=PISTA_PADRAO)
     ap.add_argument('--angulo', type=float, default=45.0, help='angulo da camera (graus abaixo da horizontal)')
+    ap.add_argument('--lente', choices=['olho_de_peixe', 'pinhole'], default='olho_de_peixe')
     ap.add_argument('--v-max', type=float, help='sobrescreve controle.v_max')
     ap.add_argument('--ajuste', action='append', default=[], help='secao.chave=valor (ex.: controle.kp=0.9)')
     ap.add_argument('--carga', type=float, default=0.7, help='fracao da rotacao em vazio que sobra em carga')
@@ -118,7 +134,7 @@ def principal():
         ajustes.setdefault('controle', {})['v_max'] = a.v_max
     cfg = configuracao.carregar_config(ajustes=ajustes)
     pista = Pista(a.pista)
-    raios = raios_camera(a.angulo)
+    raios = raios_camera(a.angulo, a.lente)
     det_ = DetectorLinha(cfg["visao"], CALIB)
     ctrl = controle.Controlador(cfg["controle"], cfg["parada"])
     rng = np.random.RandomState(0)
