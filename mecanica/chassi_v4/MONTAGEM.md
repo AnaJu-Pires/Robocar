@@ -1,5 +1,7 @@
 # Chassi v4 — tutorial de montagem
 
+**Manual com imagens, passo a passo:** [manual/manual_montagem.pdf](manual/manual_montagem.pdf) (gerado do modelo 3D por `fonte/manual.py`).
+
 Ordem pensada para nada ficar inacessível: tudo o que se solda ou aperta **embaixo** do andar 2 é feito antes de ele
 fechar. Os andares 2 e 3 são montados fora do carro e ligados no andar 1 por baixo antes de baixar (passo 5).
 Comprimentos dos fios: [verificacao.md](verificacao.md) (corte = rota × 1,10 + 20 mm). Decisões: D-036 a D-042 em
