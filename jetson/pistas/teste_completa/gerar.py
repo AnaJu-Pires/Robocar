@@ -42,7 +42,7 @@ t.ate(y=600); cc = t.arco(300, -90); t.marco('7. fim da curva de 90 graus', cent
 t.ate(x=1500); ch1 = t.arco(150, -180); t.marco('8. fim do 1o retorno em U', centro=ch1, raio=150)
 t.ate(x=1700); ch2 = t.arco(150, 180); t.marco('9. fim do 2o retorno em U', centro=ch2, raio=150)
 t.ate(x=600); cc2 = t.arco(100, -90); t.marco('10. fim da curva fechada (raio minimo da regra: 10 cm)', centro=cc2, raio=100)
-t.ate(y=1430); t.marco('11. BOX (losango): o carro tem de parar aqui')
+t.ate(y=1300); t.marco('11. BOX: a linha acaba na borda de entrada do box (contorno de fita 27 x 17 cm, por dentro)')
 rota = np.array(t.pts)
 
 # o que esta pintado mas NAO e a rota (o carro tem de ignorar / escolher certo)
@@ -59,8 +59,16 @@ q0 = math.atan2(p_bif[1] - cb[1], p_bif[0] - cb[0]); q1 = math.atan2(p_bif[1] - 
 dec['6. ramo da bifurcacao'] = np.array([cb + Rb * np.array([math.cos(q), math.sin(q)]) for q in np.linspace(q0, q1, 80)])
 # trecho da rota que atravessa a rotatoria pelo lado oeste (entrada) ja esta na rota; o circulo cobre o resto
 
-J = rota[-1]; Lz = 45.0; d = rota[-1] - rota[-3]; d /= np.linalg.norm(d); n = np.array([-d[1], d[0]]); cz = J + d * Lz
-losango = [cz - d * Lz, cz + n * Lz, cz + d * Lz, cz - n * Lz]
+# box como o da equipe e o informado pela organizacao (~270 x 170 mm, D-047): contorno de fita; a linha termina no
+# meio da borda de entrada. Medidas por DENTRO da fita (a fita de 20 mm fica do lado de fora)
+J = rota[-1]; d = rota[-1] - rota[-3]; d /= np.linalg.norm(d); n = np.array([-d[1], d[0]])
+BX_L, BX_W, F = 270.0, 170.0, 20.0
+e0 = J + d * (F / 2)                                   # centro da fita da borda de entrada
+cantos = [e0 + n * (BX_W / 2 + F / 2), e0 - n * (BX_W / 2 + F / 2),
+          e0 - n * (BX_W / 2 + F / 2) + d * (BX_L + F), e0 + n * (BX_W / 2 + F / 2) + d * (BX_L + F)]
+box = np.vstack([reta(cantos[k], cantos[(k + 1) % 4]) for k in range(4)] + [cantos[0][None, :]])
+dec['box (contorno)'] = box
+losango = []
 comp = float(np.sum(np.hypot(*np.diff(rota, axis=0).T)))
 
 # conferencias: dentro da area; nenhuma linha passa a menos de 200 mm de outra fora dos cruzamentos e junções
@@ -88,7 +96,7 @@ def paralelas_perto(tracos, limite=200.0, raio_cruz=260.0):
     return ruins
 perto = paralelas_perto(todos)
 json.dump(dict(placa_mm=[W, H], placas=1, largura_linha_mm=20.0, centro_mm=rota.round(1).tolist(),
-               tracos_mm=[tr.round(1).tolist() for tr in todos], marcas_mm=[np.array(losango).round(1).tolist()],
+               tracos_mm=[tr.round(1).tolist() for tr in todos], marcas_mm=[], box_mm=dict(cantos=np.array(cantos).round(0).tolist(), dentro=[BX_L, BX_W]),
                marcos=t.m, distratores={k: [v[0].round(0).tolist(), v[-1].round(0).tolist()] for k, v in dec.items()},
                rotatoria=dict(centro=C_ROT.tolist(), raio=R_ROT), comprimento_rota_mm=round(comp)),
           open(os.path.join(AQUI, 'pista.json'), 'w'))

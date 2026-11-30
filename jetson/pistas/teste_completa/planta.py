@@ -17,7 +17,7 @@ for t in d['tracos_mm']:
 r = np.array(d['centro_mm']); ax.plot(r[:, 0], r[:, 1], c='tab:red', lw=1.2, ls='--')
 for k in range(60, len(r) - 20, 160):
     ax.annotate('', r[k + 6], r[k], arrowprops=dict(arrowstyle='-|>', color='tab:red', lw=1.5, mutation_scale=16))
-ax.add_patch(Polygon(d['marcas_mm'][0], closed=True, color='k'))
+for mk in d['marcas_mm']: ax.add_patch(Polygon(mk, closed=True, color='k'))
 linhas = []
 def ponto(xy, txt, cor='tab:blue', mk='o'):
     n = len(linhas) + 1
@@ -34,8 +34,11 @@ for m in d['marcos']:
     for c in ([m['centro']] if 'centro' in m else m.get('centros', [])):
         ax.plot(*c, '+', c='tab:green', ms=10, mew=1.5)
 for nome, (p, q) in d['distratores'].items():
-    if 'circulo' in nome or 'ramo' in nome: continue
+    if 'circulo' in nome or 'ramo' in nome or 'box' in nome: continue
     ponto(p, __import__('re').sub(r'^\d+\. ', '', nome) + ': de', 'tab:orange'); ponto(q, '... ate', 'tab:orange')
+for c in d['box_mm']['cantos']: pass
+ponto(d['box_mm']['cantos'][0], 'box: canto (centro da fita); box 27 x 17 cm POR DENTRO, fita por fora', 'k')
+ponto(d['box_mm']['cantos'][2], 'box: canto oposto', 'k')
 rc = d['rotatoria']; ax.plot(*rc['centro'], '+', c='tab:green', ms=12, mew=2)
 ponto(rc['centro'], 'centro da rotatoria, raio %.0f cm (circulo inteiro pintado)' % (rc['raio'] / 10), 'tab:green', '+')
 ax.set_xlim(-60, W + 20); ax.set_ylim(H + 20, -60); ax.set_aspect('equal'); ax.axis('off')
