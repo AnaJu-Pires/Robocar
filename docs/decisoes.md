@@ -488,3 +488,11 @@ os gabaritos da chapa de teste. Fio do P4 novo do rolo (~17 cm, do andar 1 ao 3)
 ~0,58 g (era 0,65), ~5 % mais lento só nas curvas fechadas e só acima de ~0,7 m/s em curva (hoje ~0,18 m/s). USB da
 ESP32 por trás, entre os andares; EN/BOOT sem acesso por cima; botão de largada no andar 3, ligado ao J14 por fio.
 Dissipador da Jetson ao ar livre. O modelo, os cabos e o manual (`mecanica/chassi_v4`) ainda mostram a ordem antiga.
+**Atualização (02/12):** `mecanica/chassi_v4/chassi_montado_esp_no_andar2.step` (gerado por
+`fonte/montagem_trocada.py`) monta as chapas como foram cortadas com a ordem nova: Jetson no andar 3 com a borda das
+portas 1 mm dentro da borda de trás; ESP32 no andar 2 **girada 180°** (conectores dos motores para trás, junto dos
+furos por onde sobem os cabos; USB-C e VM para a frente), em x 0–73 mm, sobre 2 porcas M3; botão de largada no andar 3
+em (64 ; −42) mm, furo novo de 12 mm. Interferência conferida (peças, câmera, luz, chaves de fenda dos trimpots, dedo no
+botão): nenhuma. CG 17,8 / −1,6 / 57,6 mm; tomba com ~0,67 g; **levanta a esfera com ~0,31 g** (era 0,43): se a frente
+levantar na arrancada, baixar `controle.acel_max`. Com a placa girada, conferir os lados dos motores com
+`make movimento OPCOES="--armar --lados"` e ajustar `esp32.trocar_motores`.
