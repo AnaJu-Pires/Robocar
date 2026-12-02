@@ -476,3 +476,15 @@ acionamento; assim nem chega energia ao VM. O zener continua como proteção.
 **Consequências:** compra de 2 zeners (1 reserva), ~R$ 2 cada, na Santa Ifigênia. Teste T22 (VM máximo na frenagem).
 Sem o zener, **não** andar acima de 0,4 de comando.
 
+
+### D-043 — Na montagem: ESP32 no andar 2 e Jetson no andar 3 (inverte a D-031)
+*02/12/2026 · aceita pela equipe durante a montagem*
+**Contexto:** os cabos originais dos motores mal chegavam ao andar 2; com a ESP32 no andar 3 (D-031) seria preciso
+emendar os 2 cabos dos motores e os 2 pares do VM. A equipe conferiu que a Jetson cabe no andar 3 (entre a borda de
+trás e os postes do mastro).
+**Decisão:** ESP32 no andar 2 (no lugar da Jetson), Jetson no andar 3 (portas para trás). Furos de ambas à mão, com
+os gabaritos da chapa de teste. Fio do P4 novo do rolo (~17 cm, do andar 1 ao 3).
+**Consequências:** centro de massa ~6–7 mm mais alto: tomba com ~0,67 g (era 0,76). Limite de curva por software a
+~0,58 g (era 0,65), ~5 % mais lento só nas curvas fechadas e só acima de ~0,7 m/s em curva (hoje ~0,18 m/s). USB da
+ESP32 por trás, entre os andares; EN/BOOT sem acesso por cima; botão de largada no andar 3, ligado ao J14 por fio.
+Dissipador da Jetson ao ar livre. O modelo, os cabos e o manual (`mecanica/chassi_v4`) ainda mostram a ordem antiga.
