@@ -667,3 +667,26 @@ longe estivesse em −0,7 havia meio segundo.
 **Consequências:** 1 teste novo (153). Curvas mais rápidas: se ele passar a sair por fora nas curvas fechadas, baixar
 `v_max` antes de baixar `v_min`.
 
+### D-053 — Não cortar caminho por outro trecho da pista; centralizar dentro do box
+*03/12/2026 · aceita*
+**Contexto:** 3 voltas (`20261203_165130.csv`, fotos). A 1ª completa (510 cm até o box). Na 2ª e na 3ª o robô
+**cortou caminho** (270 e 199 cm), atravessando uma parte em branco até outro trecho da pista, e **parou torto no
+box**, com a roda direita em cima da lateral. A pista não é descrita de propósito: as regras abaixo valem para
+qualquer pista. Nos logs:
+1. Seguindo, a linha ia para a borda direita (+0,95) e, num quadro, o rastreador pulou para uma linha a −0,60: a
+   faixa de baixo não tinha histórico próprio e aceitava qualquer coisa.
+2. Girando para a **direita** atrás da linha, aceitou uma linha que apareceu à **esquerda** (−0,74). Girando no
+   lugar, a linha perdida só pode entrar pela borda do lado do giro.
+3. Depois de seguir reto num cruzamento, aceitou uma linha longe do centro nas duas faixas (+0,73 perto, +0,93 longe).
+4. Dentro do box, o meio entre as laterais foi a −0,18/−0,23 (robô à direita do meio) nas voltas 2 e 3; na 1ª
+   ficou entre 0 e −0,12.
+**Decisão:**
+* Visão: a faixa sem histórico usa a posição da faixa mais perto que tinha a linha como previsão (e o limite de
+  salto vale para ela).
+* Controle, ao voltar a seguir a linha: girando para um lado, só aceita linha **desse lado** ou com |erro| ≤
+  `readquirir_centro` (0,35); depois de seguir reto, só com |erro| ou |erro_longe| ≤ 0,35. Nas voltas boas de
+  29/11 e 03/12 nenhuma volta válida seria rejeitada; as rejeitadas em 29/11 eram justamente a lateral do box.
+* Box: a visão mede o meio entre a lateral esquerda e a direita (`box_centro`); no trecho final o robô corrige
+  para ele (`box_kp` 0,3, no máximo `box_giro_max` 0,08 de cada lado).
+**Consequências:** 6 testes novos (159).
+

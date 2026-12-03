@@ -73,6 +73,8 @@ PADRAO = {
         "box_lados_rel": 1.5,         #   box_lados_rel x largura da linha para OS DOIS lados, vista ate a faixa
                                       #   box_faixa_max (0 = a de baixo), sem nada estreito continuando acima do
                                       #   miolo dela (cruzamento, X e marca "|" continuam). D-047
+        "box_par_centro_frac": 0.1,   # dentro do box: um trecho a esquerda e um a direita (fora de +-10 % do
+        "box_par_min_frac": 0.35,     #   centro, separados por >= 35 % da imagem) = laterais; o meio guia o robo
         "marca_frac_escura": 0.45,    # fracao escura da ROI que conta como "marca" (box)
     },
     "controle": {
@@ -121,6 +123,11 @@ PADRAO = {
         "box_quadros": 2,             # entrada do box vista em N quadros seguidos -> AVANCANDO ate parar, sem
                                       #   voltar a seguir a linha (o contorno do box virava "linha", 29/11, D-047)
         "box_tempo_minimo_s": 2.0,    # entrada do box so conta depois disso desde a largada
+        "box_kp": 0.3,                # dentro do box: corrige para o meio entre as laterais (03/12: parou torto,
+        "box_giro_max": 0.08,         #   roda direita em cima da lateral); |correcao| <= box_giro_max
+        "readquirir_centro": 0.35,    # linha perdida: girando para um lado, so aceita linha desse lado ou perto do
+                                      #   centro; seguindo reto (cruzamento), so com |erro| ou |erro_longe| <= isso.
+                                      #   03/12: pegava outro trecho da pista e cortava caminho
         "box_cancelar_erro": 0.3,     # box falso: depois de "entrar", linha no centro (|erro| <= isso) em >=
         "box_cancelar_faixas": 3,     #   box_cancelar_faixas faixas por box_cancelar_quadros quadros seguidos
         "box_cancelar_quadros": 3,    #   -> volta a seguir. 30/11: 174 e 268 quadros nos 2 falsos; 0 nos 3 de verdade

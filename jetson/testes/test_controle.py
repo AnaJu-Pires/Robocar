@@ -3,9 +3,10 @@ import unittest
 from robocar import configuracao, controle
 
 
-def det(erro, erro_longe=None, marca=False, cruzamento=False, n_validos=4, box=False):
+def det(erro, erro_longe=None, marca=False, cruzamento=False, n_validos=4, box=False, box_centro=None):
     return {"erro": erro, "erro_longe": erro if erro_longe is None else erro_longe, "marca": marca,
-            "cruzamento": cruzamento, "n_validos": n_validos if erro is not None else 0, "box": box}
+            "cruzamento": cruzamento, "n_validos": n_validos if erro is not None else 0, "box": box,
+            "box_centro": box_centro}
 
 
 class TestControlador(unittest.TestCase):
@@ -157,6 +158,31 @@ class TestControlador(unittest.TestCase):
         self.c.atualizar(det(0.2, n_validos=3), 0.26)         # 2 quadros seguidos: volta a seguir
         self.assertEqual(self.c.estado, controle.SEGUINDO)
 
+    def test_girando_para_a_direita_nao_pega_linha_que_aparece_a_esquerda(self):
+        # 03/12: girava para a direita atras da linha e pegou outro trecho da pista a esquerda (cortou caminho)
+        self.c.iniciar(0.0)
+        self.c.atualizar(det(0.8), 0.02)
+        self.c.atualizar(det(None), 0.05)
+        self.assertEqual(self.c.estado, controle.BUSCANDO)
+        for k in range(4):
+            self.c.atualizar(det(-0.74, -0.43, n_validos=2), 0.07 + 0.02 * k)
+            self.assertEqual(self.c.estado, controle.BUSCANDO)
+        for k in range(2):                                     # a da direita (ou perto do centro) vale
+            self.c.atualizar(det(0.6, 0.8, n_validos=3), 0.2 + 0.02 * k)
+        self.assertEqual(self.c.estado, controle.SEGUINDO)
+
+    def test_depois_do_cruzamento_so_vale_linha_a_frente(self):
+        self.c.iniciar(0.0)
+        self.c.atualizar(det(0.0), 1.0)
+        self.c.atualizar(det(None, cruzamento=True), 1.02)
+        self.assertEqual(self.c.estado, controle.AVANCANDO)
+        for k in range(4):                                     # outro trecho, longe dos dois lados: nao
+            self.c.atualizar(det(0.73, 0.93, n_validos=3), 1.04 + 0.02 * k)
+            self.assertEqual(self.c.estado, controle.AVANCANDO)
+        for k in range(2):                                     # braco do X embaixo, continuacao a frente: sim
+            self.c.atualizar(det(0.73, 0.0, n_validos=4), 1.2 + 0.02 * k)
+        self.assertEqual(self.c.estado, controle.SEGUINDO)
+
     def test_seguindo_uma_faixa_basta(self):
         # ja seguindo (linha rastreada), uma faixa so continua valendo (curva fechada, linha na borda)
         self.c.iniciar(0.0)
@@ -230,6 +256,18 @@ class TestBox(unittest.TestCase):
         self.assertEqual(self.c.estado, controle.SEGUINDO)
         self.assertFalse(self.c.no_box)
         self.assertEqual(self.c.box_cancelados, 1)
+
+    def test_dentro_do_box_centraliza_pelas_laterais(self):
+        # 03/12: parou torto, com a roda direita em cima da lateral
+        self.c.atualizar(det(0.0), 3.0, 100.0)
+        self.c.atualizar(det(None, cruzamento=True, box=True), 3.02, 101.0)
+        self.c.atualizar(det(None, cruzamento=True, box=True), 3.04, 102.0)
+        esq, dir_, _ = self.c.atualizar(det(None, box_centro=-0.2), 3.06, 103.0)   # meio do box a esquerda
+        self.assertEqual(self.c.estado, controle.AVANCANDO)
+        self.assertLess(esq, dir_)
+        self.assertLessEqual(dir_ - esq, 2 * self.cfg["controle"]["box_giro_max"] + 1e-9)
+        esq, dir_, _ = self.c.atualizar(det(None), 3.08, 104.0)                    # sem laterais: reto
+        self.assertEqual(esq, dir_)
 
     def test_box_logo_apos_a_largada_nao_conta(self):
         for k in range(5):

@@ -201,7 +201,13 @@ class Controlador(object):
                        and det.get("n_validos", 0) >= self.c["box_cancelar_faixas"])
             self.cont_cancelar = self.cont_cancelar + 1 if central else 0
             if self.cont_cancelar < self.c["box_cancelar_quadros"]:
-                return self._avancar(t, info)
+                esq, dir_, info = self._avancar(t, info)
+                b = det.get("box_centro")
+                if self.estado == AVANCANDO and b is not None and esq > 0:
+                    u = _limitar(self.c["box_kp"] * b, -self.c["box_giro_max"], self.c["box_giro_max"])
+                    esq, dir_ = esq + u, dir_ - u
+                    info["u"] = u
+                return esq, dir_, info
             self.no_box = False
             self.cont_box = 0
             self.box_cancelados += 1
@@ -262,6 +268,9 @@ class Controlador(object):
         if erro is None or self.estado not in (BUSCANDO, AVANCANDO):
             self.quadros_linha = 0
             return erro
+        if not self._lado_coerente(det):
+            self.quadros_linha = 0
+            return None
         if det.get("n_validos", 99) >= self.c.get("readquirir_faixas", 1):
             self.quadros_linha += 1
         else:
@@ -270,6 +279,18 @@ class Controlador(object):
             return None
         self.quadros_linha = 0
         return erro
+
+    def _lado_coerente(self, det):
+        """03/12: depois de perder a linha o robo pegava OUTRO trecho da pista e cortava caminho.
+        Girando para um lado (BUSCANDO), a linha perdida entra pela borda DESSE lado: uma linha que aparece do
+        outro lado e longe do centro e outra. Seguindo reto (cruzamento/fim), a continuacao fica a frente: perto
+        do centro em alguma faixa."""
+        lim = self.c.get("readquirir_centro", 1.0)
+        e = det["erro"]
+        if self.estado == BUSCANDO:
+            return e * self.ultimo_lado >= 0 or abs(e) <= lim
+        el = det["erro_longe"] if det["erro_longe"] is not None else e
+        return min(abs(e), abs(el)) <= lim
 
     def _chegou(self, det, t):
         p = self.p

@@ -107,6 +107,11 @@ class DetectorLinha(object):
             return validos[0][1]
         if self.x_ant[i] is not None:
             return self.x_ant[i]
+        # 03/12: a faixa sem historico proprio aceitava qualquer coisa e o robo pulou da linha (borda direita)
+        # para outro trecho da pista a esquerda. Usa a posicao da faixa mais perto que tinha a linha.
+        perto = [(abs(j - i), x) for j, x in enumerate(self.x_ant) if x is not None]
+        if perto:
+            return min(perto)[1]
         return largura / 2.0
 
     def _escolher(self, segs, previsto, salto_max):
@@ -147,6 +152,7 @@ class DetectorLinha(object):
         validos = []  # (indice_faixa, x)
         varias_linhas = False
         acima_do_cruzamento = False   # 28/11: no X perto da largada, a faixa de cima pegou o braco do X
+        meios_box = []                # meio entre um trecho a esquerda e um a direita (laterais do box)
         borda = None                  # 1a faixa "larga": [indice, x da linha, inicio, fim, largura da linha]
         acima = []                    # centros dos trechos estreitos acima dela
         for i in range(self.n):
@@ -165,7 +171,7 @@ class DetectorLinha(object):
                     if np.count_nonzero(faixa[:, s[0]:s[1] + 1]) >= esp_min * (yb - ya)]
             varias_linhas = varias_linhas or len(segs) > 1
             previsto = self._prever(i, validos, W)
-            tem_referencia = bool(validos) or self.x_ant[i] is not None
+            tem_referencia = bool(validos) or any(x is not None for x in self.x_ant)
             estado, x, larg = AUSENTE, None, 0
 
             if segs:
@@ -181,6 +187,15 @@ class DetectorLinha(object):
                     estado = LARGO          # linha perpendicular ou marca grande
                 else:
                     estado = OK
+            # laterais do box (03/12): o mais perto do centro de cada lado, estreitos e bem separados
+            esq_b = [s for s in segs if _centro(s) < W * (0.5 - cfg["box_par_centro_frac"])
+                     and s[1] - s[0] + 1 <= largura_larga]
+            dir_b = [s for s in segs if _centro(s) > W * (0.5 + cfg["box_par_centro_frac"])
+                     and s[1] - s[0] + 1 <= largura_larga]
+            if esq_b and dir_b:
+                xe, xd = max(_centro(s) for s in esq_b), min(_centro(s) for s in dir_b)
+                if xd - xe >= cfg["box_par_min_frac"] * W:
+                    meios_box.append(0.5 * (xe + xd))
             # entrada do box (29/11): a linha termina numa borda perpendicular que sai para OS DOIS lados e,
             # acima do miolo dela, nada estreito continua a linha. Cruzamento, X e marca "|": a linha continua.
             # A borda inclinada (robo torto, lente) passa para a faixa de cima: os trechos largos encostados nela
@@ -243,6 +258,7 @@ class DetectorLinha(object):
             "inclinacao": inclinacao,      # variacao de x por faixa (normalizada)
             "n_validos": len(validos),
             "cruzamento": any(p[3] == LARGO for p in pontos),
+            "box_centro": ((float(np.mean(meios_box)) - cx) / cx) if meios_box else None,   # meio entre as laterais
             "box": box,                    # a linha termina numa borda perpendicular perto (entrada do box)
             "varias_linhas": varias_linhas,
             "marca": frac_escura >= cfg["marca_frac_escura"],

@@ -177,6 +177,28 @@ class TestEntradaDoBox(unittest.TestCase):
         self.assertFalse(self._rodar(cena)["box"])
 
 
+class TestOutroTrecho(unittest.TestCase):
+    """03/12: o robo pulou da linha (indo para a borda direita) para outro trecho da pista a esquerda."""
+
+    def test_faixa_sem_historico_nao_pega_outra_linha_longe(self):
+        d = detector(limiar_modo="local")
+        for _ in range(3):   # linha subindo pela direita, so nas faixas de cima
+            d.processar(Cena(brilho=160).linha([(300, 120), (300, 0)], cor=56, espessura=20).imagem())
+        r = d.processar(Cena(brilho=160).linha([(300, 120), (300, 0)], cor=56, espessura=20)
+                        .linha([(60, 180), (60, 140)], cor=56, espessura=20).imagem())
+        self.assertGreater(r["erro"], 0.5, "a linha da esquerda e outro trecho")
+
+    def test_laterais_do_box_dao_o_meio(self):
+        cena = (Cena(brilho=160).linha([(60, 180), (70, 80)], cor=56, espessura=14)
+                .linha([(280, 180), (270, 80)], cor=56, espessura=14))
+        r = detector(limiar_modo="local").processar(cena.imagem())
+        self.assertAlmostEqual(r["box_centro"], (170 - 160) / 160.0, delta=0.03)
+
+    def test_sem_par_de_laterais(self):
+        r = detector(limiar_modo="local").processar(Cena(brilho=160).linha(vertical(160), cor=56).imagem())
+        self.assertIsNone(r["box_centro"])
+
+
 class TestRejunte(unittest.TestCase):
     """29/11/2026: piso de ceramica - rejunte e veios sao riscos finos; nao podem virar "a linha"."""
 

@@ -3,6 +3,8 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Corrigido (03/12/2026, D-053: cortava caminho e parava torto no box)
+- Visão: faixa sem histórico usa a faixa mais perto como previsão (não pula para outro trecho). Controle: ao voltar a seguir, girando só vale linha do lado do giro (ou perto do centro) e, depois de seguir reto, só linha à frente (`readquirir_centro` 0,35). Box: corrige para o meio entre as laterais (`box_centro`, `box_kp`, `box_giro_max`). 6 testes novos (159).
 ### Corrigido (03/12/2026, D-052: travava nas curvas)
 - `v_min` 0,22 (também no `config.json`) e `roda_dentro_min` 0,10: o robô não freia até parar na curva. Destravar: depois de 0,3 s, +1,5/s até +0,5, desiste após 1,5 s. Cruzamento só segue reto se o pior erro dos últimos 8 quadros ≤ 0,5 (fim de curva fechada não é cruzamento). 1 teste novo (153).
 ### Alterado (03/12/2026, D-051: distâncias do chassi novo)
