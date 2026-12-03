@@ -3,6 +3,8 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Alterado (03/12/2026, D-051: distâncias do chassi novo)
+- `config.json`: `avanco_cm` 25,0 e `box_cm` 31,0 (distância cega medida à mão: 14,3 cm; robô de 16,5 cm com o eixo a 5,5 cm da traseira; box de 27 cm).
 ### Adicionado (03/12/2026, D-050: chassi novo)
 - `make distancias` (`calibrar_distancias.py`): fita atravessada a distâncias medidas do eixo → distância cega, alcance de cada faixa, onde a entrada do box é reconhecida e `avanco_cm`/`box_cm` sugeridos para o robô ficar centrado no box. Não mexe nos motores. Roteiro: seção "Chassi novo: o que refazer". 11 testes novos (152).
 ### Corrigido (30/11/2026, D-049: pista nova)

@@ -628,3 +628,17 @@ do box. Roteiro: seção "Chassi novo" (lados, calibração, distâncias, pulsos
 **Consequências:** 11 testes novos (152). As sugestões são o ponto de partida; a parada final ainda se acerta na
 pista (a frenagem depois do comando acrescenta alguns cm).
 
+### D-051 — Distâncias do chassi novo
+*03/12/2026 · aceita (box_cm a confirmar na pista)*
+**Contexto:** chassi novo, menor. A equipe preferiu medir a distância cega à mão, como em 28/11 (`make visao`, tira
+atravessada puxada até sumir pela borda de baixo): **~14,3 cm** do eixo (era 19,9). Robô de **16,5 cm** (era 24,6),
+eixo a **5,5 cm** da traseira (era 9,5); box de 27 cm.
+**Decisão** (`config.json`):
+* Folga no box: (27 − 16,5) / 2 = **5,25 cm** de cada lado; eixo centrado a 5,25 + 5,5 = **10,75 cm** da borda de entrada.
+* `avanco_cm` = 14,3 + 10,75 ≈ **25,0** (linha que só acaba).
+* `box_cm` ≈ **31,0** (estimativa): no chassi antigo o box era reconhecido e a frenagem somava ~6,9 cm além da
+  distância cega (37,5 − 10,7 − 19,9); com a câmera mais perto do chão esse trecho encolhe (5,0 cm se proporcional
+  à distância cega, 6,9 se igual): 14,3 + 5–7 + 10,75 = 30–32. A folga de 5 cm de cada lado cobre o erro; acertar com
+  3 voltas medindo traseira e frente.
+**Consequências:** a câmera enxerga mais perto do robô: menos antecipação nas curvas a 0,40 (observar na pista).
+

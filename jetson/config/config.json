@@ -16,7 +16,10 @@
     "kd": 0.05,
     "k_frente": 0.2,
     "v_max": 0.40,
-    "v_min": 0.10
+    "v_min": 0.10,
+    "avanco_cm": 25.0,
+    "box_cm": 31.0,
+    "_distancias": "Chassi novo (03/12/2026, D-051): distancia cega 14,3 cm; robo 16,5 cm, eixo a 5,5 cm da traseira; box 27 cm -> eixo 10,75 cm dentro (5,25 cm de folga de cada lado). avanco_cm = 14,3 + 10,75. box_cm estimado: acertar na pista"
   },
   "parada": {
     "usar_marca": false
