@@ -34,6 +34,7 @@ Os comandos rodam na raiz do repositório (ver `make ajuda`):
 | `make video VIDEO=dados/gravacoes/x.avi` | reprocessa um vídeo |
 | `make bancada PORTA=/dev/ttyUSB0` | com a ESP32, arma pela Jetson: **rodas suspensas** |
 | `make movimento PORTA=/dev/ttyUSB0` | sem câmera: frente, giro de 360° e ré; largada pelo botão da ESP32 (`OPCOES="--giro 2.2"` ajusta o giro; `--armar` só com as rodas suspensas; `--lados`: só a roda esquerda, só a direita e giro para a direita, para conferir os lados) |
+| `make distancias` | chassi novo: fita atravessada a distâncias medidas do eixo → distância cega, alcance das faixas, `avanco_cm` e `box_cm` sugeridos (não mexe nos motores) |
 | `make carro PORTA=/dev/ttyUSB0` | modo corrida: sem janela, com log; a largada é o botão |
 | `make config` | parâmetros efetivos |
 

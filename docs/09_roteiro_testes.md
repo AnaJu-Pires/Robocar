@@ -53,6 +53,35 @@ mouse, abrir o Terminal (**Ctrl+Alt+T**) e rodar os comandos com janela. Nenhum 
 4. **Detecção empurrando o robô:** `make visao OPCOES="--log"` e empurre sobre reta, curva, cruzamento, X e fim de
    linha, olhando a janela; depois `make metricas`.
 
+## Chassi novo: o que refazer (D-050)
+
+Trocar o chassi muda a altura e o ângulo da câmera, a posição do eixo e, às vezes, a ligação dos motores. Antes da
+pista, nesta ordem:
+
+1. **Lados dos motores** (rodas no ar; só mexe depois do botão de largada): `make movimento OPCOES="--lados"`. A roda
+   certa tem de girar em cada etapa; se trocar, ajuste `esp32.trocar_motores` no `config.json` (etapa 5a).
+2. **Calibração de preto e branco** (a câmera mudou de lugar e a luz também): `make calibrar` (com monitor) ou
+   `make calibrar-auto` (pelo SSH, com a linha e o chão visíveis embaixo).
+3. **Distâncias do eixo** (não mexe nos motores):
+   ```bash
+   make distancias
+   ```
+   O programa pergunta o comprimento total do robô, a distância do **eixo das rodas** até o ponto mais de **trás** e
+   o comprimento do box (27 cm). Depois, com o robô parado no chão claro e **sem a linha embaixo da câmera**:
+   coloque uma fita preta **atravessada** (de lado a lado) à frente do robô, meça do **eixo** (centro da roda) até o
+   **meio da fita**, digite o valor e repita em **4 a 6 posições**, da mais perto em que a fita ainda aparece inteira
+   até ~45 cm. Enter vazio termina. Ele mostra a **distância cega**, o alcance de cada faixa, em que posição a visão
+   já reconhece a fita como **entrada do box** e sugere `avanco_cm` e `box_cm` (robô centrado no box). Copie as duas
+   linhas para dentro de `"controle"` no `config.json`.
+4. **Pulsos por cm** (só se as **rodas** mudaram): robô no chão sobre uma fita reta,
+   `make movimento OPCOES="--vel 0.3 --tempo 2 --giro 0 --pausa 5"`; meça quantos cm ele andou para a frente e divida
+   os pulsos da linha `FRENTE` (o encoder que contou) por esses cm. Se der diferente de 36, coloque
+   `"pulsos_por_cm": <valor>` em `"controle"`.
+5. **Pista:** 3 voltas até o box e meça onde a traseira e a frente pararam; ajuste `box_cm` pela diferença.
+
+**Mandar:** a saída da tela do `make distancias` (fica também em `dados/logs/distancias_*.txt` e vai no
+`make diagnostico`).
+
 ## Etapa 0 — Preparar (uma vez)
 
 1. Atualizar o código na Jetson. Precisa de internet (Wi-Fi):

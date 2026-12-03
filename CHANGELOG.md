@@ -3,6 +3,8 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Adicionado (03/12/2026, D-050: chassi novo)
+- `make distancias` (`calibrar_distancias.py`): fita atravessada a distâncias medidas do eixo → distância cega, alcance de cada faixa, onde a entrada do box é reconhecida e `avanco_cm`/`box_cm` sugeridos para o robô ficar centrado no box. Não mexe nos motores. Roteiro: seção "Chassi novo: o que refazer". 11 testes novos (152).
 ### Corrigido (30/11/2026, D-049: pista nova)
 - Fotos de depuração: periódicas só com o robô andando e limites separados (as da espera enchiam o limite antes das voltas); `make diagnostico` leva 200 eventos e 150 periódicas.
 - Box: borda com ≥ 45 % da largura da imagem; linha no centro depois de "entrar" cancela o box (`>>> BOX FALSO`). Destravar volta a valer quando o encoder anda de novo. `v_avanco` 0,15. 7 testes novos (141).

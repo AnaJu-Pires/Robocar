@@ -613,3 +613,18 @@ hora. Atrito de partida (esfera no piso/rejunte), não comando.
   do DRV8833. Medir a tensão dos motores com o robô travado.
 **Consequências:** 7 testes novos (141).
 
+### D-050 — Calibrar as distâncias a partir do eixo (chassi novo)
+*03/12/2026 · aceita*
+**Contexto:** a equipe trocou o chassi. A distância cega (19,9 cm, medida à mão em 28/11 com o `make fotos`), a
+distância em que a entrada do box é reconhecida e a posição do eixo em relação à traseira mudam, e com elas
+`avanco_cm` e `box_cm`.
+**Decisão:** `make distancias` (`calibrar_distancias.py` + `robocar/distancias.py`), sem motores: uma fita
+atravessada em 4–6 distâncias medidas do eixo; o centro dela (no meio da imagem, porque a lente curva a fita) é
+achado por Otsu (o limiar local erra perto da borda de baixo) e o modelo do chão plano em perspectiva
+`d = a + b/(y − c)` dá a distância de qualquer linha da imagem: borda de baixo (distância cega), faixas, entrada do
+box (topo da faixa `box_faixa_max`). Com o comprimento do robô, a traseira e o box, sugere `avanco_cm` e `box_cm`
+para o robô ficar **centrado** no box. Para cada posição, mostra também se a visão já chamaria a fita de entrada
+do box. Roteiro: seção "Chassi novo" (lados, calibração, distâncias, pulsos por cm, pista).
+**Consequências:** 11 testes novos (152). As sugestões são o ponto de partida; a parada final ainda se acerta na
+pista (a frenagem depois do comando acrescenta alguns cm).
+
