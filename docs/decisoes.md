@@ -640,5 +640,10 @@ eixo a **5,5 cm** da traseira (era 9,5); box de 27 cm.
   distância cega (37,5 − 10,7 − 19,9); com a câmera mais perto do chão esse trecho encolhe (5,0 cm se proporcional
   à distância cega, 6,9 se igual): 14,3 + 5–7 + 10,75 = 30–32. A folga de 5 cm de cada lado cobre o erro; acertar com
   3 voltas medindo traseira e frente.
+**Largura** (informada depois): **13,5 cm**. No box de 17 cm de largura sobram só **1,75 cm de cada lado**: a parada
+precisa sair centrada e reta (centrado, cabe até ~13° torto; 1 cm deslocado, só ~4°). O trecho final é reto e sem
+olhar a linha (`box_cm`), então o rumo na hora de reconhecer o box decide o lado: medir as sobras laterais na pista.
 **Consequências:** a câmera enxerga mais perto do robô: menos antecipação nas curvas a 0,40 (observar na pista).
+Rodas mais próximas (robô mais estreito) viram mais rápido com a mesma diferença entre elas: se ele "serpentear",
+baixar `kp`/`k_frente`.
 

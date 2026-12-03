@@ -68,3 +68,8 @@ Não presumimos as respostas. Cada uma afeta um parâmetro ou o projeto:
 **≈ 30,6 cm** depois que a linha some. Com o chassi v4 (17,6 cm) a margem sobe para ~9 cm. A pista de testes deve
 usar um box de **27 × 17 cm**.
 
+**Chassi novo (03/12/2026, D-051): 16,5 × 13,5 cm**, eixo a 5,5 cm da traseira. Bem dentro do limite de 250 × 150 mm.
+No box de 27 × 17 cm sobram **5,25 cm** à frente e atrás, mas só **1,75 cm de cada lado**: agora a **largura** é a
+medida apertada. Centrado, o robô cabe torto até ~13° (13,5 cos θ + 16,5 sen θ ≤ 17); deslocado 1 cm para um lado,
+só até ~4°. Na pista, medir também a sobra dos **lados** e se ele parou reto.
+
