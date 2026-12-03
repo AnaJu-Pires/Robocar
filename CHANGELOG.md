@@ -3,6 +3,8 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Corrigido (03/12/2026, D-052: travava nas curvas)
+- `v_min` 0,22 (também no `config.json`) e `roda_dentro_min` 0,10: o robô não freia até parar na curva. Destravar: depois de 0,3 s, +1,5/s até +0,5, desiste após 1,5 s. Cruzamento só segue reto se o pior erro dos últimos 8 quadros ≤ 0,5 (fim de curva fechada não é cruzamento). 1 teste novo (153).
 ### Alterado (03/12/2026, D-051: distâncias do chassi novo)
 - `config.json`: `avanco_cm` 25,0 e `box_cm` 31,0 (distância cega medida à mão: 14,3 cm; robô de 16,5 cm com o eixo a 5,5 cm da traseira; box de 27 cm).
 ### Adicionado (03/12/2026, D-050: chassi novo)

@@ -82,9 +82,11 @@ PADRAO = {
         "zona_morta": 0.18,           # PWM em que o motor comeca a girar (0,18 nao arranca parado; 0,25 anda):
                                       #   velocidades abaixo sao ACIMA dela: PWM = 0,18 + 0,82 x v (D-043)
         "v_max": 0.15,                # -> PWM 0,30 (~24 cm/s, medido); 28/11: PWM 0,35 rapido demais
-        "v_min": 0.10,                # -> PWM 0,26 (~18 cm/s; PWM 0,25 andou 35 cm em 2 s em 28/11)
+        "v_min": 0.22,                # -> PWM 0,36. 03/12: com 0,10 (PWM 0,26) ele freava na curva ate parar e
+                                      #   nao vencia mais o atrito (D-052)
         "giro_max": 0.35,             # |correcao u| maxima (esquerda = v + u, direita = v - u)
-        "roda_dentro_min": 0.02,      # a roda de dentro nunca fica abaixo disso (nem re, nem 0 = freio na ESP32):
+        "roda_dentro_min": 0.10,      # a roda de dentro nunca fica abaixo disso (nem re, nem 0 = freio na ESP32):
+                                      #   03/12: com 0,02 ela ficava parada e o robo girava "arrastando" sobre ela (D-052)
                                       #   o que faltar vai para a roda de fora. Ate 29/11 era |u| <= 0,7 x v
                                       #   (giro_max_frac), que tirava a forca de virar na curva (D-046)
         "ki": 0.3,                    # integral do erro: compensa um motor mais fraco (o robo puxava para a
@@ -94,6 +96,7 @@ PADRAO = {
         "acel_max": 2.0,              # subida maxima da velocidade comum (fracao do PWM por s; 0 = sem limite).
                                       # 2,0/s ~ 0,4 g com a roda de 42 mm: abaixo de 0,47 g, onde o chassi v3 empina
         "reto_max_erro": 0.25,        # linha some com |erro| e |erro_longe| ate isso = "indo reto" -> AVANCANDO
+        "reto_historico_quadros": 8,  # cruzamento: o pior |erro|/|erro_longe| destes ultimos quadros decide
         "reto_max_erro_cruzamento": 0.5,  # linha some num cruzamento: segue reto so se |erro| e |erro_longe| ate
                                       #   isso; acima, era curva (marca logo antes da curva, 29/11) -> BUSCANDO
         "avanco_s": 1.65,             # AVANCANDO: segue reto ate isso sem linha e para ("fim da linha" = box).
@@ -111,10 +114,10 @@ PADRAO = {
                                       #   ~1 cm em cima da borda numa de 3 voltas -> 37,5 (D-048)
         "avanco_max_s": 8.0,          # com encoder: seguranca, AVANCANDO nunca passa disso (a v_avanco 0,10 ele
                                       #   andou ~7,5 cm/s em 29/11: 36 cm ~ 5 s)
-        "destravar_apos_s": 0.5,      # rodas comandadas e encoder parado por isso: soma forca aos poucos
-        "destravar_taxa": 0.6,        #   (por s) ate destravar_max, ate o robo se mexer (29/11: ficou 8 s parado
-        "destravar_max": 0.3,         #   na largada ate um empurrao). Sem resposta por destravar_desiste_s com a
-        "destravar_desiste_s": 1.0,   #   forca maxima, desiste ate a proxima largada. destravar_max 0 = desliga
+        "destravar_apos_s": 0.3,      # rodas comandadas e encoder parado por isso: soma forca aos poucos
+        "destravar_taxa": 1.5,        #   (por s) ate destravar_max, ate o robo se mexer (29/11: ficou 8 s parado
+        "destravar_max": 0.5,         #   na largada ate um empurrao). Sem resposta por destravar_desiste_s com a
+        "destravar_desiste_s": 1.5,   #   forca maxima, desiste ate a proxima largada. destravar_max 0 = desliga
         "box_quadros": 2,             # entrada do box vista em N quadros seguidos -> AVANCANDO ate parar, sem
                                       #   voltar a seguir a linha (o contorno do box virava "linha", 29/11, D-047)
         "box_tempo_minimo_s": 2.0,    # entrada do box so conta depois disso desde a largada

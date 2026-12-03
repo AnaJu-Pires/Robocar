@@ -111,6 +111,7 @@ class Controlador(object):
         self.integral = 0.0  # soma do erro (compensa motor mais fraco de um lado)
         self.ult_erro = 0.0  # ultimo erro perto/longe vistos (decide AVANCANDO x BUSCANDO)
         self.ult_erro_longe = 0.0
+        self.hist_erros = []    # |erro| e |erro_longe| dos ultimos quadros seguindo (cruzamento x curva)
         self.quadros_linha = 0  # quadros seguidos com a linha confirmada, enquanto perdida
         self.cont_box = 0       # quadros seguidos vendo a entrada do box
         self.cont_cancelar = 0  # quadros seguidos vendo a linha no centro depois de "entrar no box"
@@ -233,6 +234,7 @@ class Controlador(object):
         self.v_ant, self.t_v = v, t
 
         self.ult_erro, self.ult_erro_longe = erro, erro_longe
+        self.hist_erros = (self.hist_erros + [max(abs(erro), abs(erro_longe))])[-self.c["reto_historico_quadros"]:]
         u = _limitar(u, -c["giro_max"], c["giro_max"])
         lado = erro if abs(erro) > 0.02 else erro_longe
         if abs(lado) > 0.02:
@@ -285,7 +287,10 @@ class Controlador(object):
             return False
         if det.get("cruzamento"):   # 29/11: a marca "|" logo antes da curva virava "cruzamento" e ele seguia reto
             lim_c = self.c["reto_max_erro_cruzamento"]
-            return abs(self.ult_erro) <= lim_c and abs(self.ult_erro_longe) <= lim_c
+            # 03/12: no fim da curva fechada a linha ficou deitada (largo = "cruzamento") e so 1 faixa: o ultimo
+            # erro era -0,43, mas o longe vinha em -0,7 ha meio segundo. Vale o pior dos ultimos quadros
+            # (cruzamentos de verdade em 29/11: <= 0,40; curvas de 03/12: 0,66-0,68)
+            return max(self.hist_erros or [0.0]) <= lim_c
         return abs(self.ult_erro) <= lim and abs(self.ult_erro_longe) <= lim
 
     def _avancar(self, t, info):

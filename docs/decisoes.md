@@ -647,3 +647,23 @@ olhar a linha (`box_cm`), então o rumo na hora de reconhecer o box decide o lad
 Rodas mais próximas (robô mais estreito) viram mais rápido com a mesma diferença entre elas: se ele "serpentear",
 baixar `kp`/`k_frente`.
 
+### D-052 — Não frear até parar na curva; fim de curva fechada não é cruzamento
+*03/12/2026 · aceita*
+**Contexto:** chassi novo, pista de lona/papel branco sobre piso escuro (`20261203_163502.csv`, fotos). (1) Entrando
+numa curva, a velocidade caía até `v_min` 0,10 e a roda de dentro ia a 0,02 (PWM 0,26 e 0,20): o robô **parou**
+(encoder e imagem congelados) e não saiu mais, nem com o destravar somando +0,3 (rodas a E 0,35 / D 0,52) — só com
+ajuda, depois de ~6 s. (2) No fim de uma curva fechada para a esquerda, a linha ficou deitada e visível numa faixa
+só: virou "cruzamento" com o último erro em −0,43 (≤ 0,5) e ele **seguiu reto para fora da pista**, embora o erro
+longe estivesse em −0,7 havia meio segundo.
+**Decisão:**
+* `v_min` 0,10 → **0,22** (PWM 0,36; também no `config.json`) e `roda_dentro_min` 0,02 → **0,10**: na curva as duas
+  rodas continuam rodando para a frente; parado, o atrito de partida não é vencido.
+* Destravar mais rápido e mais forte: depois de 0,3 s parado, +1,5 por s até **+0,5**; desiste depois de 1,5 s.
+* Cruzamento só segue reto se o **pior** |erro|/|erro_longe| dos últimos 8 quadros (`reto_historico_quadros`) ≤ 0,5.
+  Nos cruzamentos de verdade de 29/11: no máximo 0,40; nas curvas de hoje: 0,66–0,68.
+* Nas fotos aparece um **cabo com conector** no canto de baixo à esquerda da imagem: tirar da frente da câmera.
+* Continua pendente a medida da tensão dos motores no momento da trava (D-049): rodas a PWM ~0,5–0,6 sem sair do
+  lugar é força demais para só atrito.
+**Consequências:** 1 teste novo (153). Curvas mais rápidas: se ele passar a sair por fora nas curvas fechadas, baixar
+`v_max` antes de baixar `v_min`.
+

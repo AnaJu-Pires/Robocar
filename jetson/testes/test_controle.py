@@ -47,6 +47,16 @@ class TestControlador(unittest.TestCase):
         self.assertAlmostEqual(esq, self.cfg["controle"]["roda_dentro_min"], places=6)
         self.assertGreater(dir_, 0.4)
 
+    def test_fim_de_curva_fechada_nao_vira_cruzamento(self):
+        # 03/12: o longe vinha em -0,7; no ultimo quadro, 1 faixa so e -0,43 -> seguiu reto e saiu da pista
+        self.c.iniciar(0.0)
+        for k in range(8):
+            self.c.atualizar(det(-0.3, -0.7, n_validos=2), 1.0 + 0.03 * k)
+        self.c.atualizar(det(-0.43, -0.43, n_validos=1), 1.3)
+        self.c.atualizar(det(None, cruzamento=True), 1.33)
+        self.assertEqual(self.c.estado, controle.BUSCANDO)
+        self.assertLess(self.c.ultimo_lado, 0)
+
     def test_marca_antes_da_curva_nao_faz_seguir_reto(self):
         # 29/11: a marca "|" logo antes da curva virou "cruzamento" e o robo seguiu reto para fora da pista
         self.c.iniciar(0.0)
@@ -265,13 +275,14 @@ class TestDestravar(unittest.TestCase):
         return r
 
     def test_soma_forca_aos_poucos_e_tira_quando_anda(self):
-        esq0, _, info = self._passos(0.0, 0.4)
+        a = self.cc["destravar_apos_s"]
+        esq0, _, info = self._passos(0.0, a - 0.04)
         self.assertEqual(info["destravar"], 0.0)
-        esq, dir_, info = self._passos(0.42, 0.9)
+        esq, dir_, info = self._passos(a - 0.02, a + 0.3)
         self.assertGreater(info["destravar"], 0.1)
         self.assertGreater(esq, esq0 + 0.1)
         self.assertLessEqual(info["destravar"], self.cc["destravar_max"] + 1e-9)
-        _, _, info = self._passos(0.92, 1.0, dist=lambda t: 5.0 + 20 * t)    # andou: sem forca extra
+        _, _, info = self._passos(a + 0.32, a + 0.4, dist=lambda t: 5.0 + 20 * t)    # andou: sem forca extra
         self.assertEqual(info["destravar"], 0.0)
 
     def test_desiste_se_o_encoder_nunca_anda(self):
