@@ -62,6 +62,8 @@ PADRAO = {
         "gap_max_px": 2,              # une trechos separados por reflexo
         "largura_ref_min_frac": 0.04, # piso da largura tipica (~13 px): esperando a largada, maos e sombras
                                       #   deixavam a referencia fina e a linha normal virava "larga" (28/11)
+        "exigir_continuacao_sem_historico": True,  # na largada (ate achar a linha em 2+ faixas), a linha e o trecho que
+                                      #   mais sobe pela imagem: pedacos de uma fita atravessada logo a frente nao (D-057)
         "prever_pelo_quadro_anterior": True,  # previsao de cada faixa: onde ela estava no quadro anterior (D-054);
                                       #   false = extrapolar das faixas de baixo primeiro (como ate 03/12)
         "fator_fundido": 1.5,         # trecho entre fundido e largo x a largura tipica: linha + braco de um X em
@@ -70,8 +72,8 @@ PADRAO = {
         "largura_larga_frac": 0.3,    # ou largura > fracao da imagem
         "ignorar_acima_cruzamento": True,  # faixas alem de uma faixa "larga" (cruzamento/X) nao contam: no
                                       #   cruzamento o robo segue pelo trecho de baixo e, sem ele, reto
-        "salto_max_frac": 0.25,       # deslocamento maximo aceito em relacao a posicao prevista. 04/12: 0,35 deixou a
-                                      #   faixa de baixo pular 90 px para o pedaco do cruzamento logo depois dele (D-056)
+        "salto_max_frac": 0.35,       # deslocamento maximo aceito em relacao a posicao prevista (0,25 na D-056 piorou:
+                                      #   recusava a linha de verdade; voltou a 0,35 na D-057)
         "preferencia_bifurcacao": "reto",  # "reto" | "esquerda" | "direita"
         "box_faixa_max": 1,           # entrada do box: a linha termina numa borda perpendicular que sai >=
         "box_largura_min_frac": 0.45, #   (e tem >= box_largura_min_frac da largura da imagem; as 3 entradas de

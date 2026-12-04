@@ -3,6 +3,8 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Corrigido (04/12/2026, D-057)
+- `salto_max_frac` volta a 0,35 (a D-056 piorou). Na largada, a linha é o trecho que mais sobe pela imagem: pedaços de uma fita atravessada logo à frente não são mais seguidos. 1 teste novo (168).
 ### Alterado (04/12/2026, D-056)
 - `visao.salto_max_frac` 0,35 → 0,25: logo depois de um cruzamento a faixa de baixo não pula mais para um pedaço da fita atravessada. Voltas 1 e 2 de 03/12 (noite) completas e paradas no box.
 ### Corrigido (04/12/2026, D-055)

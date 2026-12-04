@@ -745,3 +745,20 @@ cruzamento/bifurcação. Qual ramo seguir numa bifurcação continua sem respost
 = "reto"): **perguntar no treino de 04/12**. O regulamento prevê curvas de raio ≥ 100 mm, não cantos de 90°.
 **Consequências:** sem teste novo (167); as entradas de box das fotos continuam reconhecidas.
 
+### D-057 — Desfaz a D-056 e escolhe a linha certa na largada
+*04/12/2026 · aceita*
+**Contexto:** 3 voltas com a D-056 (`20261203_213714.csv`, fotos): nas duas primeiras o robô **largou logo antes de um
+cruzamento** e deu meia volta; na 3ª, num cruzamento, virou à direita. Na largada, a faixa de baixo só via dois pedaços
+da fita atravessada (em arco, pela lente); o robô escolheu o da direita (erro +0,54) e, com o salto menor da D-056
+(0,25), recusou a linha de verdade nas faixas de cima (100 px dali). A equipe sentiu o robô "mais burro" nesta versão
+e prefere manter "cruzamento = seguir reto".
+**Decisão:**
+* `salto_max_frac` volta a **0,35** (D-056 desfeita).
+* Na largada (até achar a linha em 2+ faixas), a linha é o trecho que **mais sobe pela imagem**, faixa a faixa, com
+  passos de no máximo 2 alturas de faixa entre vizinhas; pedaços que não sobem (fita atravessada logo à frente) não
+  contam (`exigir_continuacao_sem_historico`). Nas fotos de largada de 03/12: as duas de hoje passam a pegar a linha
+  (erro ~0); as das outras sessões não mudam.
+* "Cruzamento = seguir reto" continua.
+* Versão de referência que deu 2 de 3 voltas completas com box: `a839fb4` (D-055).
+**Consequências:** 1 teste novo (168).
+

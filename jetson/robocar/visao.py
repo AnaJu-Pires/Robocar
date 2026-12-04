@@ -62,6 +62,7 @@ class DetectorLinha(object):
         self.resetar()
 
     def resetar(self):
+        self.na_largada = True      # ate achar a linha em 2+ faixas: escolhe pela cadeia mais longa (D-057)
         self.x_ant = [None] * self.n
         self.largura_ref = [None] * self.n
         self.frames_sem_linha = 0
@@ -129,6 +130,41 @@ class DetectorLinha(object):
             return min(perto)[1]
         return largura / 2.0
 
+    def _segmentos_faixa(self, mascara, i, h_roi, hf, min_pix, cfg, W):
+        """Trechos escuros candidatos da faixa i (0 = a de baixo)."""
+        yb = h_roi - i * hf
+        ya = max(0, yb - hf)
+        perfil = np.count_nonzero(mascara[ya:yb], axis=0) >= min_pix
+        segs = segmentos_1d(perfil, cfg["largura_min_px"], cfg["gap_max_px"])
+        # rejunte, risco, borda de sombra (29/11/2026): espessura media (pixels escuros por linha da faixa) bem
+        # menor que a da fita = nao e candidato. Pela media, um risco fino e inclinado tambem sai.
+        piso = cfg["largura_ref_min_frac"] * W
+        larg_tipica = min(max(self.largura_ref[i] or 0.0, piso), 2.0 * piso)  # linha na diagonal e mais larga
+        esp_min = cfg["largura_min_rel"] * larg_tipica
+        faixa = mascara[ya:yb]
+        return [s for s in segs if np.count_nonzero(faixa[:, s[0]:s[1] + 1]) >= esp_min * (yb - ya)]
+
+    @staticmethod
+    def _cadeia_mais_longa(todos, salto_max, W):
+        """Na largada, sem historico: a linha e o trecho que mais SOBE pela imagem, faixa a faixa (04/12: largando
+        logo antes de um cruzamento, a faixa de baixo so via dois pedacos da fita atravessada, curvada pela lente,
+        e o robo seguia um deles). Retorna (faixa inicial, x inicial) da cadeia mais longa que comeca na faixa 0
+        ou 1; empate: a que comeca mais embaixo e mais perto do meio. None sem trechos."""
+        melhor = None
+        for i0 in range(min(2, len(todos))):
+            for s0 in todos[i0]:
+                x, n = _centro(s0), 1
+                for i in range(i0 + 1, len(todos)):
+                    perto = [t for t in todos[i] if abs(_centro(t) - x) <= salto_max]
+                    if not perto:
+                        break
+                    x = _centro(min(perto, key=lambda t: abs(_centro(t) - x)))
+                    n += 1
+                chave = (i0 + n, -i0, -abs(_centro(s0) - W / 2.0))   # alcance (ate onde sobe), depois mais embaixo
+                if melhor is None or chave > melhor[0]:
+                    melhor = (chave, i0, _centro(s0))
+        return None if melhor is None else (melhor[1], melhor[2])
+
     def centro_faixa(self, i, largura):
         return largura * self.centros_frac[i] if self.centros_frac else largura / 2.0
 
@@ -178,22 +214,20 @@ class DetectorLinha(object):
         pares_box = []                # faixas onde ha esse par
         borda = None                  # 1a faixa "larga": [indice, x da linha, inicio, fim, largura da linha]
         acima = []                    # centros dos trechos estreitos acima dela
+        todos = [self._segmentos_faixa(mascara, i, h_roi, hf, min_pix, cfg, W) for i in range(self.n)]
+        cadeia = None
+        if cfg["exigir_continuacao_sem_historico"] and self.na_largada and all(x is None for x in self.x_ant):
+            cadeia = self._cadeia_mais_longa(todos, 2.0 * hf, W)    # entre faixas vizinhas a linha anda pouco
         for i in range(self.n):
             yb = h_roi - i * hf
             ya = max(0, yb - hf)
-            perfil = np.count_nonzero(mascara[ya:yb], axis=0) >= min_pix
-            segs = segmentos_1d(perfil, cfg["largura_min_px"], cfg["gap_max_px"])
-            # rejunte, risco, borda de sombra (29/11/2026): espessura media (pixels escuros por linha da
-            # faixa) bem menor que a da fita = nao e candidato. Pela media, um risco fino e inclinado (que
-            # ocupa varias colunas, mas poucos pixels em cada linha) tambem sai.
-            piso = cfg["largura_ref_min_frac"] * W
-            larg_tipica = min(max(self.largura_ref[i] or 0.0, piso), 2.0 * piso)  # linha na diagonal e mais larga
-            esp_min = cfg["largura_min_rel"] * larg_tipica
-            faixa = mascara[ya:yb]
-            segs = [s for s in segs
-                    if np.count_nonzero(faixa[:, s[0]:s[1] + 1]) >= esp_min * (yb - ya)]
+            segs = todos[i]
+            if cadeia is not None and i < cadeia[0]:
+                segs = []                   # pedacos que nao sobem pela imagem (fita atravessada logo a frente)
             varias_linhas = varias_linhas or len(segs) > 1
             previsto = self._prever(i, validos, W)
+            if cadeia is not None and i == cadeia[0] and not validos:
+                previsto = cadeia[1]
             tem_referencia = bool(validos) or any(x is not None for x in self.x_ant)
             estado, x, larg = AUSENTE, None, 0
             fundido = False
@@ -262,6 +296,8 @@ class DetectorLinha(object):
                 self.x_ant[i] = x
             pontos.append((x, y0 + (ya + yb) // 2, larg, estado))
 
+        if len(validos) >= 2:
+            self.na_largada = False
         cx = W / 2.0
         if validos:
             erro = (validos[0][1] - self.centro_faixa(validos[0][0], W)) / cx

@@ -241,6 +241,17 @@ class TestXEmAngulo(unittest.TestCase):
         self.assertLess(r["erro"], -0.5)
         self.assertLess(r["erro_longe"], -0.5, "a faixa de cima ficou no outro trecho")
 
+    def test_largada_logo_antes_do_cruzamento(self):
+        # 04/12: a faixa de baixo so via os dois pedacos da fita atravessada (em arco, pela lente) e o robo
+        # seguia um deles. Tem de pegar a linha que sobe pela imagem.
+        arco = [(x, int(185 - 0.0016 * (x - 160) ** 2)) for x in range(0, 321, 8)]
+        cena = (Cena(brilho=160).linha([(160, 150), (160, 0)], cor=56, espessura=20)
+                .linha(arco, cor=56, espessura=16))
+        r = detector(limiar_modo="local").processar(cena.imagem())
+        self.assertIsNotNone(r["erro"])
+        self.assertLess(abs(r["erro"]), 0.15)
+        self.assertLess(abs(r["erro_longe"]), 0.15)
+
     def test_alinhamento_muda_o_centro(self):
         d = DetectorLinha(config(limiar_modo="local")["visao"], CALIBRACAO,
                           {"centro_faixas_frac": [0.55, 0.56, 0.57, 0.58]})
