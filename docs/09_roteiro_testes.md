@@ -261,6 +261,17 @@ nas curvas fechadas ([D-032](decisoes.md)). Meta: 20 voltas seguidas sem falha (
 
 **Mandar:** `make metricas` de cada velocidade.
 
+## Entender as decisões de uma volta (D-058)
+
+Depois das voltas, na Jetson (não precisa do robô na pista):
+```bash
+make decisoes
+```
+Mostra, volta a volta, cada mudança de estado (SEGUINDO; AVANCANDO = seguir reto sem linha; BUSCANDO = girar
+procurando; PARADO), com o tempo, a distância, o que a câmera via (−1 = linha toda à esquerda, 0 = no meio, +1 = toda à
+direita; "perto" = faixa de baixo, "longe" = de cima) e o motivo. "perto e longe DISCORDAM" é o sinal de que uma faixa
+pegou outra coisa (braço de cruzamento, outro trecho). Para um log antigo: `make decisoes LOG=dados/logs/<arquivo>.csv`.
+
 ## Depois de cada sessão
 
 * Desligue a Jetson **antes** da chave: `sudo shutdown -h now` pelo SSH. Sem SSH (na prova), com o robô parado e

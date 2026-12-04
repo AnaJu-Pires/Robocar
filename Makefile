@@ -11,7 +11,7 @@ JETSON := cd jetson &&
 TELA = 2>&1 | tee -i ../dados/logs/$@_$$(date +%Y%m%d_%H%M%S).txt
 MKLOGS := $(shell mkdir -p dados/logs)
 
-.PHONY: alinhar distancias metricas chassi chassi-verificar chassi-cortar chassi-negativos sim-esp32 ajuda testes benchmark calibrar visao fotos gravar video carro bancada movimento bateria servico preparar-jetson diagnostico calibrar-auto config placa drc limpar
+.PHONY: decisoes alinhar distancias metricas chassi chassi-verificar chassi-cortar chassi-negativos sim-esp32 ajuda testes benchmark calibrar visao fotos gravar video carro bancada movimento bateria servico preparar-jetson diagnostico calibrar-auto config placa drc limpar
 
 ajuda:  ## lista os alvos
 	@echo "Alvos (make <alvo>):"
@@ -68,6 +68,9 @@ preparar-jetson:  ## uma vez: tira gpsd/ModemManager da porta da ESP32, journal 
 
 servico:  ## instala o inicio automatico no boot (modo carro; pede a senha do sudo)
 	sudo bash jetson/servico/instalar.sh $(PORTA)
+
+decisoes:  ## linha do tempo das decisoes de cada volta (ultimo log ou LOG=dados/logs/x.csv); nao precisa do robo
+	$(JETSON) $(PYTHON) linha_do_tempo.py $(if $(LOG),$(abspath $(LOG)),)
 
 metricas:  ## numeros da ultima corrida (ou LOG=dados/logs/x.csv; PULSOS=pulsos por volta da roda)
 	$(JETSON) $(PYTHON) metricas_log.py $(LOG) $(if $(PULSOS),--pulsos-volta $(PULSOS),)

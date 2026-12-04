@@ -62,8 +62,9 @@ PADRAO = {
         "gap_max_px": 2,              # une trechos separados por reflexo
         "largura_ref_min_frac": 0.04, # piso da largura tipica (~13 px): esperando a largada, maos e sombras
                                       #   deixavam a referencia fina e a linha normal virava "larga" (28/11)
-        "exigir_continuacao_sem_historico": True,  # na largada (ate achar a linha em 2+ faixas), a linha e o trecho que
-                                      #   mais sobe pela imagem: pedacos de uma fita atravessada logo a frente nao (D-057)
+        "exigir_continuacao_sem_historico": True,  # sem historico (largada; depois de perder a linha seguindo em frente,
+                                      #   nao no giro), a linha e o trecho que mais sobe pela imagem: pedacos de uma
+                                      #   fita atravessada logo a frente nao (D-057, D-058)
         "prever_pelo_quadro_anterior": True,  # previsao de cada faixa: onde ela estava no quadro anterior (D-054);
                                       #   false = extrapolar das faixas de baixo primeiro (como ate 03/12)
         "fator_fundido": 1.5,         # trecho entre fundido e largo x a largura tipica: linha + braco de um X em

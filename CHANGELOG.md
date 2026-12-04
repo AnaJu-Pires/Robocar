@@ -3,6 +3,9 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Adicionado (04/12/2026, D-058)
+- `make decisoes` (`linha_do_tempo.py`): linha do tempo das decisões de cada volta a partir do log, com o motivo de cada mudança de estado e aviso quando perto e longe discordam.
+- Visão: depois de perder o histórico seguindo em frente (não no giro), a linha é o trecho que mais sobe pela imagem (como na largada): o pedaço curvo da fita atravessada não puxa mais o robô para o outro caminho. 3 testes novos (171).
 ### Corrigido (04/12/2026, D-057)
 - `salto_max_frac` volta a 0,35 (a D-056 piorou). Na largada, a linha é o trecho que mais sobe pela imagem: pedaços de uma fita atravessada logo à frente não são mais seguidos. 1 teste novo (168).
 ### Alterado (04/12/2026, D-056)

@@ -146,7 +146,7 @@ class DetectorLinha(object):
 
     @staticmethod
     def _cadeia_mais_longa(todos, salto_max, W):
-        """Na largada, sem historico: a linha e o trecho que mais SOBE pela imagem, faixa a faixa (04/12: largando
+        """Sem historico (largada; depois de perder a linha seguindo em frente): a linha e o trecho que mais SOBE pela imagem, faixa a faixa (04/12: largando
         logo antes de um cruzamento, a faixa de baixo so via dois pedacos da fita atravessada, curvada pela lente,
         e o robo seguia um deles). Retorna (faixa inicial, x inicial) da cadeia mais longa que comeca na faixa 0
         ou 1; empate: a que comeca mais embaixo e mais perto do meio. None sem trechos."""
@@ -216,7 +216,11 @@ class DetectorLinha(object):
         acima = []                    # centros dos trechos estreitos acima dela
         todos = [self._segmentos_faixa(mascara, i, h_roi, hf, min_pix, cfg, W) for i in range(self.n)]
         cadeia = None
-        if cfg["exigir_continuacao_sem_historico"] and self.na_largada and all(x is None for x in self.x_ant):
+        # na largada e sempre que a visao perdeu o historico seguindo em frente (04/12: depois de 2 s seguindo reto
+        # num cruzamento, a faixa de baixo pegou o pedaco curvo da fita atravessada e o robo virou para ele).
+        # Girando (BUSCANDO, sem_historico) nao: ai a linha certa pode estar so na faixa de baixo.
+        if (cfg["exigir_continuacao_sem_historico"] and all(x is None for x in self.x_ant)
+                and (self.na_largada or not sem_historico)):
             cadeia = self._cadeia_mais_longa(todos, 2.0 * hf, W)    # entre faixas vizinhas a linha anda pouco
         for i in range(self.n):
             yb = h_roi - i * hf

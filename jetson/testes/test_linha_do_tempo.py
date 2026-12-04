@@ -1,0 +1,45 @@
+"""Linha do tempo das decisoes (04/12/2026, D-058)."""
+import os
+import shutil
+import tempfile
+import unittest
+
+import linha_do_tempo
+from robocar.registro import CAMPOS_LOG
+
+
+def linha(t, estado, erro="", longe="", n=0, cz=0, box=0, esq=0.0, dist=0.0):
+    d = dict.fromkeys(CAMPOS_LOG, "")
+    d.update(t=t, estado=estado, erro=erro, erro_longe=longe, n_validos=n, cruzamento=cz, box=box, esq=esq,
+             dist_cm=dist)
+    return d
+
+
+class TestLinhaDoTempo(unittest.TestCase):
+
+    def test_conta_a_volta_e_avisa_quando_perto_e_longe_discordam(self):
+        pasta = tempfile.mkdtemp()
+        try:
+            arq = os.path.join(pasta, "x.csv")
+            seq = [linha(0, "AGUARDANDO"), linha(1, "SEGUINDO", 0.0, 0.0, 4), linha(2, "AVANCANDO", cz=1, dist=20),
+                   linha(2.1, "SEGUINDO", 0.67, 0.04, 4, dist=22), linha(2.3, "BUSCANDO", esq=0.4, dist=25),
+                   linha(2.4, "SEGUINDO", -0.05, -0.04, 4, dist=26), linha(5, "AVANCANDO", box=1, dist=100),
+                   linha(6, "PARADO", dist=130), linha(6.5, "AGUARDANDO")]
+            with open(arq, "w") as f:
+                f.write(",".join(CAMPOS_LOG) + "\n")
+                for d in seq:
+                    f.write(",".join(str(d[c]) for c in CAMPOS_LOG) + "\n")
+            saida = []
+            linha_do_tempo.resumir(arq, saida.append)
+            texto = "\n".join(saida)
+            self.assertIn("VOLTA 1", texto)
+            self.assertIn("CRUZAMENTO", texto)
+            self.assertIn("DISCORDAM", texto)
+            self.assertIn("GIRA para a direita", texto)
+            self.assertIn("PAROU NO BOX", texto)
+        finally:
+            shutil.rmtree(pasta)
+
+
+if __name__ == "__main__":
+    unittest.main()

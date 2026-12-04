@@ -1,0 +1,139 @@
+"""Linha do tempo das decisoes de cada volta, a partir do log CSV do make carro. Nao precisa do robo. D-058.
+
+  make decisoes                       # ultimo log em dados/logs/
+  make decisoes LOG=dados/logs/x.csv
+
+Para cada volta: cada mudanca de estado com o instante, a distancia andada, o que a camera via (erro perto e longe:
+-1 = linha toda a esquerda, 0 = no meio, +1 = toda a direita) e por que o robo decidiu aquilo. Avisa quando perto
+e longe discordam (sinal de que uma das faixas pegou outra coisa: braco de cruzamento, outra parte da pista).
+"""
+
+import argparse
+import csv
+import glob
+import os
+import sys
+
+from robocar import configuracao
+
+DISCORDA = 0.4   # |erro perto - erro longe| acima disso: as faixas estao vendo coisas diferentes
+
+
+def _f(x):
+    try:
+        return float(x)
+    except (TypeError, ValueError):
+        return None
+
+
+def _lado(v):
+    if v is None:
+        return "?"
+    return "meio" if abs(v) < 0.15 else ("direita" if v > 0 else "esquerda")
+
+
+def _visto(x):
+    e, l, n = _f(x["erro"]), _f(x["erro_longe"]), x.get("n_validos", "?")
+    if e is None:
+        return "sem linha"
+    texto = "perto %+.2f (%s), longe %+.2f (%s), %s faixa(s)" % (e, _lado(e), l, _lado(l), n)
+    if l is not None and abs(e - l) > DISCORDA:
+        texto += "  << perto e longe DISCORDAM"
+    return texto
+
+
+def explicar(ant, x):
+    """Frase para a mudanca de estado ant -> x."""
+    de, para = ant["estado"], x["estado"]
+    cz = x.get("cruzamento") in ("1", "True")
+    box = x.get("box") in ("1", "True")
+    if para == "SEGUINDO" and de == "AGUARDANDO":
+        return "LARGADA: " + _visto(x)
+    if para == "AVANCANDO":
+        if box:
+            return "ENTRADA DO BOX: segue reto sem olhar a linha ate parar (box_cm)"
+        if cz:
+            return "linha sumiu num CRUZAMENTO vindo reto: segue reto (avanco_cm) esperando a linha voltar a frente"
+        return "linha sumiu indo reto: segue reto (fim da linha / box sem contorno)"
+    if para == "BUSCANDO":
+        lado = "direita" if (_f(x["esq"]) or 0) > 0 else "esquerda"
+        motivo = "num cruzamento, mas vinha virando" if cz else "numa curva"
+        return "linha sumiu %s: GIRA para a %s (ultimo lado em que a viu)" % (motivo, lado)
+    if para == "SEGUINDO":
+        return "voltou a SEGUIR: " + _visto(x)
+    if para == "PARADO":
+        return "PAROU"
+    if para == "AGUARDANDO":
+        return "desarmou"
+    return ""
+
+
+def voltas(linhas):
+    atual = None
+    for ant, x in zip(linhas, linhas[1:]):
+        if ant["estado"] == "AGUARDANDO" and x["estado"] != "AGUARDANDO":
+            atual = [ant]
+        if atual is not None:
+            atual.append(x)
+            if x["estado"] == "AGUARDANDO":
+                yield atual
+                atual = None
+    if atual:
+        yield atual
+
+
+def resumir(arquivo, saida=print):
+    with open(arquivo) as f:
+        linhas = list(csv.DictReader(f))
+    if not linhas:
+        saida("Log vazio.")
+        return 0
+    n = 0
+    for volta in voltas(linhas):
+        t0 = _f(volta[1]["t"])
+        if len(volta) < 4:          # largada desfeita na hora
+            continue
+        n += 1
+        saida("\n=== VOLTA %d ===" % n)
+        avanco = None                        # motivo do AVANCANDO em curso: "box", "cruzamento" ou "reto"
+        for ant, x in zip(volta, volta[1:]):
+            if x["estado"] == ant["estado"]:
+                continue
+            frase = explicar(ant, x)
+            if x["estado"] == "AVANCANDO":
+                avanco = "box" if frase.startswith("ENTRADA") else ("cruzamento" if "CRUZAMENTO" in frase else "reto")
+            elif ant["estado"] == "AVANCANDO" and x["estado"] == "SEGUINDO" and avanco == "box":
+                frase = "BOX FALSO (a linha continuou no centro): " + frase
+            elif x["estado"] == "PARADO":
+                frase = {"box": "PAROU NO BOX (andou box_cm)",
+                         "cruzamento": "PAROU: seguiu reto depois do cruzamento e a linha nao voltou (avanco_cm)",
+                         "reto": "PAROU: fim da linha (andou avanco_cm)"}.get(avanco, "PAROU")
+                if ant["estado"] == "BUSCANDO":
+                    frase = "PAROU: linha perdida (girou tempo_busca_s sem achar)"
+            if x["estado"] != "AVANCANDO" and ant["estado"] != "AVANCANDO":
+                avanco = None
+            dist = _f(x.get("dist_cm"))
+            saida("%6.2f s %6s  %-10s -> %-10s %s" % (
+                _f(x["t"]) - t0, "" if dist is None else "%.0fcm" % dist, ant["estado"], x["estado"], frase))
+    if n == 0:
+        saida("Nenhuma volta neste log.")
+    return 0
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="Linha do tempo das decisoes - Robocar Blitz")
+    ap.add_argument("log", nargs="?", help="CSV do make carro (padrao: o mais recente em dados/logs/)")
+    args = ap.parse_args(argv)
+    arquivo = args.log
+    if not arquivo:
+        logs = sorted(glob.glob(os.path.join(configuracao.PASTA_DADOS, "logs", "*.csv")))
+        if not logs:
+            print("Nenhum log em dados/logs/. Rode make carro antes.")
+            return 1
+        arquivo = logs[-1]
+    print("Log:", arquivo)
+    return resumir(arquivo)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -762,3 +762,19 @@ e prefere manter "cruzamento = seguir reto".
 * Versão de referência que deu 2 de 3 voltas completas com box: `a839fb4` (D-055).
 **Consequências:** 1 teste novo (168).
 
+### D-058 — Depois do cruzamento, seguir a linha que sobe; linha do tempo das decisões
+*04/12/2026 · aceita*
+**Contexto:** 3 voltas com a D-057 (`20261203_214826.csv`): largada antes do cruzamento resolvida; voltas 1 e 3 até o
+box. Na 3ª, num cruzamento logo depois da largada, ele **virou para o outro caminho** (nas outras seguiu reto). Pela
+linha do tempo: ficou ~2 s seguindo reto no cruzamento (quase parado), a visão perdeu o histórico e, ao voltar a ver a
+linha, a faixa de baixo pegou o **pedaço curvo da fita atravessada** à direita (perto +0,69) enquanto a de longe via a
+linha reta (longe −0,01). Seguindo o perto, virou para a direita, perdeu a linha, girou para a direita e achou o outro
+caminho. O mesmo "perto +0,67 / longe +0,04" aparece nas outras voltas, só que ali ele voltou para a linha reta a tempo.
+**Decisão:**
+* A regra da largada (D-057: a linha é o trecho que mais sobe pela imagem) vale também **sempre que a visão perde o
+  histórico seguindo em frente**; no giro de busca, não (ali a linha certa pode estar só embaixo).
+* **`make decisoes`** (`linha_do_tempo.py`): para cada volta, cada mudança de estado com tempo, distância, o que a
+  câmera via e o motivo (cruzamento, curva, box, box falso, por que parou); marca "perto e longe DISCORDAM" quando
+  |perto − longe| > 0,4 (uma faixa pegou outra coisa).
+**Consequências:** 3 testes novos (171).
+

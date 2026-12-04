@@ -252,6 +252,29 @@ class TestXEmAngulo(unittest.TestCase):
         self.assertLess(abs(r["erro"]), 0.15)
         self.assertLess(abs(r["erro_longe"]), 0.15)
 
+    def test_depois_do_cruzamento_sem_historico_segue_a_linha_que_sobe(self):
+        # 04/12: seguindo reto 2 s no cruzamento, a visao perdeu o historico; ao voltar, a faixa de baixo pegou
+        # o pedaco curvo da fita atravessada (a direita) e o robo virou para la
+        d = detector(limiar_modo="local")
+        for _ in range(3):
+            d.processar(Cena(brilho=160).linha(vertical(160), cor=56, espessura=20).imagem())
+        for _ in range(5):                                     # sem linha: perde o historico
+            d.processar(Cena(brilho=160).imagem())
+        arco = [(x, int(200 - 0.0016 * (x - 160) ** 2)) for x in range(0, 321, 8)]
+        cena = (Cena(brilho=160).linha([(160, 165), (160, 0)], cor=56, espessura=20)
+                .linha(arco, cor=56, espessura=16))
+        r = d.processar(cena.imagem())
+        self.assertLess(abs(r["erro"]), 0.15)
+
+    def test_girando_nao_usa_a_cadeia(self):
+        # no giro a linha certa pode aparecer so embaixo: nada de trocar pela que sobe
+        d = detector(limiar_modo="local")
+        d.na_largada = False
+        cena = (Cena(brilho=160).linha([(60, 180), (60, 150)], cor=56, espessura=20)
+                .linha([(250, 150), (250, 0)], cor=56, espessura=20))
+        r = d.processar(cena.imagem(), sem_historico=True)
+        self.assertLess(r["erro"], -0.4)
+
     def test_alinhamento_muda_o_centro(self):
         d = DetectorLinha(config(limiar_modo="local")["visao"], CALIBRACAO,
                           {"centro_faixas_frac": [0.55, 0.56, 0.57, 0.58]})
