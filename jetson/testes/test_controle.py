@@ -31,6 +31,33 @@ class TestControlador(unittest.TestCase):
         esq, dir_, _ = self.c.atualizar(det(1.0, 1.0), 0.02)
         self.assertLessEqual(max(abs(esq), abs(dir_)), 1.0)
 
+    def _controle(self, **ajustes):
+        cfg = configuracao.carregar_config(ajustes=ajustes_casa(controle=ajustes))
+        return controle.Controlador(cfg["controle"], cfg["parada"])
+
+    def test_freio_da_roda_de_dentro_tem_limite(self):
+        # D-080: 16:05 de 04/12, 15,6 s parado com a roda de dentro freada (0) e a de fora a 0,67
+        c = self._controle(roda_dentro_min=0.0, freio_dentro_max_s=0.6, roda_dentro_apos_freio=0.10, destravar_max=0.0)
+        c.iniciar(0.0)
+        t, dentro = 0.0, []
+        for k in range(40):                     # 1,3 s de curva fechada a esquerda
+            t = 0.5 + 0.033 * k
+            esq, dir_, _ = c.atualizar(det(-0.1, -0.6), t)
+            dentro.append((t, esq, dir_))
+        self.assertTrue(all(e == 0.0 for tt, e, d in dentro if tt - 0.5 <= 0.55))    # freia na entrada
+        self.assertTrue(all(e >= 0.10 - 1e-9 for tt, e, d in dentro if tt - 0.5 > 0.65))
+        self.assertTrue(all(d > e for tt, e, d in dentro))                           # continua virando
+        esq, dir_, _ = c.atualizar(det(0.0, 0.0), t + 0.033)                          # saiu da curva: zera a conta
+        esq, dir_, _ = c.atualizar(det(-0.1, -0.6), t + 0.066)
+        self.assertEqual(esq, 0.0)
+
+    def test_freio_sem_limite_por_padrao(self):
+        c = self._controle(roda_dentro_min=0.0)
+        c.iniciar(0.0)
+        for k in range(60):
+            esq, dir_, _ = c.atualizar(det(-0.1, -0.6), 0.5 + 0.033 * k)
+        self.assertEqual(esq, 0.0)
+
     def test_roda_de_dentro_nunca_da_re_seguindo(self):
         # 28/11: com erro grande a correcao passava de v e uma roda dava re: o robo girava no proprio eixo
         self.c.iniciar(0.0)

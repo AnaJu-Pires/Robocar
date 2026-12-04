@@ -1062,3 +1062,18 @@ dois lados e não mudam; a borda continua sendo vista pelo reconhecimento do box
 fica em 0,57–0,77 para o lado da curva (antes 0,04–0,34); box e box cheio não mudam em nenhuma foto; as mudanças fora da
 pista (letras, mão, placa) ficam no mesmo lado ou com o robô já perdido.
 **Consequências:** 2 testes novos (226).
+
+### D-080 — Freio da roda de dentro com limite de tempo
+*05/12/2026 · aceita*
+**Contexto:** "desacelera demais nas curvas". O firmware usa o DRV8833 em *slow decay*: comando 0 com a ESP32 armada
+é freio (IN1 e IN2 altos). Com `roda_dentro_min` 0 (D-067), no log das 16:05 a roda de dentro ficou em 0 em 21
+freadas. As normais duraram 0,15–0,27 s, e a da saída da reta da largada, 0,83 s (64 → 19 cm/s pelo encoder): é o
+freio que faz a curva depois da reta rápida (às 16:19, com 0,15 na roda de dentro, ele passou direto). Duas não
+acabaram: 15,6 s parado com E 0,00 / D 0,67 (imagem idêntica o tempo todo; volta 2, 22–37 s) e 3,1 s com a roda de
+fora patinando (encoder a 176 cm/s, imagem parada). O robô não gira em volta de uma roda freada, e o destravar não age
+com uma roda em 0 (de propósito: é o pivô da busca).
+**Decisão:** `controle.freio_dentro_max_s` (competição 0,6 s; padrão 0 = sem limite): seguindo a linha, se a roda de
+dentro fica em 0 por mais que isso, ela passa a `roda_dentro_apos_freio` (0,10, PWM ~0,26). A conta zera quando a
+roda de dentro volta acima de 0 ou o robô sai de SEGUINDO. Com as duas rodas comandadas, o destravar volta a valer
+se o encoder não andar. A busca não muda.
+**Consequências:** no log das 16:05 só as duas travadas e o fim da freada de 0,83 s mudariam. 2 testes novos (228).

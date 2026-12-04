@@ -122,6 +122,8 @@ PADRAO = {
                                       #   03/12: com 0,02 ela ficava parada e o robo girava "arrastando" sobre ela (D-052)
                                       #   o que faltar vai para a roda de fora. Ate 29/11 era |u| <= 0,7 x v
                                       #   (giro_max_frac), que tirava a forca de virar na curva (D-046)
+        "freio_dentro_max_s": 0.0,    # roda de dentro em 0 (freio) seguindo a linha por mais que isso: passa a
+        "roda_dentro_apos_freio": 0.0,  #   roda_dentro_apos_freio. 0 = sem limite. Competicao 0,6 s e 0,10 (D-080)
         "roda_fora_max": 1.0,         # a roda de fora da curva nunca passa disso. 05/12: chegava a 0,86 nas curvas
                                       #   fechadas (o que falta a de dentro vai para ela) contra 0,49 na reta (D-066)
         "ki": 0.3,                    # integral do erro: compensa um motor mais fraco (o robo puxava para a

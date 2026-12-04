@@ -138,6 +138,8 @@ class Controlador(object):
         self.no_box = False     # entrou no box: segue reto ate parar, sem olhar a linha
         self.dist = None        # distancia andada desde a largada (cm, encoder) ou None
         self.d_perdeu = None
+        self.t_freio = None     # D-080: desde quando a roda de dentro esta em 0 (freio) seguindo a linha
+        self.t_freio_ult = None
         self.t_mov = None       # destravar: ultimo instante/distancia em que o encoder andou
         self.d_mov = None
         self.destravar_desistiu = False
@@ -312,6 +314,7 @@ class Controlador(object):
         if dentro < c["roda_dentro_min"]:
             extra = c["roda_dentro_min"] - dentro
             esq, dir_ = esq + extra, dir_ + extra
+        esq, dir_ = self._limitar_freio(t, esq, dir_)
         # 05/12 (pista oficial): o que faltava a roda de dentro ia para a de fora, que chegava a 0,86 nas curvas
         # fechadas contra 0,49 na reta: "acelera na curva e desacelera na reta". A de fora nunca passa disso
         # na reta confirmada a correcao e pequena e precisa de espaco acima de v_reta para os dois lados (D-072)
@@ -325,6 +328,28 @@ class Controlador(object):
             esq, dir_ = esq / m, dir_ / m
         info["v"], info["u"] = v, u
         return esq, dir_, info
+
+    def _limitar_freio(self, t, esq, dir_):
+        """D-080 (16:05 de 04/12): roda de dentro em 0 = freio na ESP32 (slow decay). Na entrada da curva vinda da reta
+        ele e util (64 -> 19 cm/s em 0,8 s; as freadas normais duram 0,15-0,27 s), mas mantido o robo nao gira em volta
+        da roda freada: 15,6 s parado com E 0,00 / D 0,67 (imagem parada) e 3,1 s com a roda de fora patinando. Depois
+        de freio_dentro_max_s, a roda de dentro anda a roda_dentro_apos_freio (e o destravar volta a valer: as duas
+        rodas comandadas)."""
+        lim = self.c.get("freio_dentro_max_s", 0.0)
+        if lim <= 0:
+            return esq, dir_
+        if self.t_freio_ult is None or t - self.t_freio_ult > 0.15:    # voltou a seguir: conta de novo
+            self.t_freio = None
+        self.t_freio_ult = t
+        if min(esq, dir_) > 1e-6 or max(esq, dir_) <= 0:
+            self.t_freio = None
+            return esq, dir_
+        if self.t_freio is None:
+            self.t_freio = t
+        if t - self.t_freio <= lim:
+            return esq, dir_
+        extra = self.c.get("roda_dentro_apos_freio", 0.0)
+        return esq + extra, dir_ + extra
 
     def _longe_previsto(self, erro_longe, t):
         """D-070 (previsao pelos quadros anteriores): |erro_longe| daqui a prever_s pela tendencia dos ultimos

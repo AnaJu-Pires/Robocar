@@ -3,6 +3,8 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Corrigido (05/12/2026, D-080: travando na curva)
+- A roda de dentro freada (0) por mais de 0,6 s passa a 0,10 (`controle.freio_dentro_max_s`, `roda_dentro_apos_freio`): o freio na entrada da curva continua, mas o robô não fica mais 15 s parado girando em volta da roda freada. 2 testes novos (228).
 ### Corrigido (05/12/2026, D-079: grampos)
 - No ápice do grampo a linha inclinada ficava larga na faixa de longe e era descartada como cruzamento: o erro de longe caía para ~0 e o robô endireitava e saía pela tangente (38 das 51 perdas de 04/12). Com `visao.curva_deitada` (competição true), trecho largo de um lado só e não maciço vale como linha. 2 testes novos (226).
 ### Alterado (05/12/2026, D-078)
