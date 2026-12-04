@@ -293,7 +293,11 @@ class Controlador(object):
         janela = c.get("reto_historico_s", 0.0)
         self.hist_tempo = [(tt, sev) for tt, sev in self.hist_tempo if t - tt <= janela]
         self.hist_tempo.append((t, max(abs(erro), abs(erro_longe))))
-        u = _limitar(u, -c["giro_max"], c["giro_max"])
+        # D-072 (fisica da curva): numa curva de curvatura k o robo precisa girar a w = v x k, ou seja, a diferenca entre
+        # as rodas cresce com a velocidade. O ganho foi ajustado ate v_max; acima disso (reta confirmada, v_reta) a
+        # mesma correcao faria uma curva mais aberta: escala u (e o limite) por v / v_max
+        escala = max(1.0, v / c["v_max"]) if c.get("giro_pela_velocidade") and c["v_max"] > 0 else 1.0
+        u = _limitar(u * escala, -c["giro_max"] * escala, c["giro_max"] * escala)
         lado = erro if abs(erro) > 0.02 else erro_longe
         if abs(lado) > 0.02:
             self.ultimo_lado = 1.0 if lado > 0 else -1.0
@@ -308,7 +312,8 @@ class Controlador(object):
             esq, dir_ = esq + extra, dir_ + extra
         # 05/12 (pista oficial): o que faltava a roda de dentro ia para a de fora, que chegava a 0,86 nas curvas
         # fechadas contra 0,49 na reta: "acelera na curva e desacelera na reta". A de fora nunca passa disso
-        fora_max = max(c.get("roda_fora_max", 1.0), topo)    # na reta confirmada, ate v_reta
+        # na reta confirmada a correcao e pequena e precisa de espaco acima de v_reta para os dois lados (D-072)
+        fora_max = 1.0 if self.reta else c.get("roda_fora_max", 1.0)
         if esq > fora_max:
             esq = fora_max
         if dir_ > fora_max:

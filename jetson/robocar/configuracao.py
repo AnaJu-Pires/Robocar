@@ -127,6 +127,8 @@ PADRAO = {
         "reta_confirma_s": 0.25,      #   reta = linha perto do meio (severidade ate reta_sev) nos ultimos
         "reta_sev": 0.12,             #   reta_confirma_s e vista ate a faixa reta_faixas (3 = as duas de longe);
         "reta_faixas": 3,             #   a roda de fora pode ir ate v_reta. Sai disso na hora em que a curva aparece
+        "giro_pela_velocidade": False,  # acima de v_max (reta confirmada) a correcao e o giro_max crescem com
+                                      #   v / v_max: w = v x curvatura (D-072). False = como antes
         "prever_s": 0.0,              # freia pela tendencia do erro_longe: severidade = |erro_longe previsto daqui
                                       #   a prever_s| se estiver se afastando do meio (0 = desligado). D-070
         "sev_decai": 0.0,             # a severidade que vale para a velocidade segura o pico e cai so isso por s

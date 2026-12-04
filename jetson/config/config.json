@@ -29,6 +29,7 @@
     "v_reta": 0.7,
     "prever_s": 0.15,
     "sev_decai": 1.5,
+    "giro_pela_velocidade": true,
     "v_avanco": 0.25,
     "roda_fora_max": 0.7,
     "busca_roda_dentro": 0.0,

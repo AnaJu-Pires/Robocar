@@ -747,3 +747,34 @@ class TestCruzamentosComContinuacao(unittest.TestCase):
             d.update(box_cheio=True, box_centro=0.05)
             self.c.atualizar(d, 3.6 + 0.017 * k)
         self.assertTrue(self.c.no_box)
+
+
+class TestGiroPelaVelocidade(unittest.TestCase):
+    """D-072: w = v x curvatura. Na reta confirmada (v acima de v_max) a mesma linha deslocada pede mais giro."""
+
+    def _diferenca(self, giro):
+        cfg = configuracao.carregar_config(ajustes={"controle": {"giro_pela_velocidade": giro}})
+        c = controle.Controlador(cfg["controle"], cfg["parada"])
+        c.iniciar(0.0)
+        t = 0.0
+        for _ in range(60):                                   # reta confirmada com a linha um pouco a direita
+            t += 0.017
+            esq, dir_, info = c.atualizar(det(0.06, 0.06), t)
+        return esq - dir_, info["v"], cfg["controle"]
+
+    def test_mais_giro_em_velocidade_alta(self):
+        com, v, cc = self._diferenca(True)
+        sem, _, _ = self._diferenca(False)
+        self.assertGreater(v, cc["v_max"])
+        self.assertAlmostEqual(com / sem, v / cc["v_max"], delta=0.02)
+
+    def test_abaixo_de_v_max_nao_muda(self):
+        cfg = configuracao.carregar_config()
+        a = controle.Controlador(cfg["controle"], cfg["parada"])
+        b = controle.Controlador(dict(cfg["controle"], giro_pela_velocidade=False), cfg["parada"])
+        a.iniciar(0.0)
+        b.iniciar(0.0)
+        for k in range(30):
+            ra = a.atualizar(det(-0.5, -0.8), 0.017 * (k + 1))
+            rb = b.atualizar(det(-0.5, -0.8), 0.017 * (k + 1))
+        self.assertEqual(ra[:2], rb[:2])

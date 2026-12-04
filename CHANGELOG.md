@@ -3,6 +3,8 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Adicionado (05/12/2026, D-072: física da curva)
+- Giro proporcional à velocidade acima de `v_max` (`controle.giro_pela_velocidade`, ω = v·κ): na reta confirmada a 0,70 as curvas abertas não ficam mais largas. Contas de aerodinâmica (desprezível) e de limite de curva na D-072. 2 testes novos (222).
 ### Alterado (05/12/2026, D-071: cruzamentos na pista oficial)
 - Modo para pista com cruzamentos e curvas de linha deitada (`controle.cruzamentos` true + `cruzamento_exige_continuacao` true; desligado no `config.json`: a equipe confirmou que a pista oficial não tem cruzamentos). Só segue reto como cruzamento (ignorando os braços) se a câmera viu a linha continuar acima da faixa larga nos últimos 0,8 s; a linha deitada de uma curva continua sendo curva. Box preenchido não depende mais de `cruzamentos` false. Coluna `cruz_continua` no log. 7 testes novos (220).
 ### Adicionado (05/12/2026, D-070: velocidade)

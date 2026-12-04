@@ -995,3 +995,24 @@ falta ver num cruzamento de fita de verdade. 7 testes novos (220). Se na pista d
 bifurcações (segue o regulamento: linha preta de 20 mm em fundo claro; a linha branca em fundo preto é só a pista de
 teste do evento). `config.json` volta a `cruzamentos` false; o código fica, desligado por padrão, testado com os
 ajustes ligados.
+
+### D-072 — Física da curva aplicada: giro proporcional à velocidade (ω = v·κ)
+*05/12/2026 · aceita*
+**Contexto:** a equipe pediu uma pesquisa sobre aerodinâmica e sobre como fazer curvas, aplicada na prática. Contas
+para o robô de hoje (697 g, ~16,5 × 13,5 cm):
+- **Aerodinâmica:** arrasto F = ½·ρ·Cd·A·v² com ρ 1,2 kg/m³, Cd ≈ 1 (caixa), A ≈ 0,0135 m², v 0,6 m/s → ~0,003 N,
+  0,04 % do peso (6,8 N) e dezenas de vezes menor que o atrito de rolamento. Não pesa; sucção por ventoinha (usada em
+  seguidores de linha de competição para aumentar a aderência) seria mudança de chassi, fora do software.
+- **Curva:** sem escorregar, v ≤ √(μ·g·R): com μ 0,8 e o raio mínimo do regulamento (100 mm), 0,89 m/s (03_hardware.md
+  §5). Tombar de lado: ~1 g (D-026; o chassi novo não foi recalculado). Nos grampos ele anda a ~20 cm/s (v 0,26):
+  0,2²/0,1 = 0,4 m/s² ≈ 0,04 g, uns 20 vezes abaixo do limite. O que limita é **ver** a curva: a imagem começa 14 cm à
+  frente do eixo e, num raio de 100 mm, a linha sai pela lateral da imagem; e o atraso do laço câmera → motor.
+- **Como fazer curva** (seguidores de linha, micromouse, pure pursuit): frear antes da curva, em linha reta (D-070);
+  limitar a velocidade pela curvatura; olhar mais longe quanto mais rápido; e girar com ω = v·κ, ou seja, a diferença
+  entre as rodas para seguir uma curva cresce com a velocidade. O controle usava a mesma diferença em qualquer
+  velocidade: ajustado até `v_max` 0,50, a 0,70 (D-070) faria as curvas abertas ~40 % mais abertas que a linha.
+**Decisão:** `controle.giro_pela_velocidade` (competição true): acima de `v_max` a correção e o `giro_max` crescem com
+v / `v_max`; abaixo, nada muda (curvas fechadas e grampos como na D-067). Na reta confirmada a roda de fora não tem o
+limite `roda_fora_max` (a correção ali é pequena e precisa de espaço para os dois lados).
+**Consequências:** 2 testes novos (222). Limitar a velocidade pelo raio medido (√(a·R)) precisa da geometria do chão na
+imagem; fica para depois do reconhecimento guiado.
