@@ -230,6 +230,31 @@ class TestSaltoEntreQuadros(unittest.TestCase):
         self.assertAlmostEqual(r["erro"], -0.25, delta=0.06)
 
 
+class TestBoxPretoPreenchido(unittest.TestCase):
+    """D-085 (18:22, foto 0133): box PRETO preenchido numa pista de linha preta. O limiar local so via a borda do box
+    (o "chao ao redor" no meio dele tambem e preto) e ela parecia linha."""
+
+    def _cena(self):
+        c = Cena().retangulo((40, 60), (280, 165), cor=30)          # box preto: ~0,6 da regiao (foto 0133: 0,59)
+        c.retangulo((140, 95), (180, 115), cor=200)                  # etiqueta branca no meio
+        return c.linha([(160, H), (160, 150)], cor=50).imagem()      # a linha chega nele
+
+    def test_reconhecido_pela_mascara_de_preto(self):
+        r = detector(box_cheio_area_frac=0.45).processar(self._cena())
+        self.assertFalse(r["box_cheio"])                             # mascara local: so a borda
+        r = detector(box_cheio_area_frac=0.45, box_escuro_rel=0.45, box_escuro_solidez=0.85).processar(self._cena())
+        self.assertTrue(r["box_cheio"])
+        self.assertEqual(r["n_validos"] - r["n_deitadas"] - r["n_na_mancha"], 0)   # a borda do box nao e linha
+
+    def test_linha_e_sombra_nao_sao_box(self):
+        d = detector(box_cheio_area_frac=0.45, box_escuro_rel=0.45, box_escuro_solidez=0.85)
+        for img in (Cena().linha(curva(160, 60)).imagem(),
+                    Cena(gradiente=(0.55, 1.0)).linha(vertical(200)).imagem()):
+            r = d.processar(img)
+            self.assertFalse(r["box_cheio"])
+            self.assertIsNotNone(r["erro"])
+
+
 class TestEntradaDoBox(unittest.TestCase):
     """29/11/2026: a linha termina na borda de um box desenhado com fita; dentro dele o contorno virava
     "linha" e o robo seguia a lateral ate a parede. A entrada do box tem de ser reconhecida."""

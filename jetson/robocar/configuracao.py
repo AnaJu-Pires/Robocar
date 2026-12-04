@@ -97,6 +97,10 @@ PADRAO = {
                                       #   regiao analisada (0 = desligado; competicao 0,30; box nas fotos de 05/12:
                                       #   0,31-0,61). Chegando pelo grampo, ele enchia a imagem e nao era visto (D-068)
         "box_cheio_altura_frac": 0.8, #   ... cobre >= isso da altura da regiao
+        "box_escuro_rel": 0.0,        # D-085: box PRETO preenchido (pista de linha preta): o box cheio e medido numa
+        "box_escuro_solidez": 0.85,   #   mascara propria, preto = abaixo de isso x branco da ROI (0 = usa a mascara da
+                                      #   linha; pista de 18:22: 0,45), com essa solidez (a etiqueta do box fura a mancha)
+        "box_escuro_borda_px": 12,    #   ponto de "linha" a ate isso da mancha e a borda borrada do box, nao linha
         "box_cheio_solidez": 0.97,    #   ... e e macica (area / casca convexa): box 1,00; logo do Senac e
                                       #   "Engenharias", com as letras cortando a mancha, 0,91-0,95
         "box_preenchido_frac": 0.0,   # box PREENCHIDO: a borda de entrada so conta com a regiao acima dela branca
@@ -182,6 +186,10 @@ PADRAO = {
         "destravar_taxa": 1.5,        #   (por s) ate destravar_max, ate o robo se mexer (29/11: ficou 8 s parado
         "destravar_max": 0.5,         #   na largada ate um empurrao). Sem resposta por destravar_desiste_s com a
         "destravar_desiste_s": 1.5,   #   forca maxima, desiste ate a proxima largada. destravar_max 0 = desliga
+        "destravar_tranco_s": 0.0,    # D-085: mandando virar, com a forca extra no maximo e a imagem parada (degrau da
+        "destravar_tranco_periodo_s": 0.5,  #   pista), as duas rodas vao a 1,0 por isso a cada periodo, sem desistir.
+        "destravar_imagem_s": 0.5,    #   Imagem parada: perto e longe variando <= destravar_imagem_var nessa janela.
+        "destravar_imagem_var": 0.04, #   0 = desligado; pista de 18:22: 0,15 s
         "box_janela": 4,              # ... em N dos ultimos box_janela quadros (03/12: chegando torto, piscou
                                       #   sim/nao/sim/nao e nunca deu 2 seguidos)
         "box_quadros": 2,             # entrada do box vista em N quadros seguidos -> AVANCANDO ate parar, sem

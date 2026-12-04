@@ -87,6 +87,9 @@ class Odometro(object):
 FREADA = 0.05      # comando de roda ate isso = PWM <= ~0,22 com a zona morta: o motor nao gira (freio, slow decay)
 
 
+TRANCO = 9.0   # D-085: valor de _destravar que pede tranco (as duas rodas no maximo por destravar_tranco_s)
+
+
 def _limitar(x, lo, hi):
     return lo if x < lo else hi if x > hi else x
 
@@ -150,6 +153,7 @@ class Controlador(object):
         self.t_mov = None       # destravar: ultimo instante/distancia em que o encoder andou
         self.d_mov = None
         self.destravar_desistiu = False
+        self.hist_img = []      # D-085: (t, erro, erro_longe) recentes
         self.d_desistiu = None
 
     def iniciar(self, t):
@@ -172,8 +176,11 @@ class Controlador(object):
         self.dist = dist_cm
         self.t_agora = t
         esq, dir_, info = self._atualizar(det, t)
+        self._lembrar_imagem(det, t)
         b = self._destravar(t, esq, dir_)
-        if b > 0:
+        if b >= TRANCO:
+            esq, dir_ = 1.0, 1.0        # D-085: tranco curto com as duas rodas no maximo (o "tapinha")
+        elif b > 0:
             def somar(w):
                 return w if w == 0 else (1.0 if w > 0 else -1.0) * min(1.0, abs(w) + b)
             esq, dir_ = somar(esq), somar(dir_)
@@ -199,6 +206,14 @@ class Controlador(object):
         parado = t - self.t_mov - c["destravar_apos_s"]
         if parado <= 0:
             return 0.0
+        # D-085 (18:22, fotos 0007-0023): parado num degrau entre os blocos da pista, mandando virar (E 0,10/D 0,70) com a
+        # forca extra no maximo (E 0,60/D 1,00), a imagem ficou parada 4,8 s e o robo so andou com um tapinha. Girando
+        # com a imagem parada e trava de verdade (nao encoder solto): nao desiste e da trancos com as duas rodas
+        no_max = parado - c["destravar_max"] / c["destravar_taxa"]
+        tranco = c.get("destravar_tranco_s", 0.0)
+        if tranco > 0 and no_max > 0 and abs(esq - dir_) >= 0.2 and self._imagem_parada(t):
+            ciclo = no_max % max(tranco, c.get("destravar_tranco_periodo_s", 0.5))
+            return TRANCO if ciclo < tranco else c["destravar_max"]
         if parado > c["destravar_max"] / c["destravar_taxa"] + c["destravar_desiste_s"]:
             self.destravar_desistiu = True
             self.d_desistiu = self.dist
@@ -206,6 +221,24 @@ class Controlador(object):
                   "motor sem forca? confira a tensao dos motores)")
             return 0.0
         return min(c["destravar_max"], c["destravar_taxa"] * parado)
+
+    def _lembrar_imagem(self, det, t):
+        """D-085: ultimos quadros (t, erro, erro_longe), para saber se a imagem esta parada."""
+        janela = self.c.get("destravar_imagem_s", 0.5)
+        self.hist_img = [h for h in self.hist_img if t - h[0] <= janela] + [(t, det.get("erro"), det.get("erro_longe"))]
+
+    def _imagem_parada(self, t):
+        """A linha nao se mexeu na imagem em destravar_imagem_s (variacao <= destravar_imagem_var em perto e longe).
+        Numa reta a imagem tambem fica igual andando: por isso so vale mandando virar (quem chama confere)."""
+        h = self.hist_img
+        if not h or t - h[0][0] < 0.8 * self.c.get("destravar_imagem_s", 0.5) or any(x[1] is None for x in h):
+            return False
+        lim = self.c.get("destravar_imagem_var", 0.04)
+        for k in (1, 2):
+            vals = [x[k] if x[k] is not None else x[1] for x in h]
+            if max(vals) - min(vals) > lim:
+                return False
+        return True
 
     def _atualizar(self, det, t):
         info = {"v": 0.0, "u": 0.0}
@@ -225,7 +258,9 @@ class Controlador(object):
             # 05/12 (pista oficial: linha continua, sem cruzamentos): chegando pelo grampo, o box preenchido enchia a
             # imagem durante o giro de busca e nao era reconhecido. Mancha macica sem linha fina a vista, seguida
             cheio = bool(det.get("box_cheio")
-                         and det.get("n_validos", 0) - det.get("n_deitadas", 0) == 0   # D-082: so linha deitada and t - self.t_inicio >= self.c["box_tempo_minimo_s"]
+                         # D-082: linha deitada nao conta; D-085: nem a borda do box preto (dentro da mancha)
+                         and det.get("n_validos", 0) - det.get("n_deitadas", 0) - det.get("n_na_mancha", 0) <= 0
+                         and t - self.t_inicio >= self.c["box_tempo_minimo_s"]
                          and self.estado in (SEGUINDO, AVANCANDO, BUSCANDO))
             self.cont_cheio = self.cont_cheio + 1 if cheio else 0
             if self.cont_cheio >= self.c.get("box_cheio_quadros", 1):
@@ -245,7 +280,8 @@ class Controlador(object):
             # Dentro de um box de verdade a camera so ve as bordas (laterais longe do centro, fundo largo).
             e = det.get("erro")
             central = (e is not None and abs(e) <= self.c["box_cancelar_erro"]
-                       and det.get("n_validos", 0) >= self.c["box_cancelar_faixas"])
+                       # D-085: dentro do box preto, a borda da etiqueta branca parece linha (fica dentro da mancha)
+                       and det.get("n_validos", 0) - det.get("n_na_mancha", 0) >= self.c["box_cancelar_faixas"])
             self.cont_cancelar = self.cont_cancelar + 1 if central else 0
             if self.cont_cancelar < self.c["box_cancelar_quadros"]:
                 esq, dir_, info = self._avancar(t, info)

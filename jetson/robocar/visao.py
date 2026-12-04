@@ -215,7 +215,16 @@ class DetectorLinha(object):
         return melhor
 
     # -------------------------------------------------------------- principal
-    def box_cheio(self, mascara):
+    def mascara_preto(self, roi):
+        """D-085 (18:22, fotos 0133-0157): box PRETO preenchido numa pista de linha preta. O limiar local compara cada
+        ponto com o chao ao redor e, no meio de um quadrado preto grande, o "ao redor" tambem e preto: so a borda do
+        box aparecia (e parecia linha). Aqui, so para o box cheio: preto = abaixo de box_escuro_rel x o branco da ROI
+        (fotos: chao 110-120, linha ~50, box 31-45)."""
+        branco = float(np.percentile(roi[::4, ::4], self.cfg["percentil_branco"]))
+        m = (roi < self.cfg["box_escuro_rel"] * branco).astype(np.uint8) * 255
+        return cv2.morphologyEx(m, cv2.MORPH_OPEN, self.kernel) if self.cfg["abertura"] else m
+
+    def box_cheio(self, mascara, solidez=None):
         """05/12 (pista oficial): chegando pelo grampo e girando, o box branco preenchido encheu a imagem como uma
         mancha so, inclinada (fotos 0172-0176); as faixas viam "largo" em todas e ele nao era reconhecido. A
         linha, mesmo deitada, e fina; o logo do Senac e a escrita "Engenharias" tem letras cortando a mancha
@@ -233,8 +242,9 @@ class DetectorLinha(object):
             return False, None
         contornos = cv2.findContours((rot == k).astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)[-2]
         casca = cv2.contourArea(cv2.convexHull(max(contornos, key=cv2.contourArea)))
-        if casca <= 0 or area / casca < cfg["box_cheio_solidez"]:
+        if casca <= 0 or area / casca < (cfg["box_cheio_solidez"] if solidez is None else solidez):
             return False, None
+        self.mancha_box = rot == k
         return True, float(cent[k][0])
 
     def _solidez(self, mascara):
@@ -481,7 +491,22 @@ class DetectorLinha(object):
             elif not box and i_b <= cfg["box_faixa_max"]:
                 box = sum(1 for k in pares_box if k > i_b) >= 2   # pares so contam com o meio vazio
 
-        cheio, cheio_centro = self.box_cheio(mascara)
+        n_na_mancha = 0
+        if cfg.get("box_escuro_rel", 0.0) > 0:
+            # D-085: box preto preenchido medido numa mascara de "preto absoluto" (a etiqueta branca do box fura a
+            # mancha: solidez propria, box_escuro_solidez). Chegando, a borda do box (unica coisa que o limiar local
+            # ve dele) vira "linha" (foto 0133): ponto de linha dentro da mancha e o box, nao linha
+            cheio, cheio_centro = self.box_cheio(self.mascara_preto(roi), cfg["box_escuro_solidez"])
+            if cheio:
+                for (i, xv) in validos:
+                    yb_i = h_roi - i * hf                   # todas as linhas da faixa (o canto do box pega so parte)
+                    # a borda borrada do box fica fora da mancha preta (0133: trecho 87-107, mancha a partir de 116):
+                    # vale o trecho inteiro (centro +- meia largura) mais box_escuro_borda_px
+                    meia = 0.5 * pontos[i][2] + cfg["box_escuro_borda_px"]
+                    if self.mancha_box[max(0, yb_i - hf):yb_i, max(0, int(xv - meia)):min(W, int(xv + meia) + 1)].any():
+                        n_na_mancha += 1
+        else:
+            cheio, cheio_centro = self.box_cheio(mascara)
         if cheio and not meios_box:
             meios_box = [cheio_centro - W / 2.0]       # dentro do box preenchido: corrige para o meio da mancha
 
@@ -493,6 +518,7 @@ class DetectorLinha(object):
             "inclinacao": inclinacao,      # variacao de x por faixa (normalizada)
             "n_validos": len(validos),
             "n_deitadas": sum(1 for v in validos if v[0] in deitadas),   # D-082: o box cheio nao conta essas
+            "n_na_mancha": n_na_mancha,    # D-085: pontos de linha dentro da mancha do box preto (borda dele)
             "cruzamento": any(p[3] == LARGO for p in pontos),
             # faixa larga com a linha estreita continuando acima dela, perto de onde a linha chega: cruzamento de
             # verdade (a linha deitada de uma curva ou a borda do box nao continuam). D-071

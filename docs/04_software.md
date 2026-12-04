@@ -74,6 +74,8 @@ jetson/
 * **Destravar** ([D-048](decisoes.md)): rodas comandadas e encoder parado por `destravar_apos_s` → soma força aos poucos (`destravar_taxa`, até `destravar_max`) até o robô se mexer; desiste depois de `destravar_desiste_s` sem resposta.
 * Linha sumiu **numa curva**: BUSCANDO, gira para o último lado visto por até `tempo_busca_s`; depois PARADO.
 * Com a linha perdida (BUSCANDO ou AVANCANDO), uma detecção só conta depois de aparecer em ≥ `readquirir_faixas` faixas por ≥ `readquirir_quadros` quadros seguidos: um pedaço de sombra ou do canto da imagem numa faixa só não faz o robô virar atrás dele ([D-045](decisoes.md)). Girando (BUSCANDO), a linha do lado do giro **parada** numa faixa só por `readquirir_uma_faixa_quadros` quadros (competição 12, variação ≤ `readquirir_uma_faixa_var`) também vale: é o giro travado com a linha à vista ([D-084](decisoes.md)).
+* **Box preto preenchido** (pista de linha preta, `visao.box_escuro_rel`): medido numa máscara de preto absoluto, porque o limiar local só vê a borda dele; ponto de linha junto da mancha é a borda do box ([D-085](decisoes.md)).
+* **Trava num degrau** (`controle.destravar_tranco_s`): mandando virar, com a força extra no máximo e a imagem parada, o destravar não desiste e dá trancos curtos com as duas rodas a 1,0 ([D-085](decisoes.md)).
 * A ESP32 recebe esquerda e direita trocadas quando `esp32.trocar_motores` = true (motores nos conectores trocados; conferir com `make movimento OPCOES="--armar --lados"`, [D-045](decisoes.md)).
 * Ao parar (PARADO), a Jetson ainda manda motores em zero por `parada.freio_s` (a ESP32 armada com zero = freio) e só então desarma; desarmada, a roda fica solta.
 * Marca do box (opcional): parada após `tempo_minimo_s` e `frames_confirmacao` quadros seguidos.

@@ -1162,3 +1162,30 @@ era a pista (fotos 0103–0104); o robô saiu da pista. (3) O rótulo "Direcao" 
 continuar buscando (e, na 2ª, de inverter para a borda direita). Na volta das 16:36, onde o robô parou por "linha
 perdida" com a linha à vista, ele a pegaria em 19,2 s.
 **Consequências:** 3 testes novos (238). Valores neutros em casa (`testes/sintetico.py`).
+
+### D-085 — Pista de linha preta: box preto preenchido e trancos nos degraus
+*05/12/2026 · aceita*
+**Contexto:** 1ª volta na pista com as cores do regulamento (D-083/D-084, `20261204_182216.csv`): volta completa em
+~65 s, mas (1) não parou no box, um **quadrado preto preenchido** com uma etiqueta branca. O limiar local compara cada
+ponto com o chão ao redor; no meio de um quadrado preto grande o "ao redor" também é preto, e só a borda do box
+aparecia na máscara (fotos 0133 e 0144). Chegando, essa borda virou "linha": em 64,6 s o ponto de longe foi para
++0,43, o robô virou para a direita e começou a girar no próprio eixo (as fotos seguintes, 0134–0157, são o box visto
+de novo no giro). (2) A pista é feita de blocos com degraus entre eles: o robô travou 5 vezes (0,7 a 4,8 s), mandando
+virar (E 0,10/D 0,70) com a força extra no máximo (E 0,60/D 1,00), com a imagem parada (fotos 0007–0023), e só voltou a
+andar com um tapinha. O destravar desistia ("força extra não fez o encoder andar"), como se o encoder estivesse solto.
+Bateria a 10,9–11,0 V (~22 %). (3) Bug da D-082: a condição de tempo mínimo do box cheio tinha ido parar dentro de um
+comentário.
+**Decisão:**
+- `visao.box_escuro_rel` (pista de linha preta 0,45): o box cheio é medido numa máscara própria de **preto absoluto**
+  (abaixo de 0,45 × o branco da ROI; fotos: chão 110–120, linha ~50, box 31–45), com `box_escuro_solidez` 0,85 (a
+  etiqueta fura a mancha) e `box_cheio_area_frac` 0,45. Ponto de "linha" a até `box_escuro_borda_px` (12) da mancha
+  (com a largura do trecho, em toda a altura da faixa) é a borda do box, não linha (`n_na_mancha`): não impede o box
+  cheio nem cancela o box depois de entrar (a borda da etiqueta).
+- `controle.destravar_tranco_s` (0,15): mandando virar (|E − D| ≥ 0,2), com a força extra no máximo e a imagem
+  parada (perto e longe variando ≤ 0,04 em 0,5 s), é trava de verdade: não desiste e, a cada 0,5 s, manda as duas
+  rodas a 1,0 por 0,15 s. Numa reta a imagem também fica igual andando: aí vale a regra de antes.
+- A condição de tempo mínimo do box cheio volta a valer.
+**Verificação:** nas 172 fotos de 18:22, o box cheio aparece em 0133 (a chegada), 0134, 0145, 0152 e 0157 (o giro no
+box) e em 0159 (carregando o robô; tem linha à vista e o controle ignora); em nenhuma das 132 fotos da volta antes do box.
+Reproduzindo os logs no controle: os trancos acontecem só dentro das 5 travadas de 18:22 e nenhuma vez em 17:55.
+**Consequências:** 4 testes novos (242). Valores neutros em casa (`testes/sintetico.py`).

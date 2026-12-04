@@ -163,6 +163,34 @@ class TestControlador(unittest.TestCase):
             c.atualizar(det(0.76, n_validos=1), t + 0.016 * (k + 1))
         self.assertEqual(c.estado, controle.BUSCANDO)
 
+    def _travar(self, e, el, passo_e=0.0, **ajustes):
+        """Virando com o encoder parado (dist fixa) por 3 s; devolve os comandos."""
+        c = self._controle(roda_dentro_min=0.0, freio_dentro_max_s=0.6, roda_dentro_apos_freio=0.10, **ajustes)
+        c.iniciar(0.0)
+        cmds = []
+        for k in range(180):
+            t = 0.5 + k / 60.0
+            esq, dir_, info = c.atualizar(det(e + passo_e * k, el + passo_e * k), t, 100.0)
+            cmds.append((t, esq, dir_, info["destravar"]))
+        return c, cmds
+
+    def test_tranco_no_degrau(self):
+        # D-085 (18:22, 5,3-10,1 s): parado num degrau mandando virar (E 0,10/D 0,70), forca extra no maximo, imagem parada
+        c, cmds = self._travar(-0.75, -0.57)                 # desligado: desiste e fica parado
+        self.assertFalse(any(d >= controle.TRANCO for _, _, _, d in cmds))
+        c, cmds = self._travar(-0.75, -0.57, destravar_tranco_s=0.15)
+        trancos = [(t, e, d) for t, e, d, b in cmds if b >= controle.TRANCO]
+        self.assertTrue(trancos)
+        self.assertTrue(all(e == 1.0 and d == 1.0 for _, e, d in trancos))
+        self.assertFalse(c.destravar_desistiu)               # nao desiste enquanto a imagem prova que travou
+        self.assertGreater(cmds[-1][0] - trancos[0][0], 1.0)  # continua dando trancos ate o fim
+
+    def test_sem_tranco_com_imagem_mexendo_ou_reta(self):
+        c, cmds = self._travar(-0.75, -0.57, passo_e=0.004, destravar_tranco_s=0.15)   # girando: a linha anda
+        self.assertFalse(any(b >= controle.TRANCO for _, _, _, b in cmds))
+        c, cmds = self._travar(0.0, 0.0, destravar_tranco_s=0.15)   # reta: imagem igual andando ou parado (encoder?)
+        self.assertFalse(any(b >= controle.TRANCO for _, _, _, b in cmds))
+
     def test_roda_de_dentro_nunca_da_re_seguindo(self):
         # 28/11: com erro grande a correcao passava de v e uma roda dava re: o robo girava no proprio eixo
         self.c.iniciar(0.0)

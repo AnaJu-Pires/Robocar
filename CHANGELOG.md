@@ -3,6 +3,8 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Corrigido (05/12/2026, D-085: box preto e degraus)
+- Box PRETO preenchido (pista de linha preta) reconhecido numa máscara de preto absoluto (`visao.box_escuro_rel` 0,45); a borda dele não conta como linha. Travado num degrau da pista mandando virar, com a imagem parada, o destravar não desiste e dá trancos de 0,15 s com as duas rodas a 1,0 (`controle.destravar_tranco_s`). A condição de tempo mínimo do box cheio, que tinha ido para um comentário na D-082, volta a valer. 4 testes novos (242).
 ### Corrigido (05/12/2026, D-084: U, giro travado, rótulo)
 - No U, com a linha de perto na borda e a de longe do outro lado, vale a de perto (`controle.frente_corta_de` 0,35, `frente_corta_ate` 0,6): o robô não vira mais para o outro braço do U. Girando, a linha parada numa faixa só do lado do giro por 12 quadros também vale (`readquirir_uma_faixa_quadros`): o giro travado não inverte mais para a borda errada. O rótulo da tela mostra para onde o robô vira. 3 testes novos (238).
 ### Alterado (05/12/2026, D-083: linha preta em fundo branco)
