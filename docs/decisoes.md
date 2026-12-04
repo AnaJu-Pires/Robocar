@@ -930,3 +930,17 @@ Antes de aceitar, cheguei a desfazer a regra pensando que a mancha era o logo; a
 sendo carregado pela equipe; nenhuma do logo/"Engenharias". 0,12 ms por quadro. 7 testes novos (203). `box_cheio_cm`
 a conferir na pista (medir as sobras no box).
 
+
+### D-069 — Box preenchido: a borda de entrada só conta com branco maciço acima dela
+*05/12/2026 · aceita*
+**Contexto:** a equipe ainda via o robô parar em "box" no meio da pista. Rodando a visão atual nas 478 fotos das 3
+sessões de 05/12, a regra da borda (D-047/D-061: a linha termina numa borda larga sem nada estreito continuando acima)
+passa em 18: no box de verdade (0173–0177) e também na placa do logo do Senac (5 fotos), na escrita "Engenharias" com
+a linha, na linha deitada de grampos (4), numa mão da equipe e numa mesa. Medindo a região acima da borda, na largura
+dela: o box é branco em 0,78–0,84 e maciço (solidez 1,00); o logo também é branco (0,81–0,84), mas as letras cortam a
+mancha (solidez 0,76–0,92); grampo e "Engenharias" 0,10–0,22; a mão 0,50 (solidez 0,75).
+**Decisão:** `visao.box_preenchido_frac` (competição 0,6; 0 = desligado, pista de casa): com ele, a borda só é entrada
+do box se a região acima dela, na largura dela, for branca em ≥ 0,6 e maciça (≥ `box_cheio_solidez` 0,97). O box
+"vazado" pelas duas laterais (D-047) fica desligado: o box preenchido não tem laterais.
+**Consequências:** nas fotos, só o box (0173–0177) e a mesa (robô na mão) passam. 2 testes novos (205). Se o box de
+verdade deixar de ser visto de frente: `--ajuste visao.box_preenchido_frac=0.5` (o `box_cheio`, D-068, continua valendo).

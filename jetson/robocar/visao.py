@@ -232,6 +232,23 @@ class DetectorLinha(object):
             return False, None
         return True, float(cent[k][0])
 
+    def _solidez(self, mascara):
+        """(area da maior mancha / area da casca convexa dela, area da maior mancha); (0, 0) sem mancha."""
+        n, rot, est, _ = cv2.connectedComponentsWithStats(mascara, connectivity=8)
+        if n <= 1:
+            return 0.0, 0.0
+        k = 1 + int(np.argmax(est[1:, cv2.CC_STAT_AREA]))
+        area = float(est[k, cv2.CC_STAT_AREA])
+        contornos = cv2.findContours((rot == k).astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)[-2]
+        casca = cv2.contourArea(cv2.convexHull(max(contornos, key=cv2.contourArea)))
+        return (area / casca if casca > 0 else 0.0), area
+
+    def _macico_acima(self, regiao, frac_min):
+        """Box preenchido: a regiao acima da borda (na largura dela) e branca em >= frac_min e a mancha e macica."""
+        if regiao.size == 0 or np.count_nonzero(regiao) < frac_min * regiao.size:
+            return False
+        return self._solidez(regiao)[0] >= self.cfg["box_cheio_solidez"]
+
     def processar(self, cinza, sem_historico=False):
         """sem_historico: girando atras da linha (BUSCANDO) tudo anda rapido na imagem e o quadro anterior nao
         serve de previsao (04/12: a faixa de cima ficou presa num braco do outro lado da imagem)."""
@@ -403,7 +420,14 @@ class DetectorLinha(object):
             # 04/12: chegando torto e deslocado, a borda de entrada aparece inclinada e cortada (curta demais).
             # Vale tambem: borda larga perto + as duas laterais (par esquerda/direita, nada entre elas) em >= 2
             # faixas acima dela. Num X ou cruzamento a linha continua entre os bracos: nao e par.
-            if not box and i_b <= cfg["box_faixa_max"]:
+            preenchido = cfg.get("box_preenchido_frac", 0.0)
+            if preenchido > 0:
+                # 05/12 (box preenchido, D-069): acima da borda do box de verdade tudo e branco e macico (fotos:
+                # preenchimento 0,78-0,84, solidez 1,00). Paravam como box: a placa do logo do Senac (0,82-0,84, mas
+                # as letras cortam: solidez 0,76-0,92), o grampo e a escrita "Engenharias" (0,10-0,22) e uma mao (0,50)
+                topo = h_roi - i_b * hf - hf
+                box = box and self._macico_acima(mascara[0:max(0, topo), max(0, a_b):b_b + 1], preenchido)
+            elif not box and i_b <= cfg["box_faixa_max"]:
                 box = sum(1 for k in pares_box if k > i_b) >= 2   # pares so contam com o meio vazio
 
         cheio, cheio_centro = self.box_cheio(mascara)

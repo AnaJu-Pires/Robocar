@@ -353,6 +353,28 @@ class TestLinhaClara(unittest.TestCase):
             logo.retangulo((x, 120), (x + 30, 180), cor=30).retangulo((x + 15, 70), (x + 40, 105), cor=30)
         self.assertFalse(self._cheio(logo)["box_cheio"])
 
+    def _seguir_e_ver(self, cena, **ajustes):
+        d = detector(limiar_modo="adaptativo", linha_clara=True, **ajustes)
+        for _ in range(5):
+            d.processar(Cena(brilho=30).linha(vertical(160), cor=220, espessura=20).imagem())
+        return d.processar(cena.imagem())
+
+    def test_box_preenchido_exige_branco_macico_acima_da_borda(self):
+        # D-069: box de verdade = borda de entrada com tudo branco e macico acima dela
+        perto = Cena(brilho=30).linha([(160, 180), (160, 152)], cor=220, espessura=20).retangulo((60, 0), (260, 152), cor=220)
+        self.assertTrue(self._seguir_e_ver(perto, box_preenchido_frac=0.6)["box"])
+
+    def test_logo_com_letras_e_curva_deitada_nao_sao_box(self):
+        # 05/12: a placa do logo do Senac (letras pretas cortando) e o grampo (linha deitada, nada acima) paravam
+        logo = Cena(brilho=30).linha([(160, 180), (160, 152)], cor=220, espessura=20).retangulo((40, 0), (280, 152), cor=220)
+        for x in (60, 230):                             # letras dos lados (o meio acima da borda fica branco)
+            logo.retangulo((x, 95), (x + 22, 125), cor=30)
+        grampo = Cena(brilho=30).linha([(160, 180), (160, 150), (40, 145)], cor=220, espessura=20).linha(
+            [(160, 150), (280, 145)], cor=220, espessura=20)
+        for cena in (logo, grampo):
+            self.assertTrue(self._seguir_e_ver(cena)["box"])     # a regra do box vazado parava
+            self.assertFalse(self._seguir_e_ver(cena, box_preenchido_frac=0.6)["box"])
+
     def test_box_cheio_desligado_por_padrao(self):
         cena = Cena(brilho=30).retangulo((40, 70), (260, 180), cor=220)
         d = detector(limiar_modo="adaptativo", linha_clara=True)

@@ -3,6 +3,8 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Corrigido (05/12/2026, D-069: pista oficial)
+- Box falso: com o box preenchido (`visao.box_preenchido_frac` 0,6 no `config.json`), a borda de entrada só conta com a região acima dela branca e maciça. Nas fotos de 05/12 o logo do Senac, "Engenharias", os grampos e a mão deixaram de ser box; o box continua. 2 testes novos (205).
 ### Adicionado (05/12/2026, D-068: pista oficial)
 - Box preenchido reconhecido de qualquer ângulo, inclusive no giro de busca: mancha branca grande e maciça, sem linha fina à vista, em pista sem cruzamentos (`visao.box_cheio_area_frac` 0,30 no `config.json`, `controle.box_cheio_cm` 25). Não pega o logo do Senac/"Engenharias" (as letras cortam a mancha). Coluna `box_cheio` no log. 7 testes novos (203).
 ### Alterado (05/12/2026, D-067: pista oficial)

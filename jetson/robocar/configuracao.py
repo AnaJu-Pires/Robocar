@@ -89,6 +89,10 @@ PADRAO = {
         "box_cheio_altura_frac": 0.8, #   ... cobre >= isso da altura da regiao
         "box_cheio_solidez": 0.97,    #   ... e e macica (area / casca convexa): box 1,00; logo do Senac e
                                       #   "Engenharias", com as letras cortando a mancha, 0,91-0,95
+        "box_preenchido_frac": 0.0,   # box PREENCHIDO: a borda de entrada so conta com a regiao acima dela branca
+                                      #   em >= isso e macica (box_cheio_solidez); sem o box "vazado" pelas laterais.
+                                      #   0 = desligado (pista de casa); competicao 0,6. Fotos 05/12: box 0,78-0,84 e
+                                      #   solidez 1,00; logo do Senac 0,82 mas solidez <= 0,92; grampo 0,10-0,22 (D-069)
         "box_faixa_max": 1,           # entrada do box: a linha termina numa borda perpendicular que sai >=
         "box_largura_min_frac": 0.45, #   (e tem >= box_largura_min_frac da largura da imagem; as 3 entradas de
                                       #   29/11 tinham 0,67-0,77) e
