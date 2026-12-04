@@ -166,6 +166,7 @@ def main():
     ctrl = controle.Controlador(cfg["controle"], cfg["parada"])
     freio = controle.FreioFinal(cfg["parada"]["freio_s"])
     margem = cfg["controle"]["margem_centro"]
+    ganho_rotulo = cfg["controle"]["kp"] + cfg["controle"]["k_frente"]   # u de uma linha deslocada "margem"
     janela = cfg["exibicao"]["janela"]
     a_cada = max(1, int(cfg["exibicao"]["a_cada_n_frames"]))
     periodo_print = 1.0 / max(0.1, cfg["exibicao"]["imprimir_hz"])
@@ -310,6 +311,10 @@ def main():
 
             erro = det["erro"]
             direcao = desenho.rotulo_direcao(erro, margem)
+            if erro is not None and ctrl.estado == controle.SEGUINDO:
+                # D-084 (fotos 0009/0011 das 17:55): o rotulo vinha so do ponto de perto ("RETO"/"ESQUERDA") com o robo
+                # virando para a direita pelo de longe. Agora mostra para onde ele VIRA (u = perto + longe)
+                direcao = desenho.rotulo_direcao(info.get("u", 0.0), margem * ganho_rotulo)
             if ctrl.no_box and ctrl.estado == controle.AVANCANDO:
                 direcao = "BOX: RETO"
             elif erro is None and ctrl.estado == controle.AVANCANDO:
