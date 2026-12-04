@@ -3,6 +3,8 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Alterado (04/12/2026, D-056)
+- `visao.salto_max_frac` 0,35 → 0,25: logo depois de um cruzamento a faixa de baixo não pula mais para um pedaço da fita atravessada. Voltas 1 e 2 de 03/12 (noite) completas e paradas no box.
 ### Corrigido (04/12/2026, D-055)
 - Box reconhecido também pelas laterais (borda perto + par esquerda/direita com nada entre eles em 2 faixas): chegando torto ou deslocado ele não seguia mais a lateral. Girando atrás da linha, a visão não usa o quadro anterior, e uma faixa longe da continuação das de baixo é descartada. 2 testes novos (167).
 ### Corrigido (04/12/2026, D-054: X em ângulo, box piscando, câmera torta)

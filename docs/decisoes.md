@@ -731,3 +731,17 @@ quadro anterior (D-054), ficou presa nele.
   fica longe da continuação das faixas de baixo (se ficar, solta a posição dela).
 **Consequências:** 2 testes novos (167).
 
+### D-056 — Junção em 90° com a linha continuando reto; salto menor
+*04/12/2026 · aceita*
+**Contexto:** 3 voltas (`20261203_211907.csv`, fotos). Voltas 1 e 2: **completas e paradas no box** (box reconhecido
+nas duas, a 420 e 431 cm). Entre a 2ª e a 3ª a equipe criou uma curva de 90° na pista; na 3ª ele "fez a curva e voltou
+à origem". As fotos mostram que, nesse ponto, a linha **cruza** outra fita e continua reta depois dela (um "+"): pelo
+robô é um cruzamento, e ele seguiu reto (regra da prova: reto em cruzamentos e interseções), o que nessa pista leva de
+volta ao início. Logo depois do cruzamento, a faixa de baixo pulou 90 px para um pedaço da fita atravessada e o robô
+começou a virar para a direita antes de voltar para a linha reta.
+**Decisão:** `salto_max_frac` 0,35 → **0,25** (80 px; a 60 fps a linha anda ~10 px por quadro nem nas curvas mais
+fortes). O comportamento "reto no cruzamento" fica: uma curva de 90° em que a linha **também continua reto** é um
+cruzamento/bifurcação. Qual ramo seguir numa bifurcação continua sem resposta da organização (`preferencia_bifurcacao`
+= "reto"): **perguntar no treino de 04/12**. O regulamento prevê curvas de raio ≥ 100 mm, não cantos de 90°.
+**Consequências:** sem teste novo (167); as entradas de box das fotos continuam reconhecidas.
+

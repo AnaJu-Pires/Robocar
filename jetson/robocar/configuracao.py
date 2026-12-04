@@ -70,7 +70,8 @@ PADRAO = {
         "largura_larga_frac": 0.3,    # ou largura > fracao da imagem
         "ignorar_acima_cruzamento": True,  # faixas alem de uma faixa "larga" (cruzamento/X) nao contam: no
                                       #   cruzamento o robo segue pelo trecho de baixo e, sem ele, reto
-        "salto_max_frac": 0.35,       # deslocamento maximo aceito em relacao a posicao prevista
+        "salto_max_frac": 0.25,       # deslocamento maximo aceito em relacao a posicao prevista. 04/12: 0,35 deixou a
+                                      #   faixa de baixo pular 90 px para o pedaco do cruzamento logo depois dele (D-056)
         "preferencia_bifurcacao": "reto",  # "reto" | "esquerda" | "direita"
         "box_faixa_max": 1,           # entrada do box: a linha termina numa borda perpendicular que sai >=
         "box_largura_min_frac": 0.45, #   (e tem >= box_largura_min_frac da largura da imagem; as 3 entradas de
