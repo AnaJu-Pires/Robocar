@@ -3,6 +3,8 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Corrigido (05/12/2026, D-065: pista oficial)
+- Saindo de uma curva fechada, a ponta da linha perto do centro não faz mais o robô "seguir reto" (vale o pior erro dos últimos 0,4 s, `controle.reto_historico_s`). Pista sem cruzamentos: seguindo reto e vendo a linha de um lado, gira para ela. `config.json`: `v_max` 0,50, `v_min` 0,26, `roda_dentro_min` 0,15, `v_avanco` 0,25 (no piso da pista oficial pouca força não anda). `make decisoes` sem "cruzamento" na pista sem cruzamentos. 5 testes novos (188).
 ### Adicionado (05/12/2026, D-064)
 - `make carro OPCOES="--ajuste controle.v_max=0.5"`: muda parâmetros só naquela execução (repetível). `make decisoes` termina cada volta com um resumo (tempo, distância, velocidade média, perdas de linha, roda travando, como terminou). 4 testes novos (183).
 ### Alterado (05/12/2026, D-063)

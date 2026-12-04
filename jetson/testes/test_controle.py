@@ -234,6 +234,60 @@ class TestControlador(unittest.TestCase):
         self.assertEqual(self.c.estado, controle.PARADO)
 
 
+class TestPistaSemCruzamentos(unittest.TestCase):
+    """05/12, pista oficial: saindo de uma curva fechada para a direita ele seguiu reto 8 s vendo a pista a
+    direita (log 20261204_124248, 66,2 s)."""
+
+    def _ctl(self, cruzamentos):
+        cfg = configuracao.carregar_config(ajustes=ajustes_casa(controle={"cruzamentos": cruzamentos}))
+        c = controle.Controlador(cfg["controle"], cfg["parada"])
+        c.iniciar(0.0)
+        return c
+
+    def _sai_da_curva(self, c):
+        # a linha vem da direita e vai sumindo: o longe cai junto com o perto quando so resta 1 faixa
+        seq = [(0.27, 0.62, 2), (0.26, 0.61, 2), (0.23, 0.61, 2), (0.22, 0.22, 1), (0.19, 0.19, 1),
+               (0.17, 0.17, 1), (0.18, 0.18, 1), (0.21, 0.21, 1)]
+        for k, (e, l, n) in enumerate(seq):
+            c.atualizar(det(e, l, n_validos=n), 1.0 + 0.017 * k)
+        c.atualizar(det(None, cruzamento=True), 1.2)
+
+    def test_ponta_da_curva_nao_e_reta(self):
+        c = self._ctl(False)
+        self._sai_da_curva(c)
+        self.assertEqual(c.estado, controle.BUSCANDO)
+        self.assertGreater(c.ultimo_lado, 0)
+
+    def test_reta_de_verdade_continua_reta(self):
+        c = self._ctl(False)
+        for k in range(10):
+            c.atualizar(det(0.05, 0.02), 1.0 + 0.017 * k)
+        c.atualizar(det(None), 1.2)
+        self.assertEqual(c.estado, controle.AVANCANDO)
+
+    def _avancando_e_ve_a_direita(self, c):
+        for k in range(10):
+            c.atualizar(det(0.05, 0.02), 1.0 + 0.017 * k)
+        c.atualizar(det(None), 1.2)
+        self.assertEqual(c.estado, controle.AVANCANDO)
+        for k in range(3):
+            c.atualizar(det(0.64, 0.64, n_validos=1), 1.25 + 0.017 * k)
+
+    def test_seguindo_reto_ve_a_linha_ao_lado_e_gira(self):
+        c = self._ctl(False)
+        self._avancando_e_ve_a_direita(c)
+        self.assertEqual(c.estado, controle.BUSCANDO)
+        self.assertGreater(c.ultimo_lado, 0)
+        esq, dir_, _ = c.atualizar(det(None), 1.4)
+        self.assertGreater(esq, 0)
+        self.assertLess(dir_, 0)
+
+    def test_com_cruzamentos_braco_ao_lado_e_ignorado(self):
+        c = self._ctl(True)
+        self._avancando_e_ve_a_direita(c)
+        self.assertEqual(c.estado, controle.AVANCANDO)
+
+
 class TestBox(unittest.TestCase):
     """29/11/2026: dentro do box o contorno virava "linha"; o robo seguia a lateral e batia na parede."""
 

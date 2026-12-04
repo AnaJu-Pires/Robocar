@@ -30,7 +30,7 @@ class TestLinhaDoTempo(unittest.TestCase):
                 for d in seq:
                     f.write(",".join(str(d[c]) for c in CAMPOS_LOG) + "\n")
             saida = []
-            linha_do_tempo.resumir(arq, saida.append)
+            linha_do_tempo.resumir(arq, saida.append, cruzamentos=True)
             texto = "\n".join(saida)
             self.assertIn("VOLTA 1", texto)
             self.assertIn("CRUZAMENTO", texto)
@@ -44,6 +44,14 @@ class TestLinhaDoTempo(unittest.TestCase):
             self.assertIn("terminou: PAROU NO BOX", resumo[0])
         finally:
             shutil.rmtree(pasta)
+
+    def test_pista_sem_cruzamentos_nao_fala_em_cruzamento(self):
+        ant = linha(1, "SEGUINDO", 0.2, 0.2, 1)
+        self.assertNotIn("CRUZAMENTO", linha_do_tempo.explicar(ant, linha(2, "AVANCANDO", cz="1"), False).upper())
+        self.assertIn("CRUZAMENTO", linha_do_tempo.explicar(ant, linha(2, "AVANCANDO", cz="1"), True))
+        frase = linha_do_tempo.explicar(linha(2, "AVANCANDO"), linha(2.1, "BUSCANDO", esq=0.4), False)
+        self.assertIn("viu a linha de um lado", frase)
+        self.assertIn("direita", frase)
 
 
 if __name__ == "__main__":

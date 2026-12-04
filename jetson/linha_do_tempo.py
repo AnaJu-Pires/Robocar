@@ -42,10 +42,11 @@ def _visto(x):
     return texto
 
 
-def explicar(ant, x):
-    """Frase para a mudanca de estado ant -> x."""
+def explicar(ant, x, cruzamentos=True):
+    """Frase para a mudanca de estado ant -> x. cruzamentos false (pista sem cruzamentos): a linha deitada na
+    imagem e so curva fechada, nunca "cruzamento" (controle.cruzamentos, D-061)."""
     de, para = ant["estado"], x["estado"]
-    cz = x.get("cruzamento") in ("1", "True")
+    cz = cruzamentos and x.get("cruzamento") in ("1", "True")
     box = x.get("box") in ("1", "True")
     if para == "SEGUINDO" and de == "AGUARDANDO":
         return "LARGADA: " + _visto(x)
@@ -55,6 +56,9 @@ def explicar(ant, x):
         if cz:
             return "linha sumiu num CRUZAMENTO vindo reto: segue reto (avanco_cm) esperando a linha voltar a frente"
         return "linha sumiu indo reto: segue reto (fim da linha / box sem contorno)"
+    if para == "BUSCANDO" and de == "AVANCANDO":
+        lado = "direita" if (_f(x["esq"]) or 0) > 0 else "esquerda"
+        return "seguindo reto, viu a linha de um lado (era curva): GIRA para a %s (D-065)" % lado
     if para == "BUSCANDO":
         lado = "direita" if (_f(x["esq"]) or 0) > 0 else "esquerda"
         motivo = "num cruzamento, mas vinha virando" if cz else "numa curva"
@@ -102,7 +106,12 @@ def voltas(linhas):
         yield atual
 
 
-def resumir(arquivo, saida=print):
+def resumir(arquivo, saida=print, cruzamentos=None):
+    if cruzamentos is None:
+        try:
+            cruzamentos = bool(configuracao.carregar_config()["controle"].get("cruzamentos", True))
+        except Exception:                    # config com erro: a linha do tempo sai mesmo assim
+            cruzamentos = True
     with open(arquivo) as f:
         linhas = list(csv.DictReader(f))
     if not linhas:
@@ -120,7 +129,7 @@ def resumir(arquivo, saida=print):
         for ant, x in zip(volta, volta[1:]):
             if x["estado"] == ant["estado"]:
                 continue
-            frase = explicar(ant, x)
+            frase = explicar(ant, x, cruzamentos)
             if x["estado"] == "AVANCANDO":
                 avanco = "box" if frase.startswith("ENTRADA") else ("cruzamento" if "CRUZAMENTO" in frase else "reto")
             elif ant["estado"] == "AVANCANDO" and x["estado"] == "SEGUINDO" and avanco == "box":

@@ -111,6 +111,10 @@ class Controlador(object):
         self.integral = 0.0  # soma do erro (compensa motor mais fraco de um lado)
         self.ult_erro = 0.0  # ultimo erro perto/longe vistos (decide AVANCANDO x BUSCANDO)
         self.ult_erro_longe = 0.0
+        self.quadros_lado = 0   # AVANCANDO (sem cruzamentos): quadros seguidos com a linha de um lado
+        self.lado_visto = 1.0
+        self.ladeou = 0         # quantas vezes trocou AVANCANDO por BUSCANDO assim (log/testes)
+        self.hist_tempo = []    # (t, pior |erro|) seguindo, nos ultimos reto_historico_s
         self.hist_erros = []    # |erro| e |erro_longe| dos ultimos quadros seguindo (cruzamento x curva)
         self.quadros_linha = 0  # quadros seguidos com a linha confirmada, enquanto perdida
         self.cont_box = 0       # quadros seguidos vendo a entrada do box
@@ -217,9 +221,11 @@ class Controlador(object):
             self.box_cancelados += 1
             self.estado = SEGUINDO
 
+        if self._linha_ao_lado(det, t):
+            return self._buscar(t, info)
         erro = self._linha_confirmada(det)
         if erro is None:
-            if self.estado == AVANCANDO or (self.estado == SEGUINDO and self._indo_reto(det)):
+            if self.estado == AVANCANDO or (self.estado == SEGUINDO and self._indo_reto(det, t)):
                 return self._avancar(t, info)
             return self._buscar(t, info)
 
@@ -245,6 +251,9 @@ class Controlador(object):
 
         self.ult_erro, self.ult_erro_longe = erro, erro_longe
         self.hist_erros = (self.hist_erros + [max(abs(erro), abs(erro_longe))])[-self.c["reto_historico_quadros"]:]
+        janela = c.get("reto_historico_s", 0.0)
+        self.hist_tempo = [(tt, sev) for tt, sev in self.hist_tempo if t - tt <= janela]
+        self.hist_tempo.append((t, max(abs(erro), abs(erro_longe))))
         u = _limitar(u, -c["giro_max"], c["giro_max"])
         lado = erro if abs(erro) > 0.02 else erro_longe
         if abs(lado) > 0.02:
@@ -263,6 +272,28 @@ class Controlador(object):
             esq, dir_ = esq / m, dir_ / m
         info["v"], info["u"] = v, u
         return esq, dir_, info
+
+    def _linha_ao_lado(self, det, t):
+        """Pista sem cruzamentos (cruzamentos false): seguindo reto sem linha (nao no box), a linha aparece de um
+        lado, longe do centro -> era curva: passa a girar para esse lado (BUSCANDO), que readquire com as regras
+        de sempre. 05/12: ele via a pista a direita por 8 s e seguia reto, porque seguindo reto so vale linha
+        perto do centro (os bracos de cruzamento, que essa pista nao tem)."""
+        e = det.get("erro")
+        if (self.estado != AVANCANDO or self.c.get("cruzamentos", True) or e is None
+                or abs(e) <= self.c.get("readquirir_centro", 1.0)):
+            self.quadros_lado = 0
+            return False
+        lado = 1.0 if e > 0 else -1.0
+        self.quadros_lado = self.quadros_lado + 1 if lado == getattr(self, "lado_visto", lado) else 1
+        self.lado_visto = lado
+        if self.quadros_lado < self.c.get("readquirir_quadros", 1):
+            return False
+        self.quadros_lado = 0
+        self.ultimo_lado = lado
+        self.estado = BUSCANDO
+        self.t_perdeu = t
+        self.ladeou += 1
+        return True
 
     def _linha_confirmada(self, det):
         """Erro da visao, ou None. Com a linha perdida (BUSCANDO/AVANCANDO), uma deteccao so conta depois
@@ -305,7 +336,7 @@ class Controlador(object):
             self.t_marca = t
         return self.t_marca is not None and t - self.t_marca >= p["atraso_s"]
 
-    def _indo_reto(self, det):
+    def _indo_reto(self, det, t):
         """A linha sumiu com o robo indo reto (fim da linha / box) ou num cruzamento largo?"""
         lim = self.c["reto_max_erro"]
         if self.c["avanco_s"] <= 0:
@@ -316,7 +347,12 @@ class Controlador(object):
             # erro era -0,43, mas o longe vinha em -0,7 ha meio segundo. Vale o pior dos ultimos quadros
             # (cruzamentos de verdade em 29/11: <= 0,40; curvas de 03/12: 0,66-0,68)
             return max(self.hist_erros or [0.0]) <= lim_c
-        return abs(self.ult_erro) <= lim and abs(self.ult_erro_longe) <= lim
+        # 05/12 (pista oficial): saindo de uma curva fechada a linha foi sumindo pela lateral; no ultimo quadro
+        # so restava a ponta dela em +0,21 (parecia reta), mas meio segundo antes estava em +0,62. Vale o pior
+        # dos ultimos quadros, como no cruzamento: curva -> BUSCANDO para o lado dela
+        janela = self.c.get("reto_historico_s", 0.0)
+        pior = max([sev for tt, sev in self.hist_tempo if t - tt <= janela] or [0.0])
+        return abs(self.ult_erro) <= lim and abs(self.ult_erro_longe) <= lim and pior <= lim
 
     def _avancar(self, t, info):
         c = self.c

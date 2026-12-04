@@ -859,3 +859,22 @@ procurando, tempo com roda travando (destravar), v comandada média e como termi
 pelo número, não pela impressão. Nenhum parâmetro depende do formato da pista.
 **Consequências:** 4 testes novos (183). O `config.json` não muda: o valor que der certo é copiado para ele.
 
+### D-065 — Pista oficial: curva fechada não é "fim da linha"; seguindo reto, linha ao lado = curva; mais força
+*05/12/2026 · aceita*
+**Contexto:** 1ª volta na pista oficial (`20261204_124248.csv`). Saindo de uma curva fechada para a direita, a linha
+foi sumindo pela lateral: nos últimos 12 quadros só restava a ponta dela numa faixa, em +0,17 a +0,21 (abaixo de
+`reto_max_erro` 0,25); 0,25 s antes estava em +0,62. A regra "linha sumiu indo reto" olhava só o último quadro e o
+histórico de 8 quadros (0,13 s) também já tinha perdido o +0,62: ele seguiu reto (AVANCANDO) e, por 8 s, ignorou a pista
+que aparecia à direita (+0,64), porque seguindo reto só vale linha perto do centro (regra dos braços de cruzamento, que
+essa pista não tem). Além disso, no piso da pista as rodas com pouca força quase não andam: a 0,15 (seguir reto sem
+linha) 1,6 cm/s; com a roda de dentro a 0,10 ela fica parada e o robô se arrasta.
+**Decisão:** (1) a linha sumida sem cruzamento só é "indo reto" se o pior erro ficou até `reto_max_erro` nos últimos
+`reto_historico_s` (0,4 s); senão é curva e ele gira para o lado dela. (2) Com `cruzamentos` false, seguindo reto
+(fim da linha, não o box), a linha vista de um lado, longe do centro, por `readquirir_quadros` quadros = era curva:
+passa a girar para esse lado (BUSCANDO), que readquire com as regras de sempre. Com `cruzamentos` true nada muda.
+(3) `config.json` da competição: `v_max` 0,50, `v_min` 0,26, `roda_dentro_min` 0,15, `v_avanco` 0,25.
+`make decisoes` não fala mais em "cruzamento" numa pista sem cruzamentos. Nenhuma regra usa o formato da pista.
+**Consequências:** reproduzindo o log com o código novo, em 66,18 s ele gira para a direita em vez de seguir reto.
+5 testes novos (188). Em aberto: de ~19 s em diante o robô andava 3 a 4 vezes mais devagar com a mesma força (ver se
+encosta em algo, se uma roda patina no eixo ou se o piso muda).
+

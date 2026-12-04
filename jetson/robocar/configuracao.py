@@ -115,6 +115,9 @@ PADRAO = {
                                       # 2,0/s ~ 0,4 g com a roda de 42 mm: abaixo de 0,47 g, onde o chassi v3 empina
         "reto_max_erro": 0.25,        # linha some com |erro| e |erro_longe| ate isso = "indo reto" -> AVANCANDO
         "reto_historico_quadros": 8,  # cruzamento: o pior |erro|/|erro_longe| destes ultimos quadros decide
+        "reto_historico_s": 0.4,      # linha some sem cruzamento: so e "indo reto" (fim da linha/box) se o erro
+                                      #   ficou ate reto_max_erro nisso tudo. 05/12: saindo da curva fechada so
+                                      #   restava a ponta da linha em +0,21 por 12 quadros; 0,25 s antes, +0,62 (D-065)
         "cruzamentos": True,          # false = pista SEM cruzamentos (05/12): linha deitada nunca e "cruzamento a
                                       #   seguir reto"; perdeu a linha numa curva -> gira atras dela (D-061)
         "reto_max_erro_cruzamento": 0.5,  # linha some num cruzamento: segue reto so se |erro| e |erro_longe| ate
