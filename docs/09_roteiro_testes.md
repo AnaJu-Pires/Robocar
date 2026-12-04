@@ -285,14 +285,26 @@ se sair da linha logo depois de uma reta: `--ajuste controle.v_reta=0.6`.
 
 ## Reconhecimento guiado de uma pista (sem motores)
 
-Para estudar uma pista inteira fora dela, sem o robô andar: sem `PORTA`, os motores nunca recebem comando. Na Jetson:
+Para estudar uma pista inteira fora dela, sem o robô andar. Com a ESP32 ligada e a bateria conectada, na Jetson:
 ```bash
-cd ~/Robocar && make gravar OPCOES="--sem-janela --log"
+cd ~/Robocar && make guiado
 ```
-Empurre o robô com a mão pela pista inteira, da largada até dentro do box, no passo de uma caminhada lenta, com as
-rodas no chão e a câmera na altura normal. Pare com Ctrl+C. Ficam um vídeo em `dados/gravacoes/` e um log em
-`dados/logs/`; o vídeo é reprocessado no computador com qualquer versão do código (`make video VIDEO=...`). Serve para
-achar box falso e trechos difíceis, não para decorar a pista: o mesmo código tem de servir em qualquer pista.
+Pode desconectar o SSH depois de ver "RECONHECIMENTO GUIADO" só se rodar assim (senão o programa morre junto):
+```bash
+cd ~/Robocar && nohup make guiado > /dev/null 2>&1 &
+```
+1. Leve o robô até a pista. O LED "código rodando" pisca devagar: esperando.
+2. Ponha o robô na largada e **aperte a largada**: começa a gravar (vídeo + log) e o LED pisca rápido. A ESP32 arma e
+   é desarmada na hora (2–6 ms de freio, as rodas ficam soltas); os motores recebem sempre 0 e **nunca andam**.
+3. Empurre o robô com a mão pela pista inteira, da largada até dentro do box, no passo de uma caminhada lenta, com as
+   rodas no chão e a câmera na altura normal.
+4. **Aperte a largada de novo**: termina e salva. Dá para gravar outro trecho apertando de novo (cada trecho é um
+   arquivo). Para sair: Ctrl+C, ou segure a largada 3 s parado (desliga a Jetson, como sempre; os arquivos já foram
+   fechados).
+
+Ficam vídeos em `dados/gravacoes/` e logs em `dados/logs/`; o vídeo é reprocessado no computador com qualquer versão do
+código (`make video VIDEO=...`). Serve para achar box falso e trechos difíceis, não para decorar a pista: o mesmo código
+tem de servir em qualquer pista. Sem a ESP32, `make gravar OPCOES="--sem-janela --log"` grava desde o início.
 
 ## Entender as decisões de uma volta (D-058)
 

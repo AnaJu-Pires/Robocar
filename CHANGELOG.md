@@ -3,6 +3,8 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Adicionado (05/12/2026: reconhecimento guiado pelo botão)
+- `make guiado` (`seguir_linha.py --guiado`): cada aperto da largada começa ou termina uma gravação (vídeo + log), para levar o robô até a pista e só então começar. Os motores recebem sempre 0 e a ESP32 é desarmada assim que arma (no simulador do firmware: 2–6 ms de freio por aperto, nenhum PWM de andar). Sem mudança no protocolo nem na ESP32. 3 testes novos (235).
 ### Adicionado (05/12/2026, D-076: freio de entrada)
 - Saindo rápido de uma reta para uma curva, a roda de dentro pode ir a 0 (= freio) por `controle.freio_entrada_s` (competição 0,5 s): no log de 16:19 o robô passou direto no grampo a 60–70 cm/s com a roda de dentro a 0,15; em 16:05, freando com ela, caiu de ~78 para ~10 cm/s em 0,3 s e fez a curva. Depois do freio volta a 0,15 (não trava). `make decisoes` mostra o lado certo do giro de busca. 4 testes novos (232).
 ### Corrigido (05/12/2026, D-075: "o carrinho enlouqueceu")

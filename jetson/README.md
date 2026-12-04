@@ -31,6 +31,7 @@ Os comandos rodam na raiz do repositório (ver `make ajuda`):
 | `make visao` | câmera ao vivo com janelas (não move motores) |
 | `make fotos` | **pelo SSH**: câmera ao vivo sem janela; salva imagem + máscara a cada `SEG` s (padrão 2) e nos eventos em `dados/capturas/<data>/` (Ctrl+C para). `make carro OPCOES="--fotos 1"` faz o mesmo andando |
 | `make gravar` | idem, gravando vídeo em `dados/gravacoes/` |
+| `make guiado` | reconhecimento guiado (empurrando com a mão): cada aperto da largada começa ou termina uma gravação (vídeo em `dados/gravacoes/` + log em `dados/logs/`); os motores **nunca** andam (a ESP32 é desarmada na hora) |
 | `make video VIDEO=dados/gravacoes/x.avi` | reprocessa um vídeo |
 | `make bancada PORTA=/dev/ttyUSB0` | com a ESP32, arma pela Jetson: **rodas suspensas** |
 | `make movimento PORTA=/dev/ttyUSB0` | sem câmera: frente, giro de 360° e ré; largada pelo botão da ESP32 (`OPCOES="--giro 2.2"` ajusta o giro; `--armar` só com as rodas suspensas; `--lados`: só a roda esquerda, só a direita e giro para a direita, para conferir os lados) |

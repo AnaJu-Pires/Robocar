@@ -11,7 +11,7 @@ JETSON := cd jetson &&
 TELA = 2>&1 | tee -i ../dados/logs/$@_$$(date +%Y%m%d_%H%M%S).txt
 MKLOGS := $(shell mkdir -p dados/logs)
 
-.PHONY: calibrar-agora decisoes alinhar distancias metricas chassi chassi-verificar chassi-cortar chassi-negativos sim-esp32 ajuda testes benchmark calibrar visao fotos gravar video carro bancada movimento bateria servico preparar-jetson diagnostico calibrar-auto config placa drc limpar
+.PHONY: calibrar-agora decisoes alinhar distancias metricas chassi chassi-verificar chassi-cortar chassi-negativos sim-esp32 ajuda testes benchmark calibrar visao fotos gravar guiado video carro bancada movimento bateria servico preparar-jetson diagnostico calibrar-auto config placa drc limpar
 
 ajuda:  ## lista os alvos
 	@echo "Alvos (make <alvo>):"
@@ -46,6 +46,9 @@ fotos:  ## pelo SSH: camera ao vivo SEM janela, salva imagem+mascara em dados/ca
 
 gravar:  ## camera ao vivo gravando quadros em dados/gravacoes/
 	$(JETSON) $(PYTHON) seguir_linha.py --gravar $(OPCOES)
+
+guiado:  ## reconhecimento guiado: cada aperto da largada comeca/termina uma gravacao (video+log); motores NUNCA andam (PORTA=/dev/ttyUSB0)
+	$(JETSON) $(PYTHON) -u seguir_linha.py --esp32 $(PORTA) --guiado --sem-janela $(OPCOES) $(TELA)
 
 video:  ## reprocessa um video: make video VIDEO=dados/gravacoes/arquivo.avi
 	@test -n "$(VIDEO)" || (echo "use: make video VIDEO=dados/gravacoes/arquivo.avi" && false)
