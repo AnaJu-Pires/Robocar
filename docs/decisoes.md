@@ -897,3 +897,19 @@ com |erro| até `box_erro_max` (competição 0,6) e a partir de `box_apos_busca_
 **Consequências:** reproduzindo o log com o código novo, o box falso da volta 1 não acontece. 6 testes novos (194).
 Em aberto: conferir na bancada por que a roda esquerda não dá ré (motor, redução, driver ou fio).
 
+### D-067 — Pista oficial: virar assim que a faixa de longe vê a curva, e com mais força
+*05/12/2026 · aceita*
+**Contexto:** `20261204_133233.csv`, 5 largadas na pista teste. Em todas as perdas de linha nos grampos, o comando ficava
+no limite (roda de dentro 0,15, de fora 0,60) por 0,3 a 0,8 s antes de perder a linha. A faixa de longe vê o grampo
+~0,4 s antes, e com `kp` 0,30 e `k_frente` 0,2 a correção só ficava forte quando a de perto já estava longe do meio.
+A equipe viu o mesmo ("faz a curva tarde e perde a fita"). As outras falhas vieram depois disso: passou reto e seguiu as
+letras do adesivo "Engenharias"; perto do box, girando, parou olhando o logo do Senac (mancha branca grande). Para
+reconhecer o box preenchido visto de lado, cheguei a escrever uma regra de "mancha grande e maciça = box" e a
+descartei: a mancha das fotos era o logo do Senac, não o box, e não há foto do box ainda.
+**Decisão:** só `config.json` da competição: `kp` 0,30 → 0,40 e `k_frente` 0,2 → 0,45 (começa a virar quando a faixa
+de longe vê a curva), `severidade_max` 0,6 → 0,4 (freia antes), `giro_max` 0,35 → 0,45, `roda_dentro_min` 0,15 → 0 (a
+roda de dentro pode frear: o robô gira em volta dela) e `roda_fora_max` 0,60 → 0,70. Com o longe em −0,4 e o perto no
+meio: rodas 0,05/0,47 (antes ~0,32/0,50). Média das rodas na curva fechada 0,35; na reta 0,50.
+**Consequências:** 2 testes novos (196). Se ziguezaguear nas retas: `--ajuste controle.kp=0.3`. Se ficar lento demais
+nos S: `--ajuste controle.severidade_max=0.5`.
+

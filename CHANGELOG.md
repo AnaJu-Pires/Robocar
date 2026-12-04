@@ -3,6 +3,8 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Alterado (05/12/2026, D-067: pista oficial)
+- `config.json` da competição: vira assim que a faixa de longe vê a curva e com mais força (`kp` 0,40, `k_frente` 0,45, `severidade_max` 0,4, `giro_max` 0,45, `roda_dentro_min` 0, `roda_fora_max` 0,70). 2 testes novos (196).
 ### Corrigido (05/12/2026, D-066: pista oficial)
 - Curvas: a roda de fora não passa de `controle.roda_fora_max` (competição 0,60; antes chegava a 0,86, mais rápida que na reta). Busca: `busca_roda_dentro` 0 gira em volta da roda de dentro freada (a roda esquerda não dá ré). Box falso logo depois de uma busca ou com a linha longe do centro (`box_erro_max`, `box_apos_busca_s`). Seguir reto logo depois de uma busca não fica mais a 0,09. 6 testes novos (194).
 ### Corrigido (05/12/2026, D-065: pista oficial)

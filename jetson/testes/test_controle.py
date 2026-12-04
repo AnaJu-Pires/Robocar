@@ -301,10 +301,21 @@ class TestPistaOficial(unittest.TestCase):
         for k in range(10):
             esq, dir_, _ = self.c.atualizar(det(-0.9, -1.0), 1.0 + 0.017 * k)
         self.assertLessEqual(dir_, self.cfg["controle"]["roda_fora_max"] + 1e-9)
-        self.assertLess(dir_, self.cfg["controle"]["v_max"] + 0.15)
+        self.assertLess(dir_, self.cfg["controle"]["v_max"] + 0.25)
         self.assertGreater(dir_ - esq, 0.3, "ainda vira forte")
         reta = [self.c.atualizar(det(0.0, 0.0), 3.0 + 0.017 * k)[:2] for k in range(60)][-1]
         self.assertGreater((reta[0] + reta[1]) / 2, (esq + dir_) / 2, "a reta e mais rapida que a curva")
+
+    def test_comeca_a_virar_quando_o_longe_ve_a_curva(self):
+        # 05/12: perto ainda no meio, longe ja em -0,4 (o grampo aparecendo): antes E 0,32 / D 0,50
+        for k in range(3):
+            esq, dir_, _ = self.c.atualizar(det(-0.06, -0.4), 1.0 + 0.017 * k)
+        self.assertGreater(dir_ - esq, 0.35)
+
+    def test_reta_nao_vira(self):
+        for k in range(30):
+            esq, dir_, _ = self.c.atualizar(det(0.0, 0.0), 1.0 + 0.017 * k)
+        self.assertAlmostEqual(esq, dir_, delta=0.02)
 
     def test_busca_gira_em_volta_da_roda_de_dentro(self):
         # a roda esquerda nao dava re: o giro para a esquerda nao girava
