@@ -27,6 +27,7 @@ from robocar import bateria, configuracao, controle, desenho, protocolo
 from robocar.camera import Camera
 from robocar.leds import FALHAS_APAGA_LUZ, LedsRobo
 from robocar.registro import FotosDebug, GravadorVideo, LogCSV
+from robocar import autocal as autocal_mod
 from robocar.visao import DetectorLinha
 
 AUTO = "auto"
@@ -186,6 +187,8 @@ def main():
 
     armado_ant = False
     odometro = controle.Odometro(cfg["controle"]["pulsos_por_cm"])
+    autocal = autocal_mod.CalibradorParado() if cfg["visao"].get("calibrar_parado") and link else None
+    autocal_avisou = False
     box_cancelados_ant = 0
     armar_pendente = bool(link and args.armar)  # a ESP32 so arma depois de estar PRONTO
     estado_ant = estado_foto_ant = ctrl.estado
@@ -214,6 +217,21 @@ def main():
             leds.luz(True)
             if gravador:
                 gravador.escrever(cinza)
+
+            if autocal is not None and ctrl.estado == controle.AGUARDANDO:
+                y0c = int(cinza.shape[0] * cfg["visao"]["inicio_roi"])
+                roi_c = cinza[y0c:]
+                if cfg["visao"].get("linha_clara"):
+                    roi_c = 255 - roi_c
+                nova = autocal.atualizar(t, roi_c)
+                if nova:
+                    razao_ant = detector.razao
+                    detector.usar_calibracao(*nova)
+                    if abs(detector.razao - razao_ant) > 0.02 or not autocal_avisou:
+                        print("Calibrado parado: branco=%.0f preto=%.0f contraste=%.0f -> razao %.2f%s" % (
+                            nova[0], nova[1], nova[0] - nova[1], detector.razao,
+                            "  (contraste BAIXO: confira luz e pista)" if nova[0] - nova[1] < 50 else ""))
+                        autocal_avisou = True
 
             t0 = time.time()
             det = detector.processar(cinza, sem_historico=ctrl.estado == controle.BUSCANDO)

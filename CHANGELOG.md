@@ -3,6 +3,8 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Adicionado (05/12/2026, D-062)
+- Calibração automática esperando a largada (`visao.calibrar_parado`): parado no ponto de largada, o robô recalibra branco e preto a cada 1 s com o que a câmera vê; não precisa de teclado nem do `make calibrar-auto`. 2 testes novos (179).
 ### Adicionado (05/12/2026, D-061: pista da competição)
 - `visao.linha_clara` (linha branca em fundo preto: imagem invertida, também na calibração), `controle.cruzamentos` (false = pista sem cruzamentos). `config.json` da competição: `linha_clara` true, `limiar_modo` "adaptativo", `cruzamentos` false. Box branco preenchido reconhecido como o de contorno. 4 testes novos (177).
 ### Alterado (04/12/2026, D-060)

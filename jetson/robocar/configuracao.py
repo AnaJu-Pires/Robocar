@@ -36,6 +36,8 @@ PADRAO = {
     },
     "visao": {
         "inicio_roi": 0.45,           # fracao da altura onde comeca a regiao analisada
+        "calibrar_parado": True,      # esperando a largada, recalibra branco/preto a cada 1 s com o que a camera ve
+                                      #   (sem teclado na competicao, 05/12, D-062); false = so a calibracao.json
         "linha_clara": False,         # true = linha BRANCA em fundo PRETO (pista da competicao, 05/12): a imagem e
                                       #   invertida antes de tudo. Usar com limiar_modo "adaptativo" (D-061)
         "n_faixas": 4,                # faixas horizontais (de baixo/perto para cima/longe)

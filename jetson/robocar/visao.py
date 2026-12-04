@@ -61,6 +61,14 @@ class DetectorLinha(object):
         self.kernel = np.ones((k, k), np.uint8)
         self.resetar()
 
+    def usar_calibracao(self, branco, preto):
+        """Nova calibracao (branco/preto na imagem que a visao usa): mesma conta da calibracao.json."""
+        limiar = 0.5 * (branco + preto)
+        self.razao_calibrada = limiar / branco
+        self.razao = min(max(self.razao_calibrada, float(self.cfg["razao_min"])), float(self.cfg["razao_max"]))
+        self.limiar_fixo = limiar
+        return self.razao
+
     def resetar(self):
         self.na_largada = True      # ate achar a linha em 2+ faixas: escolhe pela cadeia mais longa (D-057)
         self.x_ant = [None] * self.n

@@ -826,3 +826,14 @@ há interseções; muitas curvas fechadas. Nada de memorizar a pista: o código 
   pista de casa: `linha_clara` false, `limiar_modo` "local", `cruzamentos` true.
 **Consequências:** 4 testes novos (177).
 
+### D-062 — Calibrar sozinho esperando a largada
+*05/12/2026 · aceita*
+**Contexto:** na competição o cabo de rede e o teclado saem antes da largada: não dá para rodar o
+`make calibrar-auto` no lugar, com a luz e a pista de lá.
+**Decisão:** `visao.calibrar_parado` (true): com a ESP32 conectada e o robô esperando a largada, a cada 1 s o Otsu dos
+últimos 15 quadros da região analisada (já invertida se `linha_clara`) dá branco e preto; com separação ≥ 25 em pelo
+menos metade dos quadros, o detector passa a usar essa calibração (`DetectorLinha.usar_calibracao`). A tela mostra
+"Calibrado parado: branco … preto … contraste …" (avisa contraste < 50). Sem linha e chão separados (mão na frente,
+fora da pista), mantém a anterior. Ao largar, fica a última. `robocar/autocal.py`.
+**Consequências:** 2 testes novos (179).
+
