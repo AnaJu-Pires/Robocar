@@ -3,6 +3,8 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Corrigido (05/12/2026, D-074: robô travado nas curvas)
+- Com a roda de dentro em 0 (D-067) o robô travava nas curvas (15 s parado no log das 16:05). `roda_dentro_min` volta a 0,15 e a busca roda a roda de dentro devagar (`busca_roda_dentro` 0,4). Novo "travado pela câmera" (`trava_visao_s` 0,5): virando forte com a imagem parada, soma força. Força extra agora multiplica as duas rodas (não desfaz a curva). `v_min` 0,30, `severidade_max` 0,5. Resumo do `make decisoes` mostra o tempo travado. 3 testes novos (227).
 ### Corrigido (05/12/2026, D-073: curvas fechadas)
 - Busca da linha: até 3 s (`tempo_busca_s`), inverte o lado uma vez em 1,2 s (`busca_inverter_s`) e ganha força mais cedo (`busca_rampa` 1,0/s a partir de 0,15 s). As 6 mortes por "linha perdida" de 05/12 foram buscas esgotando 1,5 s, 5 delas girando para a esquerda. 2 testes novos (224).
 ### Adicionado (05/12/2026, D-072: física da curva)

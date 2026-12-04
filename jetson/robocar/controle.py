@@ -88,6 +88,16 @@ def _limitar(x, lo, hi):
     return lo if x < lo else hi if x > hi else x
 
 
+def _reforcar(esq, dir_, b):
+    """Forca extra b (destravar) sem desfazer a curva: a roda mais rapida ganha b e a outra na mesma proporcao
+    (em reta = somar b as duas). D-074: somar b as duas tirava a diferenca entre elas e o robo deixava de virar."""
+    m = max(abs(esq), abs(dir_))
+    if m < 1e-6 or b <= 0:
+        return esq, dir_
+    k = min(1.0, m + b) / m
+    return esq * k, dir_ * k
+
+
 class Controlador(object):
 
     def __init__(self, cfg_controle, cfg_parada):
@@ -125,6 +135,9 @@ class Controlador(object):
         self.sev_pico = 0.0     # severidade que vale para a velocidade (segura o pico e cai aos poucos)
         self.t_sev = None
         self.reta = False       # reta confirmada no ultimo quadro (log/testes)
+        self.e_trava = None     # D-074: erro de perto de referencia e desde quando nao muda (robo travado na curva)
+        self.t_trava = None
+        self.trava_visao = 0.0  # forca extra que o "travado pela camera" esta somando agora
         self.t_cruz = None      # ultimo instante em que viu um cruzamento com a linha continuando acima (D-071)
         self.avanco_cruz = False   # o AVANCANDO atual comecou logo depois de ver esse cruzamento
         self.hist_erros = []    # |erro| e |erro_longe| dos ultimos quadros seguindo (cruzamento x curva)
@@ -164,10 +177,8 @@ class Controlador(object):
         esq, dir_, info = self._atualizar(det, t)
         b = self._destravar(t, esq, dir_)
         if b > 0:
-            def somar(w):
-                return w if w == 0 else (1.0 if w > 0 else -1.0) * min(1.0, abs(w) + b)
-            esq, dir_ = somar(esq), somar(dir_)
-        info["destravar"] = b
+            esq, dir_ = _reforcar(esq, dir_, b)
+        info["destravar"] = max(b, self.trava_visao)
         return esq, dir_, info
 
     def _destravar(self, t, esq, dir_):
@@ -320,11 +331,33 @@ class Controlador(object):
             esq = fora_max
         if dir_ > fora_max:
             dir_ = fora_max
+        esq, dir_ = self._travado_pela_camera(erro, esq, dir_, t)
         m = max(abs(esq), abs(dir_))
         if m > 1.0:
             esq, dir_ = esq / m, dir_ / m
         info["v"], info["u"] = v, u
         return esq, dir_, info
+
+    def _travado_pela_camera(self, erro, esq, dir_, t):
+        """D-074: 05/12 16:05, numa curva com a roda de dentro em 0 o robo ficou 15 s parado (fotos 0133-0160 iguais,
+        erro -0,081 o tempo todo); noutra, a roda esquerda patinava (encoder a 180 cm/s) com a imagem parada. O
+        encoder nao serve para isso (so ha o da esquerda, e ele conta patinando). Virando forte (rodas diferentes em
+        >= 0,3) e o erro de perto sem mudar mais que trava_visao_tol por trava_visao_s, soma forca as duas rodas aos
+        poucos (destravar_taxa por s, ate trava_visao_max) ate a imagem mudar."""
+        c = self.c
+        tv = c.get("trava_visao_s", 0.0)
+        if tv <= 0:
+            return esq, dir_
+        if (self.e_trava is None or abs(erro - self.e_trava) > c.get("trava_visao_tol", 0.02)
+                or abs(esq - dir_) < 0.3):
+            self.e_trava, self.t_trava = erro, t
+            self.trava_visao = 0.0
+            return esq, dir_
+        parado = t - self.t_trava - tv
+        if parado <= 0:
+            return esq, dir_
+        self.trava_visao = min(c.get("trava_visao_max", 0.3), c["destravar_taxa"] * parado)
+        return _reforcar(esq, dir_, self.trava_visao)
 
     def _longe_previsto(self, erro_longe, t):
         """D-070 (previsao pelos quadros anteriores): |erro_longe| daqui a prever_s pela tendencia dos ultimos
@@ -487,6 +520,8 @@ class Controlador(object):
     def _esquecer_linha(self):
         """Linha perdida: derivadas, tendencia e reta confirmada recomecam do zero quando ela voltar."""
         self.e_ant = None
+        self.e_trava = None
+        self.trava_visao = 0.0
         self.el_ant = None
         self.d_longe = 0.0
         self.hist_reta = []

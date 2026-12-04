@@ -1031,3 +1031,30 @@ de qualquer jeito). Rampa mais cedo e mais forte: `busca_rampa_apos_s` 0,25 → 
 `busca_v_max` 0,75).
 **Consequências:** 2 testes novos (224). Fica a conferir na pista se o giro para a esquerda anda com 0,75 na roda
 direita; se não andar, é mecânica/elétrica da roda esquerda (pedido de teste de bancada em aberto).
+
+### D-074 — Curvas: a roda de dentro nunca fica freada; "travado pela câmera" com força que não desfaz a curva
+*05/12/2026 · aceita (desfaz parte da D-067)*
+**Contexto:** `20261204_160538.csv` (2 voltas com D-067 a D-073): "desacelera demais nas curvas e ainda perde a linha".
+Na volta 2 o robô ficou **15 s parado** numa curva comum (perto −0,08, longe −0,57) com E 0,00 / D 0,67: fotos
+0133–0160 idênticas, encoder parado. Virando à direita (E 0,70 / D 0,00), a imagem ficou parada 3 s enquanto o encoder
+da roda esquerda contava 180 cm/s: ela patinava no lugar. Medindo em todos os logs de 05/12 quanto a linha anda na
+imagem em 0,15 s com o comando de curva forte: com a roda de dentro em 0,15 (13:02, 13:32), 0,10–0,14 e 15–40 % dos
+quadros parados; com ela em 0 (16:05), 0,018 e 82 % parados. No piso da pista de teste, girar em volta da roda freada
+não funciona: a outra não arrasta a freada (ou patina). O "TRAVADO virando" novo do resumo dá 21,6 s na volta 2 de 16:05
+e 2–6 s por volta em 13:32. O destravar (D-041) não agia: estava desligado com uma roda em 0 (D-066) e o único encoder
+conta mesmo patinando. Somar força igual às duas rodas, como ele fazia, também tiraria a diferença entre elas (o robô
+deixaria de virar).
+**Decisão:**
+- `config.json`: `roda_dentro_min` 0 → 0,15 (como em 13:02/13:32) e `busca_roda_dentro` 0 → 0,4 (na busca, a roda de
+  dentro roda devagar para a frente, 0,16 a 0,30 com a rampa: o robô gira num arco de ~12 cm em vez de travar).
+- **Travado pela câmera** (`trava_visao_s` 0,5; `trava_visao_tol` 0,02; `trava_visao_max` 0,3): virando forte (rodas
+  diferentes em ≥ 0,3) e o erro de perto sem mudar mais que 0,02 por 0,5 s, a força cresce `destravar_taxa` por
+  segundo até a imagem mudar.
+- Toda força extra (este e o destravar do encoder) agora **multiplica** as duas rodas na mesma proporção: a mais
+  rápida ganha a força e a curva continua a mesma; em reta é igual a antes.
+- `v_min` 0,26 → 0,30 e `severidade_max` 0,4 → 0,5 (parte da lentidão nas curvas era o robô travado; pede mais
+  velocidade).
+- `make decisoes`: o resumo mostra os segundos "TRAVADO virando (imagem parada)".
+**Consequências:** repetindo o controle novo sobre a volta 2 de 16:05, a força extra entra em 0,5 s no trecho travado e
+mantém a proporção das rodas. 3 testes novos, 3 atualizados (227). Se nas curvas ele abrir demais (sair por fora):
+`--ajuste controle.roda_dentro_min=0.1`; se ainda travar: `--ajuste controle.trava_visao_max=0.5`.
