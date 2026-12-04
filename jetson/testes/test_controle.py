@@ -280,12 +280,72 @@ class TestPistaSemCruzamentos(unittest.TestCase):
         self.assertGreater(c.ultimo_lado, 0)
         esq, dir_, _ = c.atualizar(det(None), 1.4)
         self.assertGreater(esq, 0)
-        self.assertLess(dir_, 0)
+        self.assertLessEqual(dir_, 0)
 
     def test_com_cruzamentos_braco_ao_lado_e_ignorado(self):
         c = self._ctl(True)
         self._avancando_e_ve_a_direita(c)
         self.assertEqual(c.estado, controle.AVANCANDO)
+
+
+class TestPistaOficial(unittest.TestCase):
+    """05/12, pista oficial (log 20261204_130240), com o config.json da competicao."""
+
+    def setUp(self):
+        self.cfg = configuracao.carregar_config()
+        self.c = controle.Controlador(self.cfg["controle"], self.cfg["parada"])
+        self.c.iniciar(0.0)
+
+    def test_curva_fechada_nao_acelera_a_roda_de_fora(self):
+        # roda de fora chegava a 0,86 (reta: 0,49)
+        for k in range(10):
+            esq, dir_, _ = self.c.atualizar(det(-0.9, -1.0), 1.0 + 0.017 * k)
+        self.assertLessEqual(dir_, self.cfg["controle"]["roda_fora_max"] + 1e-9)
+        self.assertLess(dir_, self.cfg["controle"]["v_max"] + 0.15)
+        self.assertGreater(dir_ - esq, 0.3, "ainda vira forte")
+        reta = [self.c.atualizar(det(0.0, 0.0), 3.0 + 0.017 * k)[:2] for k in range(60)][-1]
+        self.assertGreater((reta[0] + reta[1]) / 2, (esq + dir_) / 2, "a reta e mais rapida que a curva")
+
+    def test_busca_gira_em_volta_da_roda_de_dentro(self):
+        # a roda esquerda nao dava re: o giro para a esquerda nao girava
+        for k in range(5):
+            self.c.atualizar(det(-0.6, -0.8), 1.0 + 0.017 * k)
+        esq, dir_, _ = self.c.atualizar(det(None), 1.2)
+        self.assertEqual(self.c.estado, controle.BUSCANDO)
+        self.assertEqual(esq, 0.0)
+        self.assertGreater(dir_, 0.3)
+
+    def test_pivo_da_busca_nao_aciona_o_destravar(self):
+        for k in range(5):
+            self.c.atualizar(det(-0.6, -0.8), 1.0 + 0.017 * k, 100.0)
+        for k in range(40):
+            esq, dir_, info = self.c.atualizar(det(None), 1.2 + 0.02 * k, 100.0)   # encoder (roda freada) parado
+        self.assertEqual(info["destravar"], 0.0)
+        self.assertEqual(dir_, self.cfg["controle"]["v_busca"])
+
+    def test_box_falso_logo_depois_da_busca_com_a_linha_na_borda(self):
+        for k in range(150):
+            self.c.atualizar(det(-0.6, -0.9), 1.0 + 0.017 * k)  # grampo para a esquerda
+        self.c.atualizar(det(None), 3.6)                       # perde e busca
+        self.assertEqual(self.c.estado, controle.BUSCANDO)
+        for k in range(6):
+            self.c.atualizar(det(-0.97, -1.0, box=True, box_centro=-0.26), 3.65 + 0.017 * k)
+        self.assertFalse(self.c.no_box)
+        self.assertEqual(self.c.estado, controle.SEGUINDO)
+
+    def test_box_de_verdade_ainda_conta(self):
+        for k in range(150):
+            self.c.atualizar(det(0.0), 1.0 + 0.017 * k)
+        for k in range(2):
+            self.c.atualizar(det(-0.24, -0.26, box=True, box_centro=-0.23), 3.6 + 0.017 * k)
+        self.assertTrue(self.c.no_box)
+
+    def test_seguir_reto_depois_da_busca_nao_se_arrasta(self):
+        # v_ant ~0,09 depois da busca: ficava 8 s a 0,09
+        self.c.v_ant = 0.09
+        self.c.estado = controle.SEGUINDO
+        esq, dir_, info = self.c._avancar(5.0, {})
+        self.assertGreaterEqual(info["v"], min(self.cfg["controle"]["v_min"], self.cfg["controle"]["v_avanco"]))
 
 
 class TestBox(unittest.TestCase):

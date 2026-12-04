@@ -107,6 +107,8 @@ PADRAO = {
                                       #   03/12: com 0,02 ela ficava parada e o robo girava "arrastando" sobre ela (D-052)
                                       #   o que faltar vai para a roda de fora. Ate 29/11 era |u| <= 0,7 x v
                                       #   (giro_max_frac), que tirava a forca de virar na curva (D-046)
+        "roda_fora_max": 1.0,         # a roda de fora da curva nunca passa disso. 05/12: chegava a 0,86 nas curvas
+                                      #   fechadas (o que falta a de dentro vai para ela) contra 0,49 na reta (D-066)
         "ki": 0.3,                    # integral do erro: compensa um motor mais fraco (o robo puxava para a
         "i_max": 0.15,                #   esquerda com as rodas iguais, 28/11); contribuicao max ki x i_max
         "trim": 0.0,                  # > 0: mais forca na roda esquerda; < 0: na direita (teste de reta, D-044)
@@ -146,6 +148,9 @@ PADRAO = {
         "box_quadros": 2,             # entrada do box vista em N quadros seguidos -> AVANCANDO ate parar, sem
                                       #   voltar a seguir a linha (o contorno do box virava "linha", 29/11, D-047)
         "box_tempo_minimo_s": 2.0,    # entrada do box so conta depois disso desde a largada
+        "box_erro_max": 9.0,          # entrada do box so conta seguindo com |erro| ate isso (box de verdade em
+                                      #   casa: ate 0,35; box falso na pista oficial 05/12: -0,97). 9 = desligado
+        "box_apos_busca_s": 0.0,      # ... e nao antes disso depois de uma busca (o falso veio 0,05 s depois)
         "box_kp": 0.6,                # dentro do box: corrige para o meio entre as laterais (03/12: parou torto,
         "box_giro_max": 0.15,         #   roda direita em cima da lateral); |correcao| <= box_giro_max. 04/12: com
                                       #   0,3/0,08 o meio ficou em -0,22 o trecho todo e a roda direita saiu 0,5 cm
@@ -159,6 +164,9 @@ PADRAO = {
                                       #   (PWM 0,26) ele se arrastava a ~4 cm/s na pista nova
         "v_busca": 0.40,              # giro no lugar ao perder a linha (PWM 0,51). 29/11: com 0,27 (PWM 0,40) o
                                       #   giro para a esquerda nao saia do lugar (encoder parado) (D-046)
+        "busca_roda_dentro": -1.0,    # roda de dentro do giro de busca, em fracao de v_busca: -1 = gira no lugar;
+                                      #   0 = freada, gira em volta dela. 05/12: a roda esquerda nao dava re na
+                                      #   pista oficial e o giro para a esquerda nao girava (D-066)
         "tempo_busca_s": 1.5,         # linha perdida por mais tempo -> PARADO
         "readquirir_faixas": 2,       # linha perdida (BUSCANDO/AVANCANDO): so volta a seguir com a linha em
         "readquirir_quadros": 2,      #   >= N faixas por >= M quadros seguidos. 28/11: o robo "achava" a linha

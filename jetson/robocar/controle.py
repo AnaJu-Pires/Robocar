@@ -111,6 +111,7 @@ class Controlador(object):
         self.integral = 0.0  # soma do erro (compensa motor mais fraco de um lado)
         self.ult_erro = 0.0  # ultimo erro perto/longe vistos (decide AVANCANDO x BUSCANDO)
         self.ult_erro_longe = 0.0
+        self.t_busca = None     # ultimo instante em BUSCANDO
         self.quadros_lado = 0   # AVANCANDO (sem cruzamentos): quadros seguidos com a linha de um lado
         self.lado_visto = 1.0
         self.ladeou = 0         # quantas vezes trocou AVANCANDO por BUSCANDO assim (log/testes)
@@ -164,7 +165,9 @@ class Controlador(object):
         30/11 desistir ate a proxima largada deixou o giro de busca travado sem ajuda o resto da volta)."""
         c = self.c
         ativo = (self.dist is not None and c["destravar_max"] > 0 and not self.destravar_desistiu
-                 and self.estado in (SEGUINDO, AVANCANDO, BUSCANDO) and max(abs(esq), abs(dir_)) >= 0.05)
+                 and self.estado in (SEGUINDO, AVANCANDO, BUSCANDO) and max(abs(esq), abs(dir_)) >= 0.05
+                 and esq != 0 and dir_ != 0)       # roda em 0 = freada de proposito (pivo da busca): o
+                                                   #   encoder dela parado nao e trava
         if self.destravar_desistiu and self.dist is not None and self.dist - self.d_desistiu >= 0.5:
             self.destravar_desistiu = False     # o encoder voltou a contar: vale de novo na proxima trava
         if not ativo or self.d_mov is None or self.dist - self.d_mov >= 0.5:
@@ -193,7 +196,7 @@ class Controlador(object):
         # entrada do box (29/11): dentro dele o contorno virava "linha" e o robo seguia a borda ate a parede
         if not self.no_box:
             perto = bool(det.get("box") and t - self.t_inicio >= self.c["box_tempo_minimo_s"]
-                         and self.estado in (SEGUINDO, AVANCANDO))
+                         and self.estado in (SEGUINDO, AVANCANDO) and self._box_plausivel(det, t))
             self.hist_box = (self.hist_box + [perto])[-int(self.c.get("box_janela", 1)):]
             self.cont_box = sum(self.hist_box)
             if self.cont_box >= self.c["box_quadros"]:
@@ -267,11 +270,27 @@ class Controlador(object):
         if dentro < c["roda_dentro_min"]:
             extra = c["roda_dentro_min"] - dentro
             esq, dir_ = esq + extra, dir_ + extra
+        # 05/12 (pista oficial): o que faltava a roda de dentro ia para a de fora, que chegava a 0,86 nas curvas
+        # fechadas contra 0,49 na reta: "acelera na curva e desacelera na reta". A de fora nunca passa disso
+        fora_max = c.get("roda_fora_max", 1.0)
+        if esq > fora_max:
+            esq = fora_max
+        if dir_ > fora_max:
+            dir_ = fora_max
         m = max(abs(esq), abs(dir_))
         if m > 1.0:
             esq, dir_ = esq / m, dir_ / m
         info["v"], info["u"] = v, u
         return esq, dir_, info
+
+    def _box_plausivel(self, det, t):
+        """05/12 (pista oficial): box falso logo depois de achar a linha num grampo, com ela toda a esquerda
+        (-0,97). Nas entradas de box de verdade (pista de casa) a linha estava ate 0,35 do centro. So conta
+        seguindo a linha a frente (|erro| ate box_erro_max) e nao logo depois de uma busca."""
+        if self.t_busca is not None and t - self.t_busca < self.c.get("box_apos_busca_s", 0.0):
+            return False
+        e = det.get("erro")
+        return self.estado != SEGUINDO or e is None or abs(e) <= self.c.get("box_erro_max", 9.0)
 
     def _linha_ao_lado(self, det, t):
         """Pista sem cruzamentos (cruzamentos false): seguindo reto sem linha (nao no box), a linha aparece de um
@@ -371,7 +390,9 @@ class Controlador(object):
             self.parar("box" if self.no_box else "fim da linha")
             return 0.0, 0.0, info
         self.e_ant = None
-        v = min(self.v_ant, self.c["v_avanco"]) if self.v_ant > 0 else self.c["v_avanco"]
+        # 05/12: entrando logo depois de uma busca, v_ant era ~0,09 (acelerando do zero) e ficava assim: 8 s
+        # se arrastando. Nao acelera ao entrar, mas nunca fica abaixo de v_min
+        v = min(max(self.v_ant, self.c["v_min"]), self.c["v_avanco"])
         info["v"] = v
         return v, v, info
 
@@ -379,10 +400,14 @@ class Controlador(object):
         if self.estado != BUSCANDO:
             self.estado = BUSCANDO
             self.t_perdeu = t
+        self.t_busca = t
         if t - self.t_perdeu > self.c["tempo_busca_s"]:
             self.parar("linha perdida")
             return 0.0, 0.0, info
         self.e_ant = None
         self.v_ant, self.t_v = 0.0, t      # girando no lugar: ao achar a linha, volta a acelerar de 0
         vb = self.c["v_busca"]
-        return (vb, -vb, info) if self.ultimo_lado > 0 else (-vb, vb, info)
+        # 05/12 (pista oficial): a roda esquerda nao dava re (encoder parado ate com -0,90) e o giro para a
+        # esquerda nao girava. busca_roda_dentro 0: a roda de dentro fica freada e o robo gira em volta dela
+        dentro = self.c.get("busca_roda_dentro", -1.0) * vb
+        return (vb, dentro, info) if self.ultimo_lado > 0 else (dentro, vb, info)

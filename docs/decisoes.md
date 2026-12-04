@@ -878,3 +878,22 @@ passa a girar para esse lado (BUSCANDO), que readquire com as regras de sempre. 
 5 testes novos (188). Em aberto: de ~19 s em diante o robô andava 3 a 4 vezes mais devagar com a mesma força (ver se
 encosta em algo, se uma roda patina no eixo ou se o piso muda).
 
+### D-066 — Pista oficial: curva não acelera, busca gira em volta da roda de dentro, box falso e arrasto
+*05/12/2026 · aceita*
+**Contexto:** 3 voltas na pista teste da competição (`20261204_130240.csv`). (1) Nas curvas fechadas a média das
+rodas subia para 0,47–0,51 e a roda de fora para 0,86, contra 0,47/0,49 na reta: o que faltava à roda de dentro
+(`roda_dentro_min`) ia para a de fora (D-046). A equipe viu "acelera na curva e desacelera na reta". (2) Com a roda
+esquerda mandada em ré (giro de busca para a esquerda, −0,40 a −0,90), o encoder dela não se mexe (0 cm/s em 220
+janelas; em casa, 03/12, −5,7 cm/s): o robô não girava e parava por linha perdida (voltas 2 e 3). Para a direita (a
+esquerda para a frente) gira normalmente. (3) Box falso num grampo, 0,05 s depois de achar a linha em −0,97 no fim de
+uma busca; nas entradas de box de verdade (pista de casa) a linha estava até 0,35 do centro. (4) Entrando em AVANCANDO
+logo depois de uma busca, a velocidade herdava os ~0,09 da aceleração a partir do zero e ficava assim: 8 s parado.
+**Decisão:** (1) `roda_fora_max`: a roda de fora nunca passa disso (padrão 1,0 = como antes; competição 0,60, um
+pouco acima da reta 0,50: ainda vira forte, mas a curva fica mais lenta que a reta). (2) `busca_roda_dentro`: roda de
+dentro do giro de busca em fração de `v_busca` (padrão −1 = gira no lugar; competição 0 = freada, o robô gira em
+volta dela, sem precisar de ré). Roda em 0 de propósito não aciona o destravar. (3) Entrada do box só conta seguindo
+com |erro| até `box_erro_max` (competição 0,6) e a partir de `box_apos_busca_s` (0,5 s) depois de uma busca.
+(4) AVANCANDO nunca abaixo de `min(v_min, v_avanco)`.
+**Consequências:** reproduzindo o log com o código novo, o box falso da volta 1 não acontece. 6 testes novos (194).
+Em aberto: conferir na bancada por que a roda esquerda não dá ré (motor, redução, driver ou fio).
+

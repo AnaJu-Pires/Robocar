@@ -3,6 +3,8 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Corrigido (05/12/2026, D-066: pista oficial)
+- Curvas: a roda de fora não passa de `controle.roda_fora_max` (competição 0,60; antes chegava a 0,86, mais rápida que na reta). Busca: `busca_roda_dentro` 0 gira em volta da roda de dentro freada (a roda esquerda não dá ré). Box falso logo depois de uma busca ou com a linha longe do centro (`box_erro_max`, `box_apos_busca_s`). Seguir reto logo depois de uma busca não fica mais a 0,09. 6 testes novos (194).
 ### Corrigido (05/12/2026, D-065: pista oficial)
 - Saindo de uma curva fechada, a ponta da linha perto do centro não faz mais o robô "seguir reto" (vale o pior erro dos últimos 0,4 s, `controle.reto_historico_s`). Pista sem cruzamentos: seguindo reto e vendo a linha de um lado, gira para ela. `config.json`: `v_max` 0,50, `v_min` 0,26, `roda_dentro_min` 0,15, `v_avanco` 0,25 (no piso da pista oficial pouca força não anda). `make decisoes` sem "cruzamento" na pista sem cruzamentos. 5 testes novos (188).
 ### Adicionado (05/12/2026, D-064)
