@@ -216,7 +216,7 @@ def main():
                 gravador.escrever(cinza)
 
             t0 = time.time()
-            det = detector.processar(cinza)
+            det = detector.processar(cinza, sem_historico=ctrl.estado == controle.BUSCANDO)
 
             tel = None
             if link:

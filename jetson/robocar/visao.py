@@ -103,6 +103,13 @@ class DetectorLinha(object):
         return float(min(max(branco * self.razao, self.cfg["limiar_min"]), self.cfg["limiar_max"]))
 
     # ---------------------------------------------------------------- previsao
+    @staticmethod
+    def _prever_espacial(i, validos):
+        if len(validos) >= 2:
+            (i0, x0), (i1, x1) = validos[-2], validos[-1]
+            return x1 + (x1 - x0) * float(i - i1) / float(i1 - i0)
+        return validos[0][1]
+
     def _prever(self, i, validos, largura):
         # 03/12: a posicao desta faixa no quadro anterior vem primeiro (a 60 fps a linha anda poucos pixels). A
         # extrapolacao das faixas de baixo, entortada pelo X, levava a faixa de cima para o braco do X.
@@ -135,8 +142,12 @@ class DetectorLinha(object):
         return melhor
 
     # -------------------------------------------------------------- principal
-    def processar(self, cinza):
+    def processar(self, cinza, sem_historico=False):
+        """sem_historico: girando atras da linha (BUSCANDO) tudo anda rapido na imagem e o quadro anterior nao
+        serve de previsao (04/12: a faixa de cima ficou presa num braco do outro lado da imagem)."""
         cfg = self.cfg
+        if sem_historico:
+            self.x_ant = [None] * self.n
         H, W = cinza.shape[:2]
         y0 = int(H * cfg["inicio_roi"])
         roi = cinza[y0:H]
@@ -164,6 +175,7 @@ class DetectorLinha(object):
         varias_linhas = False
         acima_do_cruzamento = False   # 28/11: no X perto da largada, a faixa de cima pegou o braco do X
         meios_box = []                # meio entre um trecho a esquerda e um a direita (laterais do box)
+        pares_box = []                # faixas onde ha esse par
         borda = None                  # 1a faixa "larga": [indice, x da linha, inicio, fim, largura da linha]
         acima = []                    # centros dos trechos estreitos acima dela
         for i in range(self.n):
@@ -200,8 +212,14 @@ class DetectorLinha(object):
                     # dele puxava o robo para o braco. A linha fica onde o trecho mais encosta na previsao.
                     x = min(max(previsto, melhor[0] + 0.5 * ref_l), melhor[1] - 0.5 * ref_l)
                     fundido = True
+                # 04/12: a previsao pelo quadro anterior escolhe, mas o escolhido tem de seguir as faixas de baixo
+                # deste quadro: girando atras da linha, a faixa de cima "grudou" num braco do outro lado da imagem
+                espacial = self._prever_espacial(i, validos) if validos else None
                 if tem_referencia and abs(x - previsto) > salto_max:
                     estado = AUSENTE        # salto grande: outra linha ou ruido
+                elif espacial is not None and abs(x - espacial) > salto_max:
+                    estado = AUSENTE
+                    self.x_ant[i] = None    # solta o trecho errado: no proximo quadro a faixa se guia pelas de baixo
                 elif larg > largura_larga or (ref_l is not None and larg > cfg["fator_largo"] * ref_l):
                     estado = LARGO          # linha perpendicular ou marca grande
                 else:
@@ -213,8 +231,10 @@ class DetectorLinha(object):
                      and s[1] - s[0] + 1 <= largura_larga]
             if esq_b and dir_b:
                 xe, xd = max(_centro(s) for s in esq_b), min(_centro(s) for s in dir_b)
-                if xd - xe >= cfg["box_par_min_frac"] * W:
+                meio_vazio = not any(xe < _centro(s) < xd for s in segs)
+                if xd - xe >= cfg["box_par_min_frac"] * W and meio_vazio:
                     meios_box.append(0.5 * (xe + xd) - self.centro_faixa(i, W))
+                    pares_box.append(i)
             # entrada do box (29/11): a linha termina numa borda perpendicular que sai para OS DOIS lados e,
             # acima do miolo dela, nada estreito continua a linha. Cruzamento, X e marca "|": a linha continua.
             # A borda inclinada (robo torto, lente) passa para a faixa de cima: os trechos largos encostados nela
@@ -270,6 +290,11 @@ class DetectorLinha(object):
             box = (not continua and i_b <= cfg["box_faixa_max"] and self.n - 1 - i_b >= 2
                    and x_b - a_b >= lados and b_b - x_b >= lados
                    and b_b - a_b + 1 >= cfg["box_largura_min_frac"] * W)   # borda do box: larga (30/11)
+            # 04/12: chegando torto e deslocado, a borda de entrada aparece inclinada e cortada (curta demais).
+            # Vale tambem: borda larga perto + as duas laterais (par esquerda/direita, nada entre elas) em >= 2
+            # faixas acima dela. Num X ou cruzamento a linha continua entre os bracos: nao e par.
+            if not box and i_b <= cfg["box_faixa_max"]:
+                box = sum(1 for k in pares_box if k > i_b) >= 2   # pares so contam com o meio vazio
 
         frac_escura = float(np.count_nonzero(mascara)) / mascara.size
         return {

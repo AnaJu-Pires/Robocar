@@ -714,3 +714,20 @@ na lateral).
 * Log ganha `box_centro`.
 **Consequências:** 6 testes novos (165).
 
+### D-055 — Box chegando torto e faixa presa num braço durante o giro
+*04/12/2026 · aceita*
+**Contexto:** 4 voltas com a câmera alinhada (`make alinhar`: desvio +0,10 a +0,12; `20261203_210657.csv`, fotos).
+Volta 1 ótima, mas parou por "fim da linha", não por box, um pouco à direita: chegou ao box **deslocado e torto**,
+a borda de entrada apareceu inclinada e cortada (79 px, menos que os 45 % exigidos) e ele seguiu a lateral direita
+(|erro_longe| 0,27). Voltas 2–4 (loop, voltou ao início): numa região com S, X e trechos próximos, **girando** atrás
+da linha, a faixa de cima pegou um braço do outro lado da imagem (perto −0,90, longe +0,72) e, com a previsão pelo
+quadro anterior (D-054), ficou presa nele.
+**Decisão:**
+* Box também pelas **laterais**: borda larga perto (faixa 0 ou 1) e, em ≥ 2 faixas acima dela, um par esquerda/direita
+  com **nada entre eles** (num X ou cruzamento a linha continua entre os braços). Nas fotos de 28/11 a 03/12, com a
+  largura da linha conhecida: as 9 entradas de box reconhecidas (antes, a de 03/12 à noite e a de 04/12 falhavam);
+  os outros acertos ficam dentro do box ou no giro de busca, onde o controle não usa o box.
+* Girando (BUSCANDO), a visão não usa o quadro anterior (`processar(..., sem_historico=True)`); e uma faixa nunca
+  fica longe da continuação das faixas de baixo (se ficar, solta a posição dela).
+**Consequências:** 2 testes novos (167).
+

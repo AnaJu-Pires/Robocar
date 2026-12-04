@@ -170,6 +170,19 @@ class TestEntradaDoBox(unittest.TestCase):
                 .linha([(115, 148), (205, 148)], cor=56, espessura=14))
         self.assertFalse(self._rodar(cena)["box"])
 
+    def test_chegando_torto_e_deslocado_pelas_laterais(self):
+        # 04/12: a borda de entrada apareceu inclinada e cortada (curta); as duas laterais subiam dos lados
+        d = detector(limiar_modo="local")
+        for _ in range(5):
+            d.processar(Cena(brilho=160).linha(vertical(185), cor=56, espessura=20).imagem())
+        cena = (Cena(brilho=160).linha([(185, 180), (185, 172)], cor=56, espessura=20)
+                .linha([(140, 172), (225, 160)], cor=56, espessura=14)        # entrada: curta e torta
+                .linha([(40, 180), (60, 0)], cor=56, espessura=14)            # lateral esquerda
+                .linha([(225, 160), (245, 0)], cor=56, espessura=14))         # lateral direita
+        for _ in range(3):
+            r = d.processar(cena.imagem())
+        self.assertTrue(r["box"])
+
     def test_box_longe_ainda_nao_conta(self):
         # borda na faixa de cima: sem faixas acima para conferir se a linha continua
         cena = (Cena(brilho=160).linha([(160, 180), (160, 96)], cor=56, espessura=20)
@@ -217,6 +230,16 @@ class TestXEmAngulo(unittest.TestCase):
                 piores.append(max(abs(r["erro"]), abs(r["erro_longe"])))
         self.assertTrue(piores)
         self.assertLess(max(piores), 0.12, "seguiu o braco do X")
+
+    def test_girando_a_faixa_de_cima_nao_gruda_em_outro_trecho(self):
+        # 04/12: girando, a faixa de cima pegou um braco do outro lado da imagem e o quadro anterior a prendia la
+        d = detector(limiar_modo="local")
+        d.processar(Cena(brilho=160).linha([(290, 108), (290, 84)], cor=56, espessura=20).imagem(), sem_historico=True)
+        cena = (Cena(brilho=160).linha([(45, 180), (45, 0)], cor=56, espessura=20)
+                .linha([(290, 110), (290, 0)], cor=56, espessura=20))
+        r = d.processar(cena.imagem(), sem_historico=True)
+        self.assertLess(r["erro"], -0.5)
+        self.assertLess(r["erro_longe"], -0.5, "a faixa de cima ficou no outro trecho")
 
     def test_alinhamento_muda_o_centro(self):
         d = DetectorLinha(config(limiar_modo="local")["visao"], CALIBRACAO,
