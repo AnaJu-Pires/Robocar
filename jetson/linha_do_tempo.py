@@ -42,11 +42,12 @@ def _visto(x):
     return texto
 
 
-def explicar(ant, x, cruzamentos=True):
+def explicar(ant, x, cruzamentos=True, continuou=None):
     """Frase para a mudanca de estado ant -> x. cruzamentos false (pista sem cruzamentos): a linha deitada na
-    imagem e so curva fechada, nunca "cruzamento" (controle.cruzamentos, D-061)."""
+    imagem e so curva fechada, nunca "cruzamento" (controle.cruzamentos, D-061). continuou: a camera viu a linha
+    continuar acima da faixa larga pouco antes (coluna cruz_continua, D-071); None = log sem a coluna."""
     de, para = ant["estado"], x["estado"]
-    cz = cruzamentos and x.get("cruzamento") in ("1", "True")
+    cz = cruzamentos and x.get("cruzamento") in ("1", "True") and continuou is not False
     box = x.get("box") in ("1", "True")
     if para == "SEGUINDO" and de == "AGUARDANDO":
         return "LARGADA: " + _visto(x)
@@ -132,10 +133,15 @@ def resumir(arquivo, saida=print, cruzamentos=None):
         saida("\n=== VOLTA %d ===" % n)
         termino = "nao parou (desarmado ou log cortado)"
         avanco = None                        # motivo do AVANCANDO em curso: "box", "cruzamento" ou "reto"
+        t_cont = None                        # ultima vez que a linha continuou acima de uma faixa larga (D-071)
+        tem_coluna = volta[1].get("cruz_continua") not in (None, "")
         for ant, x in zip(volta, volta[1:]):
+            if x.get("cruz_continua") in ("1", "True"):
+                t_cont = _f(x["t"])
             if x["estado"] == ant["estado"]:
                 continue
-            frase = explicar(ant, x, cruzamentos)
+            continuou = (t_cont is not None and _f(x["t"]) - t_cont <= 0.8) if tem_coluna else None
+            frase = explicar(ant, x, cruzamentos, continuou)
             if x["estado"] == "AVANCANDO":
                 avanco = "box" if frase.startswith("ENTRADA") else ("cruzamento" if "CRUZAMENTO" in frase else "reto")
             elif ant["estado"] == "AVANCANDO" and x["estado"] == "SEGUINDO" and avanco == "box":

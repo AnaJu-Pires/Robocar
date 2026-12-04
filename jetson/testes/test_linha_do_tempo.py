@@ -53,6 +53,12 @@ class TestLinhaDoTempo(unittest.TestCase):
         self.assertIn("viu a linha de um lado", frase)
         self.assertIn("direita", frase)
 
+    def test_faixa_larga_sem_continuacao_nao_e_cruzamento(self):
+        ant = linha(1, "SEGUINDO", 0.02, 0.02, 4)
+        x = linha(2, "AVANCANDO", cz="1")
+        self.assertNotIn("CRUZAMENTO", linha_do_tempo.explicar(ant, x, True, continuou=False))
+        self.assertIn("CRUZAMENTO", linha_do_tempo.explicar(ant, x, True, continuou=True))
+
     def test_resumo_mostra_a_reta_confirmada(self):
         volta = [linha(0, "AGUARDANDO")]
         for k, (r, v) in enumerate((("0", 0.3), ("1", 0.7), ("1", 0.7), ("0", 0.4))):

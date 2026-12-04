@@ -971,3 +971,23 @@ a reta confirmada fica em 10–35 % do tempo seguindo, a v média comandada sobe
 teste é quase só curva). Das 16 saídas de reta confirmada, a curva forte (erro ≥ 0,4) chegou entre 0,15 e 1,4 s depois.
 8 testes novos (213). Se sair da linha logo depois das retas: `--ajuste controle.v_reta=0.6`; se estiver estável,
 experimentar `--ajuste controle.v_reta=0.8`.
+
+### D-071 — Pista oficial com cruzamentos e loops: cruzamento só com a linha continuando acima da faixa larga
+*05/12/2026 · aceita*
+**Contexto:** a equipe avisou que a pista oficial pode ter loops, bifurcações e cruzamentos; a pista de teste não tem.
+Com `cruzamentos` false (D-061/D-065), um cruzamento de verdade viraria "curva": seguindo reto, o braço de um lado
+mandaria girar para ele. Com `cruzamentos` true como na pista de casa, toda faixa "larga" conta como cruzamento, e no
+log das 12:42 a linha deitada de uma curva era larga (`cruzamento` = 1) no quadro em que a linha sumiu: o robô teria
+seguido reto (o caso da D-065).
+**Decisão:** a visão passa a dizer se a linha estreita **continua acima da faixa larga**, perto de onde a linha chega
+(`cruzamento_continua`; já era calculado para o box, D-047). Com `controle.cruzamento_exige_continuacao` true
+(competição; padrão false, pista de casa igual a antes), só é cruzamento se isso foi visto nos últimos
+`cruzamento_memoria_s` (0,8 s): aí segue reto pelo critério do cruzamento e ignora a linha dos lados durante esse
+AVANCANDO. Sem isso, a faixa larga é curva/fim: vale o critério da reta (D-065) e, seguindo reto, a linha de um lado
+manda girar para ela. O box preenchido (D-068) deixa de depender de `cruzamentos` false (um X de fita não é mancha
+maciça). `config.json`: `cruzamentos` true + `cruzamento_exige_continuacao` true. Log ganha `cruz_continua`; o
+`make decisoes` só fala em cruzamento quando a linha continuou.
+**Consequências:** nos 3 logs de 05/12 as decisões repetidas pelo controle novo são as mesmas (os logs não têm a coluna
+nova: nenhuma faixa larga conta como cruzamento). Cruzamento, X, curva deitada e box testados em imagens sintéticas;
+falta ver num cruzamento de fita de verdade. 7 testes novos (220). Se na pista de teste ele seguir reto onde era curva:
+`--ajuste controle.cruzamentos=false`.

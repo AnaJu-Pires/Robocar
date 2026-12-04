@@ -408,6 +408,7 @@ class DetectorLinha(object):
                 self.x_ant = [None] * self.n  # permite readquirir a linha em qualquer posicao
 
         box = False
+        continua = False
         if borda is not None:
             i_b, x_b, a_b, b_b, ref_b = borda
             # metade da distancia ate a ponta mais perto (laterais do box ficam fora), no minimo 2 larguras da linha
@@ -442,6 +443,9 @@ class DetectorLinha(object):
             "inclinacao": inclinacao,      # variacao de x por faixa (normalizada)
             "n_validos": len(validos),
             "cruzamento": any(p[3] == LARGO for p in pontos),
+            # faixa larga com a linha estreita continuando acima dela, perto de onde a linha chega: cruzamento de
+            # verdade (a linha deitada de uma curva ou a borda do box nao continuam). D-071
+            "cruzamento_continua": bool(continua),
             "box_centro": (float(np.mean(meios_box)) / cx) if meios_box else None,   # meio entre as laterais
             "box": box,                    # a linha termina numa borda perpendicular perto (entrada do box)
             "varias_linhas": varias_linhas,

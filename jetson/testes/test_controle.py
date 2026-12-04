@@ -683,3 +683,66 @@ class TestVelocidadePelaPista(unittest.TestCase):
             _, _, info = c.atualizar(det(0.0, 0.0), 0.017 * (k + 1))
         self.assertFalse(c.reta)
         self.assertAlmostEqual(info["v"], cfg["controle"]["v_max"], delta=1e-6)
+
+
+class TestCruzamentosNaPistaOficial(unittest.TestCase):
+    """D-071: a pista oficial pode ter cruzamentos e loops; config.json da competicao (cruzamentos true, exigindo
+    ver a linha continuar acima da faixa larga)."""
+
+    def setUp(self):
+        self.cfg = configuracao.carregar_config()
+        self.c = controle.Controlador(self.cfg["controle"], self.cfg["parada"])
+        self.c.iniciar(0.0)
+
+    def _reto(self, t0=1.0, n=10):
+        for k in range(n):
+            self.c.atualizar(det(0.03, 0.02), t0 + 0.017 * k)
+        return t0 + 0.017 * n
+
+    def test_cruzamento_visto_segue_reto_e_ignora_os_bracos(self):
+        t = self._reto()
+        for k in range(4):                                      # faixa larga com a linha continuando acima
+            d = det(0.05, 0.02, cruzamento=True)
+            d["cruzamento_continua"] = True
+            self.c.atualizar(d, t + 0.017 * k)
+        self.c.atualizar(det(None, cruzamento=True), t + 0.1)
+        self.assertEqual(self.c.estado, controle.AVANCANDO)
+        for k in range(4):                                      # braco do cruzamento a direita
+            self.c.atualizar(det(0.64, 0.64, n_validos=1), t + 0.12 + 0.017 * k)
+        self.assertEqual(self.c.estado, controle.AVANCANDO)
+
+    def test_faixa_larga_sem_continuacao_e_curva(self):
+        # saindo de uma curva com a linha deitada ("larga") e sem nada acima: nao segue reto como cruzamento
+        for k in range(8):
+            self.c.atualizar(det(0.3, 0.45), 1.0 + 0.03 * k)
+        self.c.atualizar(det(None, cruzamento=True), 1.3)
+        self.assertEqual(self.c.estado, controle.BUSCANDO)
+        self.assertGreater(self.c.ultimo_lado, 0)
+
+    def test_reta_que_acaba_numa_curva_gira_para_a_linha_ao_lado(self):
+        t = self._reto()
+        self.c.atualizar(det(None, cruzamento=True), t)          # linha deitada, sem continuacao
+        self.assertEqual(self.c.estado, controle.AVANCANDO)
+        for k in range(3):
+            self.c.atualizar(det(0.64, 0.64, n_validos=1), t + 0.05 + 0.017 * k)
+        self.assertEqual(self.c.estado, controle.BUSCANDO)
+        self.assertGreater(self.c.ultimo_lado, 0)
+
+    def test_memoria_do_cruzamento_expira(self):
+        t = self._reto()
+        d = det(0.03, 0.02, cruzamento=True)
+        d["cruzamento_continua"] = True
+        self.c.atualizar(d, t)
+        t = self._reto(t + 0.02, n=80)                           # 1,4 s depois, outra faixa larga sem continuacao
+        self.c.atualizar(det(None, cruzamento=True), t)
+        self.assertEqual(self.c.estado, controle.AVANCANDO)
+        self.assertFalse(self.c.avanco_cruz)
+
+    def test_box_cheio_vale_com_cruzamentos(self):
+        for k in range(150):
+            self.c.atualizar(det(0.0), 1.0 + 0.017 * k)
+        for k in range(3):
+            d = det(None)
+            d.update(box_cheio=True, box_centro=0.05)
+            self.c.atualizar(d, 3.6 + 0.017 * k)
+        self.assertTrue(self.c.no_box)

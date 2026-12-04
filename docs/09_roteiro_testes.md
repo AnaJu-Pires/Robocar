@@ -279,6 +279,11 @@ enquanto ele completar a volta. Quando começar a perder a linha nas curvas fech
 Vários de uma vez: `OPCOES="--ajuste controle.v_max=0.5 --ajuste controle.severidade_max=0.45"`. O valor que der
 certo vai para o `config.json`. Não ajuste para uma curva específica: o mesmo código tem de servir em qualquer pista.
 
+Desde a D-070 a velocidade máxima da **reta confirmada** é `controle.v_reta` (0,70); `v_max` (0,50) vale fora dela. O
+`--- RESUMO` mostra quanto tempo ele andou em reta confirmada. Para correr mais nas retas: `--ajuste controle.v_reta=0.8`;
+se sair da linha logo depois de uma reta: `--ajuste controle.v_reta=0.6`. Na pista de teste (sem cruzamentos), se ele
+seguir reto onde era curva: `--ajuste controle.cruzamentos=false` (D-071).
+
 ## Entender as decisões de uma volta (D-058)
 
 Depois das voltas, na Jetson (não precisa do robô na pista):

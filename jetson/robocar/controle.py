@@ -123,6 +123,8 @@ class Controlador(object):
         self.sev_pico = 0.0     # severidade que vale para a velocidade (segura o pico e cai aos poucos)
         self.t_sev = None
         self.reta = False       # reta confirmada no ultimo quadro (log/testes)
+        self.t_cruz = None      # ultimo instante em que viu um cruzamento com a linha continuando acima (D-071)
+        self.avanco_cruz = False   # o AVANCANDO atual comecou logo depois de ver esse cruzamento
         self.hist_erros = []    # |erro| e |erro_longe| dos ultimos quadros seguindo (cruzamento x curva)
         self.quadros_linha = 0  # quadros seguidos com a linha confirmada, enquanto perdida
         self.cont_box = 0       # quadros seguidos vendo a entrada do box
@@ -198,6 +200,8 @@ class Controlador(object):
         if self.estado in (AGUARDANDO, PARADO):
             return 0.0, 0.0, info
 
+        if det.get("cruzamento_continua"):
+            self.t_cruz = t
         if self._chegou(det, t):
             self.parar("chegada (marca)")
             return 0.0, 0.0, info
@@ -208,7 +212,7 @@ class Controlador(object):
                          and self.estado in (SEGUINDO, AVANCANDO) and self._box_plausivel(det, t))
             # 05/12 (pista oficial: linha continua, sem cruzamentos): chegando pelo grampo, o box preenchido enchia a
             # imagem durante o giro de busca e nao era reconhecido. Mancha macica sem linha fina a vista, seguida
-            cheio = bool(det.get("box_cheio") and not self.c.get("cruzamentos", True)
+            cheio = bool(det.get("box_cheio")
                          and det.get("n_validos", 0) == 0 and t - self.t_inicio >= self.c["box_tempo_minimo_s"]
                          and self.estado in (SEGUINDO, AVANCANDO, BUSCANDO))
             self.cont_cheio = self.cont_cheio + 1 if cheio else 0
@@ -354,7 +358,7 @@ class Controlador(object):
         de sempre. 05/12: ele via a pista a direita por 8 s e seguia reto, porque seguindo reto so vale linha
         perto do centro (os bracos de cruzamento, que essa pista nao tem)."""
         e = det.get("erro")
-        if (self.estado != AVANCANDO or self.c.get("cruzamentos", True) or e is None
+        if (self.estado != AVANCANDO or self._ignora_lados() or e is None
                 or abs(e) <= self.c.get("readquirir_centro", 1.0)):
             self.quadros_lado = 0
             return False
@@ -369,6 +373,21 @@ class Controlador(object):
         self.t_perdeu = t
         self.ladeou += 1
         return True
+
+    def _exige_continuacao(self):
+        return self.c.get("cruzamentos", True) and self.c.get("cruzamento_exige_continuacao", False)
+
+    def _cruzamento_recente(self, t):
+        return self.t_cruz is not None and t - self.t_cruz <= self.c.get("cruzamento_memoria_s", 0.0)
+
+    def _ignora_lados(self):
+        """Seguindo reto sem linha, a linha de um lado e o braco de um cruzamento (ignora) ou a curva (gira)?
+        Sem cruzamentos: curva. Com cruzamentos (pista de casa): braco. D-071 (pista oficial: pode ter cruzamentos,
+        loops e curvas com a linha deitada): braco so se o AVANCANDO comecou logo depois de ver a linha continuar
+        do outro lado de uma faixa larga."""
+        if not self.c.get("cruzamentos", True):
+            return False
+        return self.avanco_cruz or not self._exige_continuacao()
 
     def _linha_confirmada(self, det):
         """Erro da visao, ou None. Com a linha perdida (BUSCANDO/AVANCANDO), uma deteccao so conta depois
@@ -416,7 +435,10 @@ class Controlador(object):
         lim = self.c["reto_max_erro"]
         if self.c["avanco_s"] <= 0:
             return False
-        if det.get("cruzamento") and self.c.get("cruzamentos", True):   # 29/11: marca "|" antes da curva
+        # D-071: na pista oficial so e cruzamento se a linha continuou acima da faixa larga nos ultimos quadros
+        # (12:42 de 05/12: a linha deitada de uma curva tambem e "larga" e mandava seguir reto)
+        if (det.get("cruzamento") and self.c.get("cruzamentos", True)    # 29/11: marca "|" antes da curva
+                and (self._cruzamento_recente(t) or not self._exige_continuacao())):
             lim_c = self.c["reto_max_erro_cruzamento"]
             # 03/12: no fim da curva fechada a linha ficou deitada (largo = "cruzamento") e so 1 faixa: o ultimo
             # erro era -0,43, mas o longe vinha em -0,7 ha meio segundo. Vale o pior dos ultimos quadros
@@ -435,6 +457,7 @@ class Controlador(object):
             self.estado = AVANCANDO
             self.t_perdeu = t
             self.d_perdeu = self.dist
+            self.avanco_cruz = self._cruzamento_recente(t)
         dt = t - self.t_perdeu
         if self.dist is not None and self.d_perdeu is not None and c["avanco_cm"] > 0 and c["box_cm"] > 0:
             # pelo encoder; o tempo maximo e so seguranca (encoder parado, robo encostado em algo)

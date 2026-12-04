@@ -140,6 +140,10 @@ PADRAO = {
                                       #   restava a ponta da linha em +0,21 por 12 quadros; 0,25 s antes, +0,62 (D-065)
         "cruzamentos": True,          # false = pista SEM cruzamentos (05/12): linha deitada nunca e "cruzamento a
                                       #   seguir reto"; perdeu a linha numa curva -> gira atras dela (D-061)
+        "cruzamento_exige_continuacao": False,  # com cruzamentos: so e cruzamento (segue reto, ignora os bracos dos
+        "cruzamento_memoria_s": 0.8,  #   lados) se a visao viu a linha continuar acima da faixa larga nos ultimos
+                                      #   cruzamento_memoria_s; senao a faixa larga e a linha deitada de uma curva e a
+                                      #   linha de um lado manda girar para ela. Pista oficial: true (D-071)
         "reto_max_erro_cruzamento": 0.5,  # linha some num cruzamento: segue reto so se |erro| e |erro_longe| ate
                                       #   isso; acima, era curva (marca logo antes da curva, 29/11) -> BUSCANDO
         "avanco_s": 1.65,             # AVANCANDO: segue reto ate isso sem linha e para ("fim da linha" = box).

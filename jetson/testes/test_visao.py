@@ -131,6 +131,25 @@ class TestLimiarLocal(unittest.TestCase):
         x = Cena(brilho=160).linha(vertical(160), cor=56).linha([(60, 180), (260, 60)], cor=56).imagem()
         self.assertAlmostEqual(d.processar(x)["erro"], 0.0, delta=0.06)
 
+    def test_cruzamento_continua_so_quando_a_linha_segue_acima(self):
+        # D-071: cruzamento de verdade = a linha continua do outro lado da faixa larga; curva deitada e box nao
+        def ver(cena):
+            d = detector(limiar_modo="local")
+            for _ in range(5):
+                d.processar(Cena(brilho=160).linha(vertical(160), cor=56, espessura=20).imagem())
+            return d.processar(cena.imagem())
+        cruz = Cena(brilho=160).linha(vertical(160), cor=56, espessura=20).linha([(0, 140), (320, 140)], cor=56)
+        x = Cena(brilho=160).linha(vertical(160), cor=56, espessura=20).linha([(40, 175), (300, 100)], cor=56)
+        curva = (Cena(brilho=160).linha([(160, 180), (160, 140)], cor=56, espessura=20)
+                 .linha([(160, 140), (320, 135)], cor=56, espessura=20))
+        box = (Cena(brilho=160).linha([(160, 180), (160, 148)], cor=56, espessura=20)
+               .linha([(70, 148), (250, 148)], cor=56, espessura=14).linha([(70, 148), (60, 0)], cor=56, espessura=14)
+               .linha([(250, 148), (260, 0)], cor=56, espessura=14))
+        self.assertTrue(ver(cruz)["cruzamento_continua"])
+        self.assertTrue(ver(x)["cruzamento_continua"])
+        self.assertFalse(ver(curva)["cruzamento_continua"])
+        self.assertFalse(ver(box)["cruzamento_continua"])
+
 
 class TestEntradaDoBox(unittest.TestCase):
     """29/11/2026: a linha termina na borda de um box desenhado com fita; dentro dele o contorno virava
