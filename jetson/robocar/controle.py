@@ -112,6 +112,8 @@ class Controlador(object):
         self.ult_erro = 0.0  # ultimo erro perto/longe vistos (decide AVANCANDO x BUSCANDO)
         self.ult_erro_longe = 0.0
         self.t_busca = None     # ultimo instante em BUSCANDO
+        self.t_giro = None      # inicio do giro atual da busca (muda ao inverter o lado)
+        self.busca_invertida = False
         self.quadros_lado = 0   # AVANCANDO (sem cruzamentos): quadros seguidos com a linha de um lado
         self.lado_visto = 1.0
         self.ladeou = 0         # quantas vezes trocou AVANCANDO por BUSCANDO assim (log/testes)
@@ -494,7 +496,17 @@ class Controlador(object):
         if self.estado != BUSCANDO:
             self.estado = BUSCANDO
             self.t_perdeu = t
+            self.t_giro = t
+            self.busca_invertida = False
         self.t_busca = t
+        # D-073: 05/12, as 6 mortes por "linha perdida" das 3 sessoes foram a busca esgotando o tempo, 5 delas girando
+        # para a esquerda (em volta da roda esquerda freada, que nao da re e travava o giro). Sem achar a linha em
+        # busca_inverter_s, gira uma vez para o outro lado (o giro para a direita anda); a rampa recomeca
+        inv = self.c.get("busca_inverter_s", 0.0)
+        if inv > 0 and not self.busca_invertida and t - self.t_perdeu > inv:
+            self.busca_invertida = True
+            self.ultimo_lado = -self.ultimo_lado
+            self.t_giro = t
         if t - self.t_perdeu > self.c["tempo_busca_s"]:
             self.parar("linha perdida")
             return 0.0, 0.0, info
@@ -506,7 +518,8 @@ class Controlador(object):
         # busca_rampa por s ate busca_v_max (a esquerda nao tem encoder para o destravar nesse giro)
         rampa = self.c.get("busca_rampa", 0.0)
         if rampa > 0:
-            extra = rampa * max(0.0, t - self.t_perdeu - self.c.get("busca_rampa_apos_s", 0.0))
+            extra = rampa * max(0.0, t - (self.t_giro if self.t_giro is not None else self.t_perdeu)
+                                - self.c.get("busca_rampa_apos_s", 0.0))
             vb = min(max(vb, self.c.get("busca_v_max", vb)), vb + extra)
         # 05/12 (pista oficial): a roda esquerda nao dava re (encoder parado ate com -0,90) e o giro para a
         # esquerda nao girava. busca_roda_dentro 0: a roda de dentro fica freada e o robo gira em volta dela

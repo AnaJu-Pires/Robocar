@@ -198,6 +198,7 @@ PADRAO = {
         "busca_rampa": 0.0,           # sem achar a linha em busca_rampa_apos_s, a roda de fora do giro ganha isso
         "busca_rampa_apos_s": 0.3,    #   por s ate busca_v_max (0 = desligado). 05/12: no grampo, girando em volta
         "busca_v_max": 0.75,          #   da roda freada com a outra a 0,40, ficou 1,5 s sem sair do lugar (D-070)
+        "busca_inverter_s": 0.0,      # sem achar a linha nisso, a busca inverte o lado (uma vez; 0 = nunca). D-073
         "tempo_busca_s": 1.5,         # linha perdida por mais tempo -> PARADO
         "readquirir_faixas": 2,       # linha perdida (BUSCANDO/AVANCANDO): so volta a seguir com a linha em
         "readquirir_quadros": 2,      #   >= N faixas por >= M quadros seguidos. 28/11: o robo "achava" a linha

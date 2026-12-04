@@ -3,6 +3,8 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Corrigido (05/12/2026, D-073: curvas fechadas)
+- Busca da linha: até 3 s (`tempo_busca_s`), inverte o lado uma vez em 1,2 s (`busca_inverter_s`) e ganha força mais cedo (`busca_rampa` 1,0/s a partir de 0,15 s). As 6 mortes por "linha perdida" de 05/12 foram buscas esgotando 1,5 s, 5 delas girando para a esquerda. 2 testes novos (224).
 ### Adicionado (05/12/2026, D-072: física da curva)
 - Giro proporcional à velocidade acima de `v_max` (`controle.giro_pela_velocidade`, ω = v·κ): na reta confirmada a 0,70 as curvas abertas não ficam mais largas. Contas de aerodinâmica (desprezível) e de limite de curva na D-072. 2 testes novos (222).
 ### Alterado (05/12/2026, D-071: cruzamentos na pista oficial)

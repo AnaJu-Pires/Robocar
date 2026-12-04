@@ -778,3 +778,39 @@ class TestGiroPelaVelocidade(unittest.TestCase):
             ra = a.atualizar(det(-0.5, -0.8), 0.017 * (k + 1))
             rb = b.atualizar(det(-0.5, -0.8), 0.017 * (k + 1))
         self.assertEqual(ra[:2], rb[:2])
+
+
+class TestBuscaInverte(unittest.TestCase):
+    """D-073: a busca dura ate tempo_busca_s e, sem achar a linha em busca_inverter_s, gira para o outro lado."""
+
+    def setUp(self):
+        self.cfg = configuracao.carregar_config()
+        self.cc = self.cfg["controle"]
+        self.c = controle.Controlador(self.cc, self.cfg["parada"])
+        self.c.iniciar(0.0)
+        for k in range(5):
+            self.c.atualizar(det(-0.6, -0.9), 1.0 + 0.017 * k)       # grampo para a esquerda
+
+    def test_inverte_uma_vez_e_desiste_no_tempo(self):
+        t, lados = 1.1, []
+        while t < 1.1 + self.cc["tempo_busca_s"] + 0.2 and self.c.estado != controle.PARADO:
+            esq, dir_, _ = self.c.atualizar(det(None), t)
+            lados.append((round(t - 1.1, 2), "E" if dir_ > esq else "D", max(esq, dir_)))
+            t += 0.017
+        self.assertEqual(self.c.estado, controle.PARADO)
+        self.assertEqual(lados[0][1], "E")
+        trocas = [i for i in range(1, len(lados)) if lados[i][1] != lados[i - 1][1]]
+        self.assertEqual(len(trocas), 1)
+        t_troca, _, forca = lados[trocas[0]]
+        self.assertAlmostEqual(t_troca, self.cc["busca_inverter_s"], delta=0.05)
+        self.assertAlmostEqual(forca, self.cc["v_busca"], delta=0.02)    # a rampa recomeca no lado novo
+        self.assertGreaterEqual(lados[-1][0], self.cc["tempo_busca_s"] - 0.05)
+
+    def test_acha_a_linha_do_lado_novo(self):
+        t = 1.1
+        while t < 1.1 + self.cc["busca_inverter_s"] + 0.1:
+            self.c.atualizar(det(None), t)
+            t += 0.017
+        for k in range(3):
+            self.c.atualizar(det(0.7, 0.8, n_validos=3), t + 0.017 * k)
+        self.assertEqual(self.c.estado, controle.SEGUINDO)

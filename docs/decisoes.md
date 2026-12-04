@@ -1016,3 +1016,18 @@ v / `v_max`; abaixo, nada muda (curvas fechadas e grampos como na D-067). Na ret
 limite `roda_fora_max` (a correção ali é pequena e precisa de espaço para os dois lados).
 **Consequências:** 2 testes novos (222). Limitar a velocidade pelo raio medido (√(a·R)) precisa da geometria do chão na
 imagem; fica para depois do reconhecimento guiado.
+
+### D-073 — Busca mais longa, com troca de lado e rampa mais cedo
+*05/12/2026 · aceita*
+**Contexto:** a equipe disse que o robô vai mal principalmente em curvas fechadas, perdendo a linha. Contando todas as
+buscas (BUSCANDO) dos logs das 13:02 e 13:32: 30 buscas; as que acharam a linha levaram 0,04–1,0 s (a maioria
+0,3–0,9 s), quase sempre depois de o erro de perto andar até a borda (|erro| > 0,75) com uma faixa só. Todas as 6
+mortes por "linha perdida" foram a busca esgotando os 1,5 s; 5 delas girando para a esquerda, em volta da roda esquerda
+freada (ela não dá ré; nas fotos 0149–0152 o robô não saiu do lugar). Girando para a direita o encoder mostra o robô
+girando rápido.
+**Decisão:** `controle.busca_inverter_s` (competição 1,2 s; 0 = nunca): sem achar a linha nesse tempo, a busca inverte
+o lado uma vez e a rampa de força (D-070) recomeça. `tempo_busca_s` 1,5 → 3,0 s no `config.json` (parar perde a volta
+de qualquer jeito). Rampa mais cedo e mais forte: `busca_rampa_apos_s` 0,25 → 0,15 s, `busca_rampa` 0,8 → 1,0/s (até
+`busca_v_max` 0,75).
+**Consequências:** 2 testes novos (224). Fica a conferir na pista se o giro para a esquerda anda com 0,75 na roda
+direita; se não andar, é mecânica/elétrica da roda esquerda (pedido de teste de bancada em aberto).
