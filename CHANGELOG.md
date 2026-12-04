@@ -3,6 +3,8 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Adicionado (05/12/2026, D-076: freio de entrada)
+- Saindo rápido de uma reta para uma curva, a roda de dentro pode ir a 0 (= freio) por `controle.freio_entrada_s` (competição 0,5 s): no log de 16:19 o robô passou direto no grampo a 60–70 cm/s com a roda de dentro a 0,15; em 16:05, freando com ela, caiu de ~78 para ~10 cm/s em 0,3 s e fez a curva. Depois do freio volta a 0,15 (não trava). `make decisoes` mostra o lado certo do giro de busca. 4 testes novos (232).
 ### Corrigido (05/12/2026, D-075: "o carrinho enlouqueceu")
 - A D-074 levava uma roda a 1,0 nas curvas e na busca: o "travado pela câmera" disparava em curva de raio constante, o destravar agia com a roda de dentro devagar (o encoder esquerdo quase não conta) e a roda de dentro da busca acompanhava a rampa (arcos largos e rápidos). `trava_visao_s` 0 no `config.json`, novo `controle.destravar_roda_min` (competição 0,25), roda de dentro da busca fixa em `busca_roda_dentro` × `v_busca`, `v_min` 0,26 e `severidade_max` 0,4 de volta. "TRAVADO virando" do resumo exige o erro de longe parado também. 1 teste novo (228).
 ### Corrigido (05/12/2026, D-074: robô travado nas curvas)

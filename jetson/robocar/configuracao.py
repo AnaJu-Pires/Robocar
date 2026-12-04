@@ -163,6 +163,9 @@ PADRAO = {
                                       #   ~1 cm em cima da borda numa de 3 voltas -> 37,5 (D-048)
         "avanco_max_s": 8.0,          # com encoder: seguranca, AVANCANDO nunca passa disso (a v_avanco 0,10 ele
                                       #   andou ~7,5 cm/s em 29/11: 36 cm ~ 5 s)
+        "freio_entrada_s": 0.0,       # D-076: depois de a velocidade comandada cair freio_entrada_queda abaixo do
+        "freio_entrada_v": 0.55,      #   maximo dos ultimos 0,3 s (se ele era >= freio_entrada_v: saindo rapido de
+        "freio_entrada_queda": 0.15,  #   uma reta), a roda de dentro pode ir a 0 (= freio) por freio_entrada_s. 0 = nao
         "trava_visao_s": 0.0,         # travado pela camera (D-074): virando forte e o erro de perto parado (ate
         "trava_visao_tol": 0.02,      #   trava_visao_tol) por trava_visao_s -> soma forca as rodas (destravar_taxa
         "trava_visao_max": 0.3,       #   por s, ate trava_visao_max). 0 = desligado

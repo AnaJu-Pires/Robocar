@@ -60,10 +60,10 @@ def explicar(ant, x, cruzamentos=True, continuou=None):
             return "linha sumiu num CRUZAMENTO vindo reto: segue reto (avanco_cm) esperando a linha voltar a frente"
         return "linha sumiu indo reto: segue reto (fim da linha / box sem contorno)"
     if para == "BUSCANDO" and de == "AVANCANDO":
-        lado = "direita" if (_f(x["esq"]) or 0) > 0 else "esquerda"
+        lado = "direita" if (_f(x["esq"]) or 0) > (_f(x["dir"]) or 0) else "esquerda"   # D-076: as duas rodas >= 0 na busca
         return "seguindo reto, viu a linha de um lado (era curva): GIRA para a %s (D-065)" % lado
     if para == "BUSCANDO":
-        lado = "direita" if (_f(x["esq"]) or 0) > 0 else "esquerda"
+        lado = "direita" if (_f(x["esq"]) or 0) > (_f(x["dir"]) or 0) else "esquerda"   # D-076: as duas rodas >= 0 na busca
         motivo = "num cruzamento, mas vinha virando" if cz else "numa curva"
         return "linha sumiu %s: GIRA para a %s (ultimo lado em que a viu)" % (motivo, lado)
     if para == "SEGUINDO":

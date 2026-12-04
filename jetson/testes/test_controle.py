@@ -868,3 +868,45 @@ class TestCurvaSemTravar(unittest.TestCase):
             e = -0.3 + 0.25 * ((k % 30) / 30.0)
             esq, dir_, info = self.c.atualizar(det(e, -0.6), 1.0 + 0.017 * k, 100.0 + 0.5 * k)
         self.assertEqual(self.c.trava_visao, 0.0)
+
+
+class TestFreioDeEntrada(unittest.TestCase):
+    """D-076: 05/12 16:19, saindo da reta a ~85 cm/s com a roda de dentro a 0,15 ele passou direto em todos os
+    grampos; em 16:05, com ela em 0 (= freio), caiu para ~10 cm/s em 0,3 s e fez a curva."""
+
+    def setUp(self):
+        self.cfg = configuracao.carregar_config()
+        self.cc = self.cfg["controle"]
+        self.c = controle.Controlador(self.cc, self.cfg["parada"])
+        self.c.iniciar(0.0)
+
+    def _reta_e_grampo(self):
+        t = 0.0
+        for k in range(120):                      # 2 s de reta: chega a v_reta
+            t = 0.017 * k
+            self.c.atualizar(det(0.0, 0.0), t)
+        self.assertTrue(self.c.reta)
+        cmds = []
+        for k in range(60):                       # grampo para a esquerda
+            t += 0.017
+            e = max(-0.5, -0.03 * k)
+            cmds.append((t,) + self.c.atualizar(det(e, -0.9), t)[:2])
+        return cmds
+
+    def test_saindo_rapido_da_reta_a_roda_de_dentro_freia(self):
+        cmds = self._reta_e_grampo()
+        self.assertEqual(self.c.freios, 1)
+        self.assertTrue(any(esq == 0.0 for _, esq, _ in cmds), "roda de dentro em 0 = freio")
+
+    def test_freio_so_dura_freio_entrada_s(self):
+        cmds = self._reta_e_grampo()
+        t_ini = next(t for t, esq, _ in cmds if esq == 0.0)
+        for t, esq, dir_ in cmds:
+            if t > t_ini + self.cc["freio_entrada_s"] + 0.02:
+                self.assertGreaterEqual(esq, self.cc["roda_dentro_min"] - 1e-9, "depois volta a 0,15: nao trava")
+
+    def test_curva_sem_vir_rapido_nao_freia(self):
+        for k in range(120):
+            esq, dir_, _ = self.c.atualizar(det(-0.3, -0.8), 0.017 * k)
+            self.assertGreaterEqual(min(esq, dir_), self.cc["roda_dentro_min"] - 1e-9)
+        self.assertEqual(self.c.freios, 0)

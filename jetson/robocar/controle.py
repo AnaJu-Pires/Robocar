@@ -135,6 +135,9 @@ class Controlador(object):
         self.sev_pico = 0.0     # severidade que vale para a velocidade (segura o pico e cai aos poucos)
         self.t_sev = None
         self.reta = False       # reta confirmada no ultimo quadro (log/testes)
+        self.hist_v = []        # (t, v comandada) seguindo, ultimos 0,3 s (freio de entrada, D-076)
+        self.t_freio = None     # inicio do ultimo freio de entrada
+        self.freios = 0
         self.e_trava = None     # D-074: erro de perto de referencia e desde quando nao muda (robo travado na curva)
         self.t_trava = None
         self.trava_visao = 0.0  # forca extra que o "travado pela camera" esta somando agora
@@ -302,6 +305,7 @@ class Controlador(object):
         if a > 0 and self.t_v is not None and v > self.v_ant:
             v = min(v, self.v_ant + a * max(0.0, t - self.t_v))
         self.v_ant, self.t_v = v, t
+        dentro_min = c["roda_dentro_min"] if not self._freio_de_entrada(v, t) else 0.0
 
         self.ult_erro, self.ult_erro_longe = erro, erro_longe
         self.hist_erros = (self.hist_erros + [max(abs(erro), abs(erro_longe))])[-self.c["reto_historico_quadros"]:]
@@ -322,8 +326,8 @@ class Controlador(object):
         # o que faltar a ela vai para a de FORA, mantendo a diferenca 2u. 29/11: limitar |u| a 0,7 x v deixava
         # o robo sem forca para virar depois de frear para a curva (v_min 0,10 -> u <= 0,07) e ele saia da linha
         dentro = min(esq, dir_)
-        if dentro < c["roda_dentro_min"]:
-            extra = c["roda_dentro_min"] - dentro
+        if dentro < dentro_min:
+            extra = dentro_min - dentro
             esq, dir_ = esq + extra, dir_ + extra
         # 05/12 (pista oficial): o que faltava a roda de dentro ia para a de fora, que chegava a 0,86 nas curvas
         # fechadas contra 0,49 na reta: "acelera na curva e desacelera na reta". A de fora nunca passa disso
@@ -339,6 +343,25 @@ class Controlador(object):
             esq, dir_ = esq / m, dir_ / m
         info["v"], info["u"] = v, u
         return esq, dir_, info
+
+    def _freio_de_entrada(self, v, t):
+        """D-076: saindo rapido de uma reta para uma curva, a roda de dentro pode ir a 0, que na ESP32 armada e FREIO.
+        05/12 16:05 (roda de dentro em 0): saiu da reta a ~78 cm/s e o encoder caiu para ~10 cm/s em 0,3 s; fez o
+        grampo. 16:19 (roda de dentro >= 0,15, so menos PWM, sem frear): seguiu a 60-70 cm/s e perdeu a linha nas 4
+        saidas de reta. Freada o tempo todo, o robo travava nas curvas lentas (D-074): vale so por freio_entrada_s
+        depois de a velocidade comandada cair freio_entrada_queda abaixo do maximo recente (>= freio_entrada_v)."""
+        c = self.c
+        dur = c.get("freio_entrada_s", 0.0)
+        if dur <= 0:
+            return False
+        self.hist_v = [(tt, vv) for tt, vv in self.hist_v if t - tt <= 0.3] + [(t, v)]
+        alto = max(vv for _, vv in self.hist_v)
+        if (alto >= c.get("freio_entrada_v", 0.55) and v <= alto - c.get("freio_entrada_queda", 0.15)
+                and (self.t_freio is None or t - self.t_freio > dur)):
+            self.t_freio = t
+            self.freios += 1
+            self.hist_v = [(t, v)]       # so volta a disparar depois de acelerar de novo
+        return self.t_freio is not None and t - self.t_freio <= dur
 
     def _travado_pela_camera(self, erro, esq, dir_, t):
         """D-074: 05/12 16:05, numa curva com a roda de dentro em 0 o robo ficou 15 s parado (fotos 0133-0160 iguais,
@@ -528,6 +551,7 @@ class Controlador(object):
         self.d_longe = 0.0
         self.hist_reta = []
         self.reta = False
+        self.hist_v = []
 
     def _buscar(self, t, info):
         if self.estado != BUSCANDO:

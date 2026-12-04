@@ -1061,7 +1061,7 @@ mantém a proporção das rodas. 3 testes novos, 3 atualizados (227). Se nas cur
 
 ### D-075 — Desfaz a força extra da D-074 nas curvas e na busca ("o carrinho enlouqueceu")
 *05/12/2026 · aceita (desfaz parte da D-074)*
-**Contexto:** com a D-074 o robô "saiu andando que nem um louco, sem seguir linha nenhuma" (sem log da volta ainda).
+**Contexto:** com a D-074 o robô "saiu andando que nem um louco, sem seguir linha nenhuma" (log `20261204_161947.csv`, analisado na D-076).
 Repetindo o controle da D-074 sobre os logs de 05/12 (13:32, 13:58, 16:05), ele mandaria uma roda a **1,0** em
 centenas de quadros onde o log tinha no máximo 0,70–0,75: 1154 quadros seguindo e 46 buscando na volta 2 de 16:05;
 na busca, até 94 quadros por volta (os logs nunca passaram de 0,75). Três causas, todas da D-074:
@@ -1086,3 +1086,25 @@ na busca, até 94 quadros por volta (os logs nunca passaram de 0,75). Três caus
 **Consequências:** o controle novo sobre os mesmos logs nunca passa de 0,76 em nenhuma roda (seguindo, buscando ou
 seguindo reto) e não soma força nenhuma; a roda de dentro continua ≥ 0,15. 1 teste novo, 2 atualizados (228). Fica
 a conferir na pista se ainda trava em alguma curva com a roda de dentro a 0,15 (13:02/13:32 andavam).
+
+### D-076 — Freio de entrada: saindo rápido de uma reta, a roda de dentro pode frear por um instante
+*05/12/2026 · aceita*
+**Contexto:** `20261204_161947.csv` (2 voltas com a D-074, "o carrinho enlouqueceu"). Nas duas voltas a reta da largada
+foi a ~85 cm/s (`v_reta` 0,70) e, no grampo para a esquerda aos ~118 cm, a velocidade comandada caiu para 0,30 com a
+roda de dentro a 0,15, mas o encoder continuou a 60–70 cm/s: menos PWM não freia, o robô segue embalado. Passou direto
+(fotos 0006–0007) e as buscas em arcos (D-075) completaram o "louco". As 4 saídas de reta rápida das 2 voltas perderam
+a linha. O mesmo grampo em 16:05, com a roda de dentro em 0 (D-067), que na ESP32 armada é **freio**: o encoder caiu de
+~78 para ~10 cm/s em 0,3 s e ele fez a curva; das 9 saídas de reta de 16:05, só 1 perdeu a linha. O problema da D-067 era
+a roda freada o tempo todo: em curva lenta o robô travava (D-074). O box em que ele parou nas duas voltas era o de
+verdade (igual às fotos 0172–0176 de 13:39). O resumo do `make decisoes` dizia "GIRA para a direita" em toda busca: ele
+olhava só se a roda esquerda era > 0, e desde a D-066 as duas são.
+**Decisão:**
+- `controle.freio_entrada_s` (competição 0,5 s; 0 = desligado): quando a velocidade comandada cai
+  `freio_entrada_queda` (0,15) abaixo do máximo dos últimos 0,3 s, e esse máximo era ≥ `freio_entrada_v` (0,55),
+  `roda_dentro_min` vale 0 por `freio_entrada_s`: a roda de dentro pode ir a 0 (freio) e o robô vira freando, como em
+  16:05. Depois volta a 0,15. Só dispara de novo depois de acelerar outra vez.
+- `make decisoes`: o lado do giro de busca vem da roda mais rápida.
+**Consequências:** repetindo o controle sobre os logs de 05/12: 1 a 3 janelas de freio por volta, de 0,01 a 0,44 s,
+sempre nas saídas de reta; no resto a roda de dentro fica ≥ 0,15 e nenhuma roda passa de 0,76. 4 testes novos (232). A
+conferir na pista: se ainda passar direto, `--ajuste controle.v_reta=0.6`; se travar logo depois de uma reta,
+`--ajuste controle.freio_entrada_s=0.3`.
