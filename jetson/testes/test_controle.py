@@ -51,6 +51,29 @@ class TestControlador(unittest.TestCase):
         esq, dir_, _ = c.atualizar(det(-0.1, -0.6), t + 0.066)
         self.assertEqual(esq, 0.0)
 
+    def test_roda_quase_parada_tambem_e_freio(self):
+        # D-082 (17:39): a roda de dentro oscilava 0,000-0,012 e cada valor > 0 zerava a conta: 1,2 s travado
+        c = self._controle(roda_dentro_min=0.0, freio_dentro_max_s=0.6, roda_dentro_apos_freio=0.10, destravar_max=0.0)
+        c.iniciar(0.0)
+        for k in range(40):
+            t = 0.5 + 0.033 * k
+            ee = -0.1 if k % 2 else -0.08                   # erro de longe oscilando: roda de dentro 0 / ~0,01
+            esq, dir_, _ = c.atualizar(det(0.03, -0.55 if k % 2 else -0.52), t)
+        self.assertGreaterEqual(esq, 0.10 - 1e-9)
+
+    def test_busca_nao_fica_girando_em_volta_da_roda_freada(self):
+        c = self._controle(roda_dentro_min=0.0, busca_roda_dentro=0.0, freio_dentro_max_s=0.6,
+                           roda_dentro_apos_freio=0.10, tempo_busca_s=3.0)
+        c.iniciar(0.0)
+        for k in range(5):
+            c.atualizar(det(0.5, 0.7), 0.5 + 0.033 * k)
+        esq, dir_, _ = c.atualizar(det(None), 0.70)
+        self.assertEqual(c.estado, controle.BUSCANDO)
+        self.assertEqual(dir_, 0.0)                         # gira para a direita: a direita e a de dentro, freada
+        esq, dir_, _ = c.atualizar(det(None), 1.40)
+        self.assertAlmostEqual(dir_, 0.10)
+        self.assertGreater(esq, dir_)
+
     def test_freio_sem_limite_por_padrao(self):
         c = self._controle(roda_dentro_min=0.0)
         c.iniciar(0.0)
@@ -724,7 +747,9 @@ class TestVelocidadePelaPista(unittest.TestCase):
         self.assertEqual(self.c.estado, controle.BUSCANDO)
         self.assertAlmostEqual(dir_, self.cc["v_busca"], delta=0.02)
         esq, dir_, _ = self.passo(det(None), 50)             # ~0,85 s sem achar
-        self.assertEqual(esq, 0.0)
+        # D-082: a roda de dentro fica freada so freio_dentro_max_s; depois anda (girar em volta dela travava)
+        lim = self.cc.get("freio_dentro_max_s", 0.0)
+        self.assertEqual(esq, self.cc["roda_dentro_apos_freio"] if 0 < lim < 0.8 else 0.0)
         self.assertGreater(dir_, self.cc["v_busca"] + 0.2)
         self.assertLessEqual(dir_, self.cc["busca_v_max"] + 1e-9)
 

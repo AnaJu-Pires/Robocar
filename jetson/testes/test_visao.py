@@ -187,6 +187,26 @@ class TestCurvaDeitada(unittest.TestCase):
             self.assertAlmostEqual(r["erro_longe"], r["erro"], delta=0.02)
 
 
+    def test_linha_na_diagonal_em_todas_as_faixas(self):
+        # D-082 (17:39, foto 0106): virando forte, a linha atravessa a imagem na diagonal e e larga em todas as faixas
+        def ver(**aj):
+            d = detector(curva_deitada=True, **aj)
+            aquecer(d, 170)                                 # vinha seguindo; a linha some por baixo ao virar
+            return d.processar(Cena().linha([(330, 200), (-10, 70)], espessura=16).imagem())
+        sem, com = ver(), ver(curva_deitada_sem_base=True)
+        self.assertIsNone(sem["erro"])
+        self.assertIsNotNone(com["erro"])
+        self.assertLess(com["erro_longe"], com["erro"] - 0.3)   # a linha sobe para a esquerda: virar a esquerda
+        self.assertEqual(com["n_deitadas"], com["n_validos"])
+
+    def test_placa_macica_sem_base_nao_e_linha(self):
+        d = detector(curva_deitada=True, curva_deitada_sem_base=True, limiar_modo="adaptativo", linha_clara=True)
+        for _ in range(3):                                  # competicao: linha branca em fundo preto
+            d.processar(Cena(brilho=30).linha(vertical(160), cor=220).imagem())
+        r = d.processar(Cena(brilho=30).retangulo((100, 84), (220, 180), cor=220).imagem())
+        self.assertIsNone(r["erro"])
+
+
 class TestSaltoEntreQuadros(unittest.TestCase):
     """D-081 (16:36 de 04/12): com a linha na borda direita, no quadro seguinte a faixa de baixo pegou o trecho vizinho
     da serpentina no meio da imagem e o robo foi atras dele."""

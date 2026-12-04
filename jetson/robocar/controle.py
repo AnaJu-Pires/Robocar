@@ -84,6 +84,9 @@ class Odometro(object):
         return max(self.soma) / self.ppc
 
 
+FREADA = 0.05      # comando de roda ate isso = PWM <= ~0,22 com a zona morta: o motor nao gira (freio, slow decay)
+
+
 def _limitar(x, lo, hi):
     return lo if x < lo else hi if x > hi else x
 
@@ -220,7 +223,7 @@ class Controlador(object):
             # 05/12 (pista oficial: linha continua, sem cruzamentos): chegando pelo grampo, o box preenchido enchia a
             # imagem durante o giro de busca e nao era reconhecido. Mancha macica sem linha fina a vista, seguida
             cheio = bool(det.get("box_cheio")
-                         and det.get("n_validos", 0) == 0 and t - self.t_inicio >= self.c["box_tempo_minimo_s"]
+                         and det.get("n_validos", 0) - det.get("n_deitadas", 0) == 0   # D-082: so linha deitada and t - self.t_inicio >= self.c["box_tempo_minimo_s"]
                          and self.estado in (SEGUINDO, AVANCANDO, BUSCANDO))
             self.cont_cheio = self.cont_cheio + 1 if cheio else 0
             if self.cont_cheio >= self.c.get("box_cheio_quadros", 1):
@@ -344,14 +347,16 @@ class Controlador(object):
         if self.t_freio_ult is None or t - self.t_freio_ult > 0.15:    # voltou a seguir: conta de novo
             self.t_freio = None
         self.t_freio_ult = t
-        if min(esq, dir_) > 1e-6 or max(esq, dir_) <= 0:
+        # 17:39: a roda de dentro oscilava 0,000-0,012 (PWM ~0,19, abaixo da zona morta = freio do mesmo jeito) e cada
+        # valor > 0 zerava a conta: 1,2 s travado com a imagem parada. "Freada" = ate FREADA
+        if min(esq, dir_) > FREADA or max(esq, dir_) <= 0:
             self.t_freio = None
             return esq, dir_
         if self.t_freio is None:
             self.t_freio = t
         if t - self.t_freio <= lim:
             return esq, dir_
-        extra = self.c.get("roda_dentro_apos_freio", 0.0)
+        extra = max(0.0, self.c.get("roda_dentro_apos_freio", 0.0) - min(esq, dir_))
         return esq + extra, dir_ + extra
 
     def _longe_previsto(self, erro_longe, t):
@@ -562,4 +567,10 @@ class Controlador(object):
         # 05/12 (pista oficial): a roda esquerda nao dava re (encoder parado ate com -0,90) e o giro para a
         # esquerda nao girava. busca_roda_dentro 0: a roda de dentro fica freada e o robo gira em volta dela
         dentro = self.c.get("busca_roda_dentro", -1.0) * vb
+        # D-082 (17:39): girando em volta da roda direita freada com a esquerda a 0,75, o encoder andou 0,03 cm em 1,7 s
+        # (imagem parada; 16:05 e D-073: tambem para o outro lado). Depois de freio_dentro_max_s, a de dentro anda
+        lim = self.c.get("freio_dentro_max_s", 0.0)
+        if (lim > 0 and dentro <= FREADA
+                and t - (self.t_giro if self.t_giro is not None else self.t_perdeu) > lim):
+            dentro = self.c.get("roda_dentro_apos_freio", 0.0)
         return (vb, dentro, info) if self.ultimo_lado > 0 else (dentro, vb, info)

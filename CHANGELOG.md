@@ -3,6 +3,8 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Corrigido (05/12/2026, D-082: câmera acompanhando a linha)
+- Linha atravessada na diagonal (larga em todas as faixas) não é mais dada como perdida (`visao.curva_deitada_sem_base`); o box cheio continua exigindo nenhuma linha fina. Roda de dentro quase parada (≤ 0,05) também conta como freada, e a regra da D-080 vale na busca. `config.json`: mais peso no ponto de longe (`kp` 0,25, `k_frente` 0,60). 4 testes novos (235).
 ### Corrigido (05/12/2026, D-081: trecho vizinho)
 - O robô não troca mais a linha pelo trecho vizinho da serpentina: numa faixa, a linha não pode pular mais que 0,12 da largura da imagem entre dois quadros (`visao.salto_quadro_frac`), e logo depois de a linha sumir pela borda a busca só aceita linha do lado do giro por 0,4 s (`controle.busca_borda_s`). 3 testes novos (231).
 ### Corrigido (05/12/2026, D-080: travando na curva)

@@ -1094,3 +1094,29 @@ padrão 0): se a linha sumiu pela borda (|erro| ≥ `busca_borda_erro` 0,6), nes
 do giro com erro × lado ≥ `busca_borda_min` 0,3. Depois, ou com a busca invertida, vale a regra de antes.
 **Consequências:** com o filtro (1) ligado, os 52 testes de visão (cruzamentos, X, box, readquirir) continuam
 passando. 3 testes novos (231).
+
+### D-082 — A câmera não perde a linha atravessada; mais peso no ponto de longe
+*05/12/2026 · aceita*
+**Contexto:** a organização confirmou que o robô pode fazer a curva antes (o eixo não precisa ficar sobre a linha); o
+que vale é não sair dela. Pedido da equipe: identificada a mudança de direção, virar de modo que a câmera sempre
+acompanhe a linha. No teste das 17:39 (D-079 a D-081), volta 2: virando à esquerda num grampo, a linha ficou
+atravessada na diagonal e larga em **todas** as faixas (foto 0106). A D-079 só aceitava a faixa larga com uma faixa
+fina embaixo, então a linha foi dada como perdida com ela na frente da câmera: 86 % dos quadros de busca das 17:39 (46 %
+às 16:05, 34 % às 16:36) tinham faixa larga e nenhuma válida. A busca inverteu para a direita (lado errado). Além
+disso, a roda de dentro oscilava 0,000–0,012 (PWM ~0,19, abaixo da zona morta: freio igual) e cada valor > 0 zerava a
+conta da D-080 (1,2 s travado), e na busca, girando em volta da roda direita freada com a esquerda a 0,75, o encoder
+andou 0,03 cm em 1,7 s.
+**Decisão:**
+- `visao.curva_deitada_sem_base` (competição true): sem linha fina embaixo, o trecho largo não maciço vale como
+  linha; acima de uma faixa deitada, só outro trecho largo que continua o de baixo (a linha subindo na diagonal). A
+  continuidade entre faixas mede a distância entre os trechos. Nova saída `n_deitadas`: o box cheio continua exigindo
+  nenhuma linha fina, e a borda do box se mede pela linha fina.
+- Freio da roda de dentro (D-080): "freada" = comando ≤ 0,05 (não só 0), e a regra vale também na busca: depois de
+  `freio_dentro_max_s` girando em volta da roda freada, ela anda a `roda_dentro_apos_freio`.
+- `config.json`: `kp` 0,40 → 0,25 e `k_frente` 0,45 → 0,60 (mesma soma 0,85 na reta): na curva o robô vira mais cedo e
+  mais forte pelo ponto de longe, cortando por dentro, para a câmera acompanhar a linha.
+**Verificação:** nas 656 fotos de 04/12, 67 passam a ter linha onde antes não havia nenhuma (17:39: fotos 0103–0114 com
+erro de longe −0,38 a −0,47, "vire à esquerda"). Nenhuma foto muda o box com histórico curto; encadeando as fotos (0,5 s
+entre elas) uma foto das 16:30 em cima da placa do Senac, com o robô já fora da linha, vira box (artefato do histórico
+da reconstrução; conferir na pista).
+**Consequências:** 4 testes novos e 1 ajustado (235). A placa maciça continua descartada.

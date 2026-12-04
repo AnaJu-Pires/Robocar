@@ -184,11 +184,10 @@ class DetectorLinha(object):
             return validos
         grupos = [[validos[0]]]
         for (ia, xa), (ib, xb) in zip(validos, validos[1:]):
-            if ib in (deitadas or {}):      # linha deitada (D-079): conta a ponta do trecho largo mais perto
-                a, b = deitadas[ib]
-                salto = max(0.0, a - xa, xa - b)
-            else:
-                salto = abs(xb - xa)
+            # linha deitada (D-079, D-082): distancia entre os trechos (a ponta do largo mais perto)
+            a1, b1 = (deitadas or {}).get(ia, (xa, xa))
+            a2, b2 = (deitadas or {}).get(ib, (xb, xb))
+            salto = max(0.0, a2 - b1, a1 - b2)
             if salto > passo_max * (ib - ia):
                 grupos.append([])
             grupos[-1].append((ib, xb))
@@ -290,6 +289,7 @@ class DetectorLinha(object):
 
         pontos = []
         deitadas = {}                 # faixa -> (inicio, fim) do trecho largo aceito como linha deitada (D-079)
+        ultima_deitada = None
         validos = []  # (indice_faixa, x)
         varias_linhas = False
         acima_do_cruzamento = False   # 28/11: no X perto da largada, a faixa de cima pegou o braco do X
@@ -374,13 +374,14 @@ class DetectorLinha(object):
             # na faixa seguinte entram na mesma borda. As laterais do box sobem perto das pontas, fora do miolo.
             ref_b = max(self.largura_ref[i] or 0.0, cfg["largura_ref_min_frac"] * W)
             largos = [s for s in segs if s[1] - s[0] + 1 > cfg["fator_largo"] * ref_b]
+            estreitos = [v for v in validos if v[0] not in deitadas]   # o box se mede pela linha fina (D-082)
             if estado == LARGO and borda is None:
-                borda = [i, validos[-1][1] if validos else previsto, melhor[0], melhor[1], ref_b]
+                borda = [i, estreitos[-1][1] if estreitos else previsto, melhor[0], melhor[1], ref_b]
             elif borda is None and largos and i <= cfg["box_faixa_max"]:
                 # 04/12: a borda conta mesmo se a "linha" escolhida nesta faixa foi outra (chegando sem historico, a
                 # lateral do box sobe pela imagem e era escolhida; a borda sumia e o box nao era reconhecido)
                 lb = max(largos, key=lambda s: s[1] - s[0])
-                borda = [i, previsto if not validos else validos[-1][1], lb[0], lb[1], ref_b]
+                borda = [i, previsto if not estreitos else estreitos[-1][1], lb[0], lb[1], ref_b]
             elif borda is not None and i > borda[0]:
                 for s in segs:
                     if s[1] - s[0] + 1 > cfg["fator_largo"] * borda[4]:
@@ -393,23 +394,38 @@ class DetectorLinha(object):
             # longe caia de 0,64 para 0,04, o robo endireitava e saia pela tangente (38 das 51 perdas de 04/12 tinham
             # faixa larga nos 0,6 s antes). Pista sem cruzamentos: e a linha, no centro do trecho (a posicao media
             # dela na faixa). Borda de box e cruzamento saem para os dois lados e continuam como antes.
-            if (estado == LARGO and cfg.get("curva_deitada") and validos
+            # D-082 (17:39, foto 0106): virando forte, a linha atravessa a imagem na diagonal e fica larga em TODAS
+            # as faixas; sem faixa estreita embaixo nada valia e o robo "perdeu" a linha com ela na frente da camera
+            # (86 % dos quadros de busca das 17:39). Sem linha embaixo, o trecho largo nao macico vale; acima de uma
+            # faixa deitada, so outro trecho largo que continua o de baixo (a linha subindo na diagonal).
+            if (estado == LARGO and cfg.get("curva_deitada")
                     and melhor[1] - melhor[0] + 1 <= cfg["curva_deitada_max_frac"] * W):
-                xa = validos[-1][1]
                 # a linha inclinada ocupa uma diagonal do retangulo do trecho (fotos: 0,53-0,81); placa do logo e mao
                 # sao macicas (0,86-0,99)
                 cheio = float(np.count_nonzero(mascara[ya:yb, melhor[0]:melhor[1] + 1])) / max(1, (yb - ya) * (larg))
-                if (min(xa - melhor[0], melhor[1] - xa) <= cfg["curva_deitada_curto_rel"] * ref_b
-                        and cheio <= cfg["curva_deitada_cheio_max"]):
+                if cheio > cfg["curva_deitada_cheio_max"]:
+                    aceita = False
+                elif ultima_deitada is not None:
+                    a0, b0 = ultima_deitada
+                    aceita = max(0.0, melhor[0] - b0, a0 - melhor[1]) <= cfg["passo_max_faixas"] * hf
+                elif validos:
+                    xa = validos[-1][1]
+                    aceita = min(xa - melhor[0], melhor[1] - xa) <= cfg["curva_deitada_curto_rel"] * ref_b
+                else:
+                    aceita = not acima_do_cruzamento and cfg.get("curva_deitada_sem_base", False)
+                if aceita:
                     estado, x = OK, _centro(melhor)
                     fundido = True          # nao ensina a largura tipica
                     deitadas[i] = (melhor[0], melhor[1])
+                    ultima_deitada = deitadas[i]
             if estado == OK and cadeia is not None and i < cadeia[0]:
                 estado = AUSENTE            # abaixo da linha que sobe: so vale como borda/cruzamento (LARGO)
-            if estado == OK and acima_do_cruzamento and cfg["ignorar_acima_cruzamento"]:
-                estado = AUSENTE            # alem de um cruzamento, braco do X ou outra linha: nao segue
-            if estado == LARGO or i in deitadas:
-                acima_do_cruzamento = True  # alem da linha deitada: o outro braco do grampo
+            if (estado == OK and (acima_do_cruzamento or (ultima_deitada is not None and i not in deitadas))
+                    and cfg["ignorar_acima_cruzamento"]):
+                estado = AUSENTE            # alem de um cruzamento (braco do X) ou da linha deitada (outro braco do
+                                            #   grampo): nao segue
+            if estado == LARGO:
+                acima_do_cruzamento = True
 
             if estado == OK:
                 # so a linha seguida ensina a largura (29/11: o que ficava alem do X/box viciava a referencia)
@@ -476,6 +492,7 @@ class DetectorLinha(object):
             "erro_longe": erro_longe,      # mesma escala, faixa valida mais distante
             "inclinacao": inclinacao,      # variacao de x por faixa (normalizada)
             "n_validos": len(validos),
+            "n_deitadas": sum(1 for v in validos if v[0] in deitadas),   # D-082: o box cheio nao conta essas
             "cruzamento": any(p[3] == LARGO for p in pontos),
             # faixa larga com a linha estreita continuando acima dela, perto de onde a linha chega: cruzamento de
             # verdade (a linha deitada de uma curva ou a borda do box nao continuam). D-071

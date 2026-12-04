@@ -17,14 +17,16 @@
     "salto_quadro_frac": 0.12,
     "_salto_quadro": "05/12 (D-081): entre dois quadros a linha anda poucos px; um trecho a mais de 0,12 x largura (38 px) de onde ela estava e o vizinho da serpentina",
     "curva_deitada": true,
+    "curva_deitada_sem_base": true,
     "_curva_deitada": "05/12 (D-079): no apice do grampo a linha inclinada fica larga na faixa de longe e era descartada como cruzamento; pista sem cruzamentos: vale como curva"
   },
   "controle": {
     "cruzamentos": false,
     "_cruzamentos": "05/12: a equipe confirmou que a pista oficial NAO tem cruzamentos, loops nem bifurcacoes (nem a de teste): cruzamentos false. O codigo da D-071 fica pronto (cruzamentos true + cruzamento_exige_continuacao true) caso precise",
-    "kp": 0.4,
+    "kp": 0.25,
     "kd": 0.05,
-    "k_frente": 0.45,
+    "k_frente": 0.6,
+    "_kp_k_frente": "05/12 (D-082): a organizacao liberou fazer a curva antes; o que importa e a camera nunca perder a linha. Mais peso no ponto de longe (0,40/0,45 -> 0,25/0,60; mesma soma 0,85 na reta)",
     "v_max": 0.5,
     "v_min": 0.26,
     "roda_dentro_min": 0.0,

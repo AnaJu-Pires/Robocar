@@ -46,6 +46,7 @@ jetson/
    * segmento **largo demais** (linha perpendicular ou marca) não é usado → `cruzamento`;
    * entre dois quadros a linha anda poucos px: numa faixa, trecho a mais de `salto_quadro_frac` × largura (competição 0,12) de onde ela estava no quadro anterior (limite × quadros sem vê-la) é outro trecho da pista ([D-081](decisoes.md));
    * pista sem cruzamentos (`curva_deitada`, competição true): trecho largo que sai da linha para **um lado só** e não é maciço é a linha inclinada no ápice da curva e vale como linha, pelo centro dele ([D-079](decisoes.md));
+     Sem linha fina embaixo (linha atravessada na diagonal em todas as faixas, `curva_deitada_sem_base`) também vale; acima de uma faixa deitada só vale outro trecho largo que continua o de baixo. O box se mede pela linha fina ([D-082](decisoes.md)).
    * segmento **longe demais** da previsão (outra linha, ruído) não é usado.
    * **entrada do box** (`box`): a linha termina numa borda perpendicular que sai para os dois lados, perto (faixa 0 ou 1), sem nada continuando acima ([D-047](decisoes.md));
    * **X em ângulo** ([D-054](decisoes.md)): trecho entre 1,5 e 2,5 × a largura da linha é linha + braço juntos; a linha fica na parte mais perto da previsão. A previsão de cada faixa é a posição dela no quadro anterior;

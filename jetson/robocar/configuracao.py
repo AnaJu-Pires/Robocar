@@ -83,6 +83,8 @@ PADRAO = {
         "curva_deitada_curto_rel": 1.5,  #   lado curto <= isso x largura da linha, a partir da faixa de baixo
         "curva_deitada_max_frac": 0.6,   #   trecho ate essa fracao da imagem (box cheio/borda larga nao)
         "curva_deitada_cheio_max": 0.85, #   e nao macico: linha inclinada 0,53-0,81 do retangulo; placa do logo e mao 0,86+
+        "curva_deitada_sem_base": False,  #   sem linha estreita embaixo (linha na diagonal em todas as faixas) tambem
+                                      #   vale (D-082; competicao true)
         "ignorar_acima_cruzamento": True,  # faixas alem de uma faixa "larga" (cruzamento/X) nao contam: no
                                       #   cruzamento o robo segue pelo trecho de baixo e, sem ele, reto
         "salto_max_frac": 0.35,       # deslocamento maximo aceito em relacao a posicao prevista (0,25 na D-056 piorou:
