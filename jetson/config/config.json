@@ -57,7 +57,11 @@
     "_pista_oficial": "04/12 (pista oficial, D-065): no piso dela as rodas com pouca forca quase nao andam: seguindo reto sem linha (v_avanco 0,15) 1,6 cm/s; roda de dentro a 0,10 parada. Retas a 0,38 davam ~38 cm/s -> v_max 0,40 -> 0,50, v_min 0,22 -> 0,26, roda_dentro_min 0,10 -> 0,15, v_avanco 0,15 -> 0,25",
     "avanco_cm": 24.8,
     "box_cm": 30.5,
-    "_distancias": "Chassi novo (03/12/2026, D-051; camera mais inclinada 04/12: a fita atravessada some com a borda de tras a 14 cm e a da frente a 12 cm): distancia cega 14 cm; robo 16,5 x 13,5 cm, eixo a 5,5 cm da traseira; box 27 cm -> eixo 10,75 cm dentro (5,25 cm de folga na frente e atras; so 1,75 cm nos lados). avanco_cm = 14 + 10,75 = 24,8. box_cm 31 -> 29,5 -> 30,5 (04/12: sobrou 4 cm atras e 6 na frente)"
+    "_distancias": "Chassi novo (03/12/2026, D-051; camera mais inclinada 04/12: a fita atravessada some com a borda de tras a 14 cm e a da frente a 12 cm): distancia cega 14 cm; robo 16,5 x 13,5 cm, eixo a 5,5 cm da traseira; box 27 cm -> eixo 10,75 cm dentro (5,25 cm de folga na frente e atras; so 1,75 cm nos lados). avanco_cm = 14 + 10,75 = 24,8. box_cm 31 -> 29,5 -> 30,5 (04/12: sobrou 4 cm atras e 6 na frente)",
+    "frente_corta_de": 0.35,
+    "frente_corta_ate": 0.6,
+    "readquirir_uma_faixa_quadros": 12,
+    "_d084": "05/12 (D-084): linha de perto na borda e a de longe do outro lado (topo do U) -> vale a de perto; girando, a linha do lado certo numa faixa so por 12 quadros (0,2 s) tambem vale"
   },
   "parada": {
     "usar_marca": false

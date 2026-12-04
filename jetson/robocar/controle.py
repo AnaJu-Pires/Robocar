@@ -134,6 +134,8 @@ class Controlador(object):
         self.avanco_cruz = False   # o AVANCANDO atual comecou logo depois de ver esse cruzamento
         self.hist_erros = []    # |erro| e |erro_longe| dos ultimos quadros seguindo (cruzamento x curva)
         self.quadros_linha = 0  # quadros seguidos com a linha confirmada, enquanto perdida
+        self.quadros_uma = 0    # D-084: quadros seguidos com a linha do lado certo numa faixa so, girando
+        self.e_uma = 0.0
         self.cont_box = 0       # quadros seguidos vendo a entrada do box
         self.hist_box = []      # entrada do box vista nos ultimos quadros (janela)
         self.cont_cancelar = 0  # quadros seguidos vendo a linha no centro depois de "entrar no box"
@@ -276,8 +278,16 @@ class Controlador(object):
             self.de = 0.7 * self.de + 0.3 * derivada  # filtro passa-baixa simples
             self.integral = _limitar(self.integral + erro * dt, -c["i_max"], c["i_max"])
         self.e_ant, self.t_ant = erro, t
-        u = _limitar(c["kp"] * erro + c["kd"] * self.de + c["k_frente"] * erro_longe + c["ki"] * self.integral,
-                     -1.0, 1.0)
+        # D-084 (17:55, fotos 0034-0037): no U, com a linha de perto ja na borda esquerda (-0,66), a faixa de longe
+        # pegou o topo do U (+0,21) e o robo virou para a direita: a linha saiu pela borda e ele achou o outro braco,
+        # no sentido contrario. Linha de perto na borda e a de longe do outro lado: vale a de perto (a camera
+        # nao pode perder a linha); o peso de longe volta conforme ela vem para o meio
+        peso_longe = 1.0
+        a, b = c.get("frente_corta_de", 0.0), c.get("frente_corta_ate", 0.0)
+        if b > a > 0 and erro * erro_longe < 0 and abs(erro) > a:
+            peso_longe = max(0.0, 1.0 - (abs(erro) - a) / (b - a))
+        u = _limitar(c["kp"] * erro + c["kd"] * self.de + c["k_frente"] * peso_longe * erro_longe
+                     + c["ki"] * self.integral, -1.0, 1.0)
         # reduz a velocidade quando a linha esta deslocada perto OU longe (curva a frente)
         severidade = max(abs(erro), abs(erro_longe), self._longe_previsto(erro_longe, t))
         # D-070: segura o pico (num S, nao acelera entre uma curva e a outra) e so libera v_reta numa reta confirmada
@@ -436,15 +446,30 @@ class Controlador(object):
         sombra, canto ou rejunte numa faixa so nao faz o robo virar atras dele."""
         erro = det["erro"]
         if erro is None or self.estado not in (BUSCANDO, AVANCANDO):
-            self.quadros_linha = 0
+            self.quadros_linha = self.quadros_uma = 0
             return erro
         if not self._lado_coerente(det):
-            self.quadros_linha = 0
+            self.quadros_linha = self.quadros_uma = 0
             return None
         if det.get("n_validos", 99) >= self.c.get("readquirir_faixas", 1):
             self.quadros_linha += 1
+            self.quadros_uma = 0
         else:
             self.quadros_linha = 0
+            # D-084 (17:55, 23,4 s e 48,5 s): girando para a esquerda, a linha ficou parada numa faixa (-0,41 e -0,53)
+            # por 0,9 s (giro travado) e nao valia; a busca inverteu e, na 2a vez, pegou uma faixa na borda direita
+            # que nao era a pista (fotos 0103-0104) e saiu dela. Vista do lado certo por N quadros seguidos, vale
+            # (parada: giro travado; 16:36 alternava +0,45/+0,86 entre dois trechos e nao vale)
+            k = self.c.get("readquirir_uma_faixa_quadros", 0)
+            if k > 0 and self.estado == BUSCANDO and det.get("n_validos", 0) >= 1:
+                parada = self.quadros_uma > 0 and abs(erro - self.e_uma) <= self.c.get("readquirir_uma_faixa_var", 0.05)
+                self.quadros_uma = self.quadros_uma + 1 if parada else 1
+                self.e_uma = erro
+                if self.quadros_uma >= k:
+                    self.quadros_uma = 0
+                    return erro
+            else:
+                self.quadros_uma = 0
         if self.quadros_linha < self.c.get("readquirir_quadros", 1):
             return None
         self.quadros_linha = 0

@@ -63,6 +63,7 @@ jetson/
 ## 4. Controle (controle.py)
 
 * `u = kp·erro + kd·d(erro)/dt + k_frente·erro_longe`, limitado a [−1, 1]. A derivada passa por um filtro passa-baixa.
+  Com a linha de perto perto da borda (|erro| > `frente_corta_de`, competição 0,35) e a de longe do **outro** lado (o outro braço de um U), o peso de longe cai até 0 em `frente_corta_ate` (0,6): a câmera não perde a linha ([D-084](decisoes.md)).
 * Velocidade: `v = v_max − (v_max − v_min) · min(1, max(|erro|, |erro_longe|) / severidade_max)`. O robô freia **antes** da curva.
 * Rodas: `esquerda = v + u`, `direita = v − u` (`|u|` ≤ `giro_max`), normalizadas para que nenhuma passe de 1. A roda de dentro nunca fica abaixo de `roda_dentro_min` (nem ré, nem 0 = freio na ESP32): o que faltar vai para a roda de fora, mantendo a diferença 2u ([D-046](decisoes.md)).
 * Subida de `v` limitada a `acel_max` (fração do PWM por segundo, padrão 2,0 ≈ 0,4 g): o chassi v3 levanta a esfera acima de ~0,47 g ([D-030](decisoes.md)). Só a subida: frear e virar continuam imediatos. Na largada, 0 → 0,35 leva 0,18 s.
@@ -72,7 +73,7 @@ jetson/
 * **Voltar a seguir sem cortar caminho** ([D-053](decisoes.md)): girando para um lado, só vale linha desse lado ou perto do centro; depois de seguir reto, só linha à frente (`readquirir_centro`). Dentro do box, corrige para o meio entre as laterais (`box_centro`, `box_kp`).
 * **Destravar** ([D-048](decisoes.md)): rodas comandadas e encoder parado por `destravar_apos_s` → soma força aos poucos (`destravar_taxa`, até `destravar_max`) até o robô se mexer; desiste depois de `destravar_desiste_s` sem resposta.
 * Linha sumiu **numa curva**: BUSCANDO, gira para o último lado visto por até `tempo_busca_s`; depois PARADO.
-* Com a linha perdida (BUSCANDO ou AVANCANDO), uma detecção só conta depois de aparecer em ≥ `readquirir_faixas` faixas por ≥ `readquirir_quadros` quadros seguidos: um pedaço de sombra ou do canto da imagem numa faixa só não faz o robô virar atrás dele ([D-045](decisoes.md)).
+* Com a linha perdida (BUSCANDO ou AVANCANDO), uma detecção só conta depois de aparecer em ≥ `readquirir_faixas` faixas por ≥ `readquirir_quadros` quadros seguidos: um pedaço de sombra ou do canto da imagem numa faixa só não faz o robô virar atrás dele ([D-045](decisoes.md)). Girando (BUSCANDO), a linha do lado do giro **parada** numa faixa só por `readquirir_uma_faixa_quadros` quadros (competição 12, variação ≤ `readquirir_uma_faixa_var`) também vale: é o giro travado com a linha à vista ([D-084](decisoes.md)).
 * A ESP32 recebe esquerda e direita trocadas quando `esp32.trocar_motores` = true (motores nos conectores trocados; conferir com `make movimento OPCOES="--armar --lados"`, [D-045](decisoes.md)).
 * Ao parar (PARADO), a Jetson ainda manda motores em zero por `parada.freio_s` (a ESP32 armada com zero = freio) e só então desarma; desarmada, a roda fica solta.
 * Marca do box (opcional): parada após `tempo_minimo_s` e `frames_confirmacao` quadros seguidos.

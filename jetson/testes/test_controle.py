@@ -107,6 +107,62 @@ class TestControlador(unittest.TestCase):
         c, t = self._perder_pela_borda(busca_borda_s=0.4)
         self.assertTrue(self._achou(c, t + 0.45, -0.05))  # passada a janela, vale a regra de antes
 
+    def test_linha_de_perto_na_borda_manda_no_topo_do_u(self):
+        # D-084 (17:55, fotos 0034-0037, 16,62 s): perto -0,47 (indo para a borda esquerda) e longe +0,30 (topo do U):
+        # virava a direita e a linha saiu pela esquerda
+        ganhos = {"kp": 0.25, "k_frente": 0.6}             # os da competicao (D-082)
+        for ajuste, vira_esquerda in (({}, False), ({"frente_corta_de": 0.35, "frente_corta_ate": 0.6}, True)):
+            c = self._controle(**ganhos, **ajuste)
+            c.iniciar(0.0)
+            for k in range(5):
+                _, _, info = c.atualizar(det(-0.468, 0.30), 0.5 + 0.016 * k)
+            self.assertEqual(info["u"] < 0, vira_esquerda, ajuste)
+        c = self._controle(frente_corta_de=0.35, frente_corta_ate=0.6, **ganhos)
+        c.iniciar(0.0)
+        _, _, a = c.atualizar(det(-0.23, 0.56), 0.5)        # foto 0011: perto perto do meio, vale o longe
+        c2 = self._controle(**ganhos)
+        c2.iniciar(0.0)
+        _, _, b = c2.atualizar(det(-0.23, 0.56), 0.5)
+        self.assertAlmostEqual(a["u"], b["u"])
+        self.assertGreater(a["u"], 0)
+
+    def _perder_a_esquerda(self, **ajustes):
+        c = self._controle(tempo_busca_s=3.0, busca_inverter_s=1.2, **ajustes)
+        c.iniciar(0.0)
+        t = 0.5
+        for k in range(5):
+            c.atualizar(det(-0.1, -0.48, n_validos=2), t)
+            t += 0.016
+        c.atualizar(det(None), t)
+        self.assertEqual(c.estado, controle.BUSCANDO)
+        self.assertLess(c.ultimo_lado, 0)
+        return c, t
+
+    def test_busca_aceita_linha_parada_numa_faixa_do_lado_do_giro(self):
+        # D-084 (17:55, 23,4 s e 48,5 s): giro para a esquerda travado com a linha parada em -0,41 numa faixa so
+        # por 0,9 s; a busca inverteu e pegou uma faixa na borda direita que nao era a pista
+        c, t = self._perder_a_esquerda()
+        for k in range(40):
+            c.atualizar(det(-0.41, n_validos=1), t + 0.016 * (k + 1))
+        self.assertEqual(c.estado, controle.BUSCANDO)       # sem a regra: continua buscando
+        c, t = self._perder_a_esquerda(readquirir_uma_faixa_quadros=12)
+        for k in range(11):
+            c.atualizar(det(-0.41 + 0.005 * (k % 2), n_validos=1), t + 0.016 * (k + 1))
+        self.assertEqual(c.estado, controle.BUSCANDO)
+        c.atualizar(det(-0.41, n_validos=1), t + 0.016 * 12)
+        self.assertEqual(c.estado, controle.SEGUINDO)
+
+    def test_busca_nao_aceita_faixa_unica_pulando_nem_do_outro_lado(self):
+        # 16:36: numa faixa so, alternava +0,45/+0,86 (dois trechos); do outro lado do giro tambem nao vale
+        c, t = self._perder_a_esquerda(readquirir_uma_faixa_quadros=12)
+        for k in range(30):
+            c.atualizar(det(-0.45 if k % 2 else -0.86, n_validos=1), t + 0.016 * (k + 1))
+        self.assertEqual(c.estado, controle.BUSCANDO)
+        c, t = self._perder_a_esquerda(readquirir_uma_faixa_quadros=12)
+        for k in range(30):
+            c.atualizar(det(0.76, n_validos=1), t + 0.016 * (k + 1))
+        self.assertEqual(c.estado, controle.BUSCANDO)
+
     def test_roda_de_dentro_nunca_da_re_seguindo(self):
         # 28/11: com erro grande a correcao passava de v e uma roda dava re: o robo girava no proprio eixo
         self.c.iniciar(0.0)

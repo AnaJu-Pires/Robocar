@@ -3,6 +3,8 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Corrigido (05/12/2026, D-084: U, giro travado, rótulo)
+- No U, com a linha de perto na borda e a de longe do outro lado, vale a de perto (`controle.frente_corta_de` 0,35, `frente_corta_ate` 0,6): o robô não vira mais para o outro braço do U. Girando, a linha parada numa faixa só do lado do giro por 12 quadros também vale (`readquirir_uma_faixa_quadros`): o giro travado não inverte mais para a borda errada. O rótulo da tela mostra para onde o robô vira. 3 testes novos (238).
 ### Alterado (05/12/2026, D-083: linha preta em fundo branco)
 - `config.json` para a pista com as cores do regulamento: `linha_clara` false, `limiar_modo` local, box de contorno (`box_cheio_area_frac` e `box_preenchido_frac` 0). Valores da pista de linha branca anotados em `visao._competicao`. Sem mudança de código (235 testes).
 ### Corrigido (05/12/2026, D-082: câmera acompanhando a linha)

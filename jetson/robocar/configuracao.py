@@ -117,6 +117,9 @@ PADRAO = {
         "kp": 0.6,
         "kd": 0.05,
         "k_frente": 0.3,              # peso do erro da faixa mais distante (antecipacao)
+        "frente_corta_de": 0.0,       # D-084: linha de perto perto da borda (|erro| > isso) e a de longe do OUTRO
+        "frente_corta_ate": 0.6,      #   lado (o outro braco do U): o peso de longe cai ate 0 em |erro| = ..._ate,
+                                      #   para a camera nao perder a linha. 0 = desligado; competicao 0,35
         "zona_morta": 0.18,           # PWM em que o motor comeca a girar (0,18 nao arranca parado; 0,25 anda):
                                       #   velocidades abaixo sao ACIMA dela: PWM = 0,18 + 0,82 x v (D-043)
         "v_max": 0.15,                # -> PWM 0,30 (~24 cm/s, medido); 28/11: PWM 0,35 rapido demais
@@ -218,6 +221,10 @@ PADRAO = {
         "readquirir_faixas": 2,       # linha perdida (BUSCANDO/AVANCANDO): so volta a seguir com a linha em
         "readquirir_quadros": 2,      #   >= N faixas por >= M quadros seguidos. 28/11: o robo "achava" a linha
                                       #   num pedaco de sombra ou no canto da imagem, numa faixa so
+        "readquirir_uma_faixa_quadros": 0,  # D-084: girando (BUSCANDO), a linha do lado certo numa faixa so por
+                                      #   N quadros seguidos tambem vale (giro travado com ela a vista, 17:55:
+                                      #   0,9 s parado). 0 = desligado; competicao 12 (0,2 s)
+        "readquirir_uma_faixa_var": 0.05,   #   ... com o erro variando no maximo isso entre quadros (parada)
         "margem_centro": 0.12,        # so para o rotulo ESQUERDA/RETO/DIREITA
     },
     "parada": {

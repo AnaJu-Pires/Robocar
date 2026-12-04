@@ -1134,3 +1134,31 @@ D-082), a busca e o controle não dependem das cores e ficam como estão. Nenhum
 `box_cheio_area_frac` 0,3 e `box_preenchido_frac` 0,6 (anotado em `visao._competicao`). Se o box da pista nova for
 preenchido (preto), o limiar local o ignora: testar com `--ajuste visao.limiar_modo=adaptativo
 --ajuste visao.box_cheio_area_frac=0.3`. 235 testes, sem mudança.
+
+### D-084 — A câmera não perde a linha no U; busca aceita a linha parada numa faixa; rótulo da direção
+*05/12/2026 · aceita*
+**Contexto:** teste das 17:55 (D-082), 59 s, 6 perdas, terminou fora da pista. (1) Num U para a esquerda (fotos
+0034–0037, 16,5 s) a linha de perto já ia para a borda esquerda (−0,47 a −0,66) e a faixa de longe pegou o topo do U
+(+0,21 a +0,33). Com o peso maior no longe (D-082), o robô virou para a direita, a linha saiu pela esquerda e a busca
+(para a direita, último lado visto) achou o outro braço do U, no sentido contrário. (2) Em 23,4 s e 48,5 s o giro de
+busca para a esquerda travou: a linha ficou **parada** numa faixa só (−0,41 e −0,53) por 0,9 s e não valia (readquirir
+exige 2 faixas). Na segunda vez a busca inverteu para a direita e pegou uma faixa na borda direita da imagem que não
+era a pista (fotos 0103–0104); o robô saiu da pista. (3) O rótulo "Direcao" vinha só do ponto de perto: na foto 0009
+"RETO" e na 0011 "ESQUERDA" com o robô virando para a direita pelo ponto de longe.
+**Decisão:**
+- `controle.frente_corta_de` (competição 0,35) e `frente_corta_ate` (0,6): com a linha de perto além de 0,35 e a de
+  longe do **outro** lado, o peso de longe cai linearmente até 0 em 0,6. Primeiro a câmera não perde a linha; quando
+  ela volta para o meio, o ponto de longe volta a valer inteiro. Nos logs das 17:17, 17:39 e 17:55 isso muda 21 de
+  7.324 quadros seguindo (7 deles antes da perda do U).
+- `controle.readquirir_uma_faixa_quadros` (competição 12 ≈ 0,2 s) e `readquirir_uma_faixa_var` (0,05): girando, a
+  linha do lado do giro numa faixa só vale se ficar parada (variação ≤ 0,05 por quadro) por 12 quadros seguidos.
+  Ponto que pula entre dois trechos (16:36: +0,45/+0,86) não vale.
+- O rótulo na tela, seguindo, mostra para onde o robô vira (`u`, perto + longe), não só o ponto de perto.
+- Subir o retângulo de visão (`inicio_roi`) **não** muda agora: as duas falhas vieram de ver coisa demais (o outro
+  braço do U, a faixa na borda), não de menos. Mudar `n_faixas` descarta o `alinhamento.json`, e faixas mais altas
+  mudam onde a borda do box é vista. Para experimentar: `--ajuste visao.inicio_roi=0.38`.
+**Verificação:** reproduzindo o log das 17:55 no controle novo: em 16,55 s ele continua virando à esquerda
+(E 0,14/D 0,38 em vez de E 0,27/D 0,25); em 23,7 s e 48,7 s volta a SEGUINDO com a linha em −0,41/−0,53 em vez de
+continuar buscando (e, na 2ª, de inverter para a borda direita). Na volta das 16:36, onde o robô parou por "linha
+perdida" com a linha à vista, ele a pegaria em 19,2 s.
+**Consequências:** 3 testes novos (238). Valores neutros em casa (`testes/sintetico.py`).
