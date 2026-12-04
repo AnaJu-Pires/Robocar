@@ -187,6 +187,29 @@ class TestCurvaDeitada(unittest.TestCase):
             self.assertAlmostEqual(r["erro_longe"], r["erro"], delta=0.02)
 
 
+class TestSaltoEntreQuadros(unittest.TestCase):
+    """D-081 (16:36 de 04/12): com a linha na borda direita, no quadro seguinte a faixa de baixo pegou o trecho vizinho
+    da serpentina no meio da imagem e o robo foi atras dele."""
+
+    def test_trecho_vizinho_nao_e_pego_de_um_quadro_para_o_outro(self):
+        for ligado, esperado_pega in ((0.0, True), (0.12, False)):
+            d = detector(salto_quadro_frac=ligado)
+            aquecer(d, 250)
+            r = d.processar(Cena().linha(vertical(160)).imagem())     # a linha da borda sumiu; o vizinho no meio
+            pegou = r["erro"] is not None and abs(r["erro"]) < 0.1
+            self.assertEqual(pegou, esperado_pega)
+
+    def test_linha_andando_rapido_continua_e_readquire_depois(self):
+        d = detector(salto_quadro_frac=0.12)
+        aquecer(d, 160)
+        for x in range(170, 260, 15):                       # 15 px por quadro: curva rapida
+            r = d.processar(Cena().linha(vertical(x)).imagem())
+            self.assertAlmostEqual(r["erro"], (x - 160) / 160.0, delta=0.06)
+        for _ in range(6):                                  # so o outro trecho a vista: alguns quadros depois vale
+            r = d.processar(Cena().linha(vertical(120)).imagem())
+        self.assertAlmostEqual(r["erro"], -0.25, delta=0.06)
+
+
 class TestEntradaDoBox(unittest.TestCase):
     """29/11/2026: a linha termina na borda de um box desenhado com fita; dentro dele o contorno virava
     "linha" e o robo seguia a lateral ate a parede. A entrada do box tem de ser reconhecida."""

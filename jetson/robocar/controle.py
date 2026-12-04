@@ -112,6 +112,8 @@ class Controlador(object):
         self.ult_erro = 0.0  # ultimo erro perto/longe vistos (decide AVANCANDO x BUSCANDO)
         self.ult_erro_longe = 0.0
         self.t_busca = None     # ultimo instante em BUSCANDO
+        self.e_perdeu = 0.0     # D-081: erro de perto quando a linha sumiu (borda = ela saiu por aquele lado)
+        self.t_agora = 0.0
         self.t_giro = None      # inicio do giro atual da busca (muda ao inverter o lado)
         self.busca_invertida = False
         self.quadros_lado = 0   # AVANCANDO (sem cruzamentos): quadros seguidos com a linha de um lado
@@ -163,6 +165,7 @@ class Controlador(object):
     def atualizar(self, det, t, dist_cm=None):
         """Recebe o resultado da visao (e a distancia do encoder, se houver); retorna (esquerda, direita, info)."""
         self.dist = dist_cm
+        self.t_agora = t
         esq, dir_, info = self._atualizar(det, t)
         b = self._destravar(t, esq, dir_)
         if b > 0:
@@ -403,6 +406,7 @@ class Controlador(object):
         self.ultimo_lado = lado
         self.estado = BUSCANDO
         self.t_perdeu = t
+        self.e_perdeu = 0.0         # viu a linha ao lado indo reto: nao saiu pela borda (D-081 nao vale)
         self.ladeou += 1
         return True
 
@@ -449,6 +453,14 @@ class Controlador(object):
         lim = self.c.get("readquirir_centro", 1.0)
         e = det["erro"]
         if self.estado == BUSCANDO:
+            # D-081 (16:36 e 13:32 de 04/12): a linha saiu pela borda (|erro| >= busca_borda_erro) e, 0,04-0,05 s
+            # depois, a busca "achou" uma no meio: o trecho vizinho da serpentina (seguiu 0,2-0,3 s e perdeu). A de
+            # verdade volta pela borda do lado do giro (readquiridas boas: |erro| 0,45-1,0 do mesmo lado, 0,17-1,3 s)
+            janela = self.c.get("busca_borda_s", 0.0)
+            if (janela > 0 and abs(self.e_perdeu) >= self.c.get("busca_borda_erro", 0.6)
+                    and self.t_perdeu is not None and self.t_agora - self.t_perdeu <= janela
+                    and not self.busca_invertida):
+                return e * self.ultimo_lado >= self.c.get("busca_borda_min", 0.3)
             return e * self.ultimo_lado >= 0 or abs(e) <= lim
         el = det["erro_longe"] if det["erro_longe"] is not None else e
         return min(abs(e), abs(el)) <= lim
@@ -520,6 +532,7 @@ class Controlador(object):
     def _buscar(self, t, info):
         if self.estado != BUSCANDO:
             self.estado = BUSCANDO
+            self.e_perdeu = self.ult_erro
             self.t_perdeu = t
             self.t_giro = t
             self.busca_invertida = False

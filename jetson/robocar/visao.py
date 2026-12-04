@@ -72,6 +72,7 @@ class DetectorLinha(object):
     def resetar(self):
         self.na_largada = True      # ate achar a linha em 2+ faixas: escolhe pela cadeia mais longa (D-057)
         self.x_ant = [None] * self.n
+        self.idade = [0] * self.n   # quadros desde que x_ant de cada faixa foi visto (D-081)
         self.largura_ref = [None] * self.n
         self.frames_sem_linha = 0
         self.limiar_ant = None
@@ -266,6 +267,7 @@ class DetectorLinha(object):
             cinza = 255 - cinza
         H, W = cinza.shape[:2]
         y0 = int(H * cfg["inicio_roi"])
+        self.idade = [a + 1 for a in self.idade]
         roi = cinza[y0:H]
 
         if cfg["limiar_modo"] == "local":
@@ -337,7 +339,16 @@ class DetectorLinha(object):
                 # 04/12: a previsao pelo quadro anterior escolhe, mas o escolhido tem de seguir as faixas de baixo
                 # deste quadro: girando atras da linha, a faixa de cima "grudou" num braco do outro lado da imagem
                 espacial = self._prever_espacial(i, validos) if validos else None
-                if tem_referencia and abs(x - previsto) > salto_max:
+                # D-081 (16:36 de 04/12): virando para a direita com a linha na borda (+0,83), no quadro seguinte a faixa
+                # de baixo pegou o trecho vizinho da serpentina no meio (-0,05) e o robo foi atras dele. Entre dois
+                # quadros (16 ms) a linha anda poucos px; o limite cresce a cada quadro sem ve-la (readquirir continua)
+                q = cfg.get("salto_quadro_frac", 0.0)
+                xq = self.x_ant[i]
+                pulou = (q > 0 and xq is not None
+                         and max(0.0, melhor[0] - xq, xq - melhor[1]) > min(salto_max, q * W * self.idade[i]))
+                if pulou:
+                    estado = AUSENTE        # outro trecho da pista: a faixa fica sem linha neste quadro
+                elif tem_referencia and abs(x - previsto) > salto_max:
                     estado = AUSENTE        # salto grande: outra linha ou ruido
                 elif espacial is not None and abs(x - espacial) > salto_max:
                     estado = AUSENTE
@@ -406,6 +417,7 @@ class DetectorLinha(object):
                     self.largura_ref[i] = larg if ref_l is None else 0.8 * ref_l + 0.2 * larg
                 validos.append((i, x))
                 self.x_ant[i] = x
+                self.idade[i] = 0
             pontos.append((x, y0 + (ya + yb) // 2, larg, estado))
 
         validos = self._trecho_continuo(validos, pontos, cfg["passo_max_faixas"] * hf, deitadas)

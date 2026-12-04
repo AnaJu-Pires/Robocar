@@ -1077,3 +1077,20 @@ dentro fica em 0 por mais que isso, ela passa a `roda_dentro_apos_freio` (0,10, 
 roda de dentro volta acima de 0 ou o robô sai de SEGUINDO. Com as duas rodas comandadas, o destravar volta a valer
 se o encoder não andar. A busca não muda.
 **Consequências:** no log das 16:05 só as duas travadas e o fim da freada de 0,83 s mudariam. 2 testes novos (228).
+
+### D-081 — Não trocar a linha pelo trecho vizinho da serpentina
+*05/12/2026 · aceita*
+**Contexto:** a equipe relatou que, virando, o robô às vezes vê "outro pedaço mais distante nada a ver" e se perde.
+Nos logs: às 16:36, virando à direita com a linha na borda (+0,83 e +0,67), no quadro seguinte (16 ms) o erro de perto
+foi para −0,05 e −0,02, o trecho vizinho da serpentina no meio da imagem; o robô seguiu ele e perdeu as duas voltas.
+A visão aceitava porque o salto é comparado com `salto_max_frac` 0,35 (112 px), largo demais para um quadro: girando
+rápido a linha anda ~10–20 px por quadro (|Δerro| entre quadros: p99 0,08). E depois de a linha sumir pela borda, a
+busca aceita linha perto do centro de qualquer lado: nas readquiridas de 04/12, as que vieram do meio 0,04–0,05 s após
+a linha sair pela borda duraram 0,2–0,3 s; as boas voltaram pela borda do lado do giro (|erro| 0,45–1,0) em 0,17–1,3 s.
+**Decisão:** (1) `visao.salto_quadro_frac` (competição 0,12; padrão 0): numa faixa, um trecho a mais de 0,12 × largura
+(38 px) de onde a linha estava no quadro anterior não vale (a faixa fica sem linha); o limite multiplica pelos quadros
+sem vê-la, então uma readquirida legítima volta em poucos quadros. (2) `controle.busca_borda_s` (competição 0,4 s;
+padrão 0): se a linha sumiu pela borda (|erro| ≥ `busca_borda_erro` 0,6), nesse começo da busca só vale linha do lado
+do giro com erro × lado ≥ `busca_borda_min` 0,3. Depois, ou com a busca invertida, vale a regra de antes.
+**Consequências:** com o filtro (1) ligado, os 52 testes de visão (cruzamentos, X, box, readquirir) continuam
+passando. 3 testes novos (231).

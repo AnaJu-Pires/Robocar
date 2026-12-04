@@ -14,6 +14,8 @@
     "preferencia_bifurcacao": "reto",
     "box_cheio_area_frac": 0.3,
     "box_preenchido_frac": 0.6,
+    "salto_quadro_frac": 0.12,
+    "_salto_quadro": "05/12 (D-081): entre dois quadros a linha anda poucos px; um trecho a mais de 0,12 x largura (38 px) de onde ela estava e o vizinho da serpentina",
     "curva_deitada": true,
     "_curva_deitada": "05/12 (D-079): no apice do grampo a linha inclinada fica larga na faixa de longe e era descartada como cruzamento; pista sem cruzamentos: vale como curva"
   },
@@ -42,6 +44,8 @@
     "busca_rampa_apos_s": 0.15,
     "busca_v_max": 0.75,
     "busca_inverter_s": 1.2,
+    "busca_borda_s": 0.4,
+    "_busca_borda": "05/12 (D-081): linha saiu pela borda: por 0,4 s a busca so aceita linha do lado do giro (a do meio era o trecho vizinho da serpentina)",
     "tempo_busca_s": 3.0,
     "_busca": "05/12 (D-073): as 6 mortes por linha perdida foram a busca esgotando 1,5 s (5 girando para a esquerda, em volta da roda esquerda freada). Busca ate 3 s, inverte o lado em 1,2 s, roda de fora ganha 1,0/s a partir de 0,15 s ate 0,75",
     "box_erro_max": 0.6,

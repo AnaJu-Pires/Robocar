@@ -49,13 +49,13 @@ def curva(x0, x1, n=40):
 # pista de casa (linha preta em fundo branco, com cruzamentos): os testes nao dependem do config.json da vez
 # (05/12 ele foi para a pista da competicao: linha branca em fundo preto, sem cruzamentos)
 CASA = {"visao": {"linha_clara": False, "limiar_modo": "local", "box_cheio_area_frac": 0.0, "box_preenchido_frac": 0.0,
-                   "curva_deitada": False},
+                   "curva_deitada": False, "salto_quadro_frac": 0.0},
         "controle": {"cruzamentos": True, "roda_dentro_min": 0.10, "roda_fora_max": 1.0, "busca_roda_dentro": -1.0,
                      "box_erro_max": 9.0,
                      "box_apos_busca_s": 0.0, "v_reta": 0.0, "prever_s": 0.0, "sev_decai": 0.0,
                      "busca_rampa": 0.0, "cruzamento_exige_continuacao": False,
                      "giro_pela_velocidade": False, "busca_inverter_s": 0.0,
-                     "tempo_busca_s": 1.5, "freio_dentro_max_s": 0.0}}
+                     "tempo_busca_s": 1.5, "freio_dentro_max_s": 0.0, "busca_borda_s": 0.0}}
 
 
 def ajustes_casa(**extra):

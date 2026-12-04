@@ -3,6 +3,8 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Corrigido (05/12/2026, D-081: trecho vizinho)
+- O robô não troca mais a linha pelo trecho vizinho da serpentina: numa faixa, a linha não pode pular mais que 0,12 da largura da imagem entre dois quadros (`visao.salto_quadro_frac`), e logo depois de a linha sumir pela borda a busca só aceita linha do lado do giro por 0,4 s (`controle.busca_borda_s`). 3 testes novos (231).
 ### Corrigido (05/12/2026, D-080: travando na curva)
 - A roda de dentro freada (0) por mais de 0,6 s passa a 0,10 (`controle.freio_dentro_max_s`, `roda_dentro_apos_freio`): o freio na entrada da curva continua, mas o robô não fica mais 15 s parado girando em volta da roda freada. 2 testes novos (228).
 ### Corrigido (05/12/2026, D-079: grampos)

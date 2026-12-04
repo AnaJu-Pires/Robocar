@@ -58,6 +58,32 @@ class TestControlador(unittest.TestCase):
             esq, dir_, _ = c.atualizar(det(-0.1, -0.6), 0.5 + 0.033 * k)
         self.assertEqual(esq, 0.0)
 
+    def _perder_pela_borda(self, **ajustes):
+        c = self._controle(**ajustes)
+        c.iniciar(0.0)
+        t = 0.5
+        for e in (0.5, 0.65, 0.8, 0.85):                  # curva a direita: a linha vai para a borda e some
+            c.atualizar(det(e, e, n_validos=2), t)
+            t += 0.016
+        c.atualizar(det(None), t)
+        self.assertEqual(c.estado, controle.BUSCANDO)
+        return c, t
+
+    def _achou(self, c, t, e):
+        for k in range(4):
+            c.atualizar(det(e, e), t + 0.016 * (k + 1))
+        return c.estado == controle.SEGUINDO
+
+    def test_busca_depois_da_borda_nao_pega_o_trecho_do_meio(self):
+        # D-081: 16:36 de 04/12, linha saiu pela direita (+0,83) e 0,05 s depois a busca seguiu o vizinho no meio
+        c, t = self._perder_pela_borda()
+        self.assertTrue(self._achou(c, t, -0.05))         # sem a regra: pega
+        c, t = self._perder_pela_borda(busca_borda_s=0.4)
+        self.assertFalse(self._achou(c, t, -0.05))
+        self.assertTrue(self._achou(c, t + 0.1, 0.7))     # a de verdade volta pela borda do lado do giro
+        c, t = self._perder_pela_borda(busca_borda_s=0.4)
+        self.assertTrue(self._achou(c, t + 0.45, -0.05))  # passada a janela, vale a regra de antes
+
     def test_roda_de_dentro_nunca_da_re_seguindo(self):
         # 28/11: com erro grande a correcao passava de v e uma roda dava re: o robo girava no proprio eixo
         self.c.iniciar(0.0)

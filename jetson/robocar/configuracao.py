@@ -87,6 +87,9 @@ PADRAO = {
                                       #   cruzamento o robo segue pelo trecho de baixo e, sem ele, reto
         "salto_max_frac": 0.35,       # deslocamento maximo aceito em relacao a posicao prevista (0,25 na D-056 piorou:
                                       #   recusava a linha de verdade; voltou a 0,35 na D-057)
+        "salto_quadro_frac": 0.0,     # a linha numa faixa so pode estar ate isso x largura da imagem de onde estava no
+                                      #   quadro anterior (x quadros sem ve-la); mais longe e outro trecho da pista.
+                                      #   0 = desligado; competicao 0,12 (D-081)
         "preferencia_bifurcacao": "reto",  # "reto" | "esquerda" | "direita"
         "box_cheio_area_frac": 0.0,   # box PREENCHIDO visto de qualquer angulo: a maior mancha ocupa >= isso da
                                       #   regiao analisada (0 = desligado; competicao 0,30; box nas fotos de 05/12:
@@ -205,6 +208,9 @@ PADRAO = {
         "busca_rampa": 0.0,           # sem achar a linha em busca_rampa_apos_s, a roda de fora do giro ganha isso
         "busca_rampa_apos_s": 0.3,    #   por s ate busca_v_max (0 = desligado). 05/12: no grampo, girando em volta
         "busca_v_max": 0.75,          #   da roda freada com a outra a 0,40, ficou 1,5 s sem sair do lugar (D-070)
+        "busca_borda_s": 0.0,         # a linha sumiu pela borda (|erro| >= busca_borda_erro): nesse tempo da busca so
+        "busca_borda_erro": 0.6,      #   vale linha do lado do giro com erro x lado >= busca_borda_min (a do meio e o
+        "busca_borda_min": 0.3,       #   trecho vizinho). 0 = desligado; competicao 0,4 s (D-081)
         "busca_inverter_s": 0.0,      # sem achar a linha nisso, a busca inverte o lado (uma vez; 0 = nunca). D-073
         "tempo_busca_s": 1.5,         # linha perdida por mais tempo -> PARADO
         "readquirir_faixas": 2,       # linha perdida (BUSCANDO/AVANCANDO): so volta a seguir com a linha em
