@@ -332,7 +332,7 @@ class TestPistaOficial(unittest.TestCase):
         for k in range(40):
             esq, dir_, info = self.c.atualizar(det(None), 1.2 + 0.02 * k, 100.0)   # encoder (roda freada) parado
         self.assertEqual(info["destravar"], 0.0)
-        self.assertEqual(dir_, self.cfg["controle"]["v_busca"])
+        self.assertLessEqual(dir_, self.cfg["controle"]["busca_v_max"] + 1e-9)   # so a rampa da busca (D-070)
 
     def test_box_falso_logo_depois_da_busca_com_a_linha_na_borda(self):
         for k in range(150):
@@ -601,3 +601,85 @@ class TestFreioFinal(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestVelocidadePelaPista(unittest.TestCase):
+    """D-070: maximo so na reta confirmada, freia pela tendencia da faixa de longe, segura o pico num S e o giro de
+    busca ganha forca se nao acha a linha (config.json da competicao)."""
+
+    def setUp(self):
+        self.cfg = configuracao.carregar_config()
+        self.cc = self.cfg["controle"]
+        self.c = controle.Controlador(self.cc, self.cfg["parada"])
+        self.c.iniciar(0.0)
+        self.t = 0.0
+
+    def passo(self, d, n=1, dt=0.017):
+        for _ in range(n):
+            self.t += dt
+            esq, dir_, info = self.c.atualizar(d, self.t)
+        return esq, dir_, info
+
+    def test_reta_confirmada_vai_a_v_reta(self):
+        _, _, info = self.passo(det(0.0, 0.0), 8)          # 0,14 s: ainda nao confirmou
+        self.assertFalse(self.c.reta)
+        self.assertLessEqual(info["v"], self.cc["v_max"] + 1e-9)
+        esq, dir_, info = self.passo(det(0.02, 0.03), 60)
+        self.assertTrue(self.c.reta)
+        self.assertGreater(info["v"], self.cc["v_max"] + 0.1)
+        self.assertGreater(min(esq, dir_), self.cc["v_max"], "as duas rodas acima de v_max")
+
+    def test_so_a_faixa_de_perto_nao_confirma_reta(self):
+        _, _, info = self.passo(det(0.0, 0.0, n_validos=2), 60)    # nao enxerga longe: pode ter curva logo ali
+        self.assertFalse(self.c.reta)
+        self.assertLessEqual(info["v"], self.cc["v_max"] + 1e-9)
+
+    def test_curva_aparecendo_longe_freia_no_mesmo_quadro(self):
+        _, _, info = self.passo(det(0.0, 0.0), 60)
+        v_reta = info["v"]
+        _, _, info = self.passo(det(0.02, 0.3))
+        self.assertFalse(self.c.reta)
+        self.assertLess(info["v"], v_reta - 0.15)
+
+    def test_tendencia_do_longe_freia_antes(self):
+        # a faixa de longe sai do meio quadro a quadro (curva chegando): freia mais do que pelo valor de agora
+        sem = controle.Controlador(dict(self.cc, prever_s=0.0), self.cfg["parada"])
+        sem.iniciar(0.0)
+        t = 0.0
+        for k in range(60):
+            t += 0.017
+            d = det(0.0, 0.0)
+            self.c.atualizar(d, t)
+            sem.atualizar(d, t)
+        for k in range(1, 9):
+            t += 0.017
+            d = det(0.0, 0.025 * k)
+            v_com = self.c.atualizar(d, t)[2]["v"]
+            v_sem = sem.atualizar(d, t)[2]["v"]
+        self.assertLess(v_com, v_sem - 0.03)
+
+    def test_no_s_nao_acelera_entre_as_curvas(self):
+        self.passo(det(0.3, 0.5), 30)                       # curva
+        _, _, info = self.passo(det(0.05, 0.05), 6)         # 0,1 s de reta antes da proxima curva
+        self.assertLess(info["v"], self.cc["v_max"] - 0.05)
+        _, _, info = self.passo(det(0.0, 0.0), 60)          # reta de verdade: volta a correr
+        self.assertGreater(info["v"], self.cc["v_max"])
+
+    def test_busca_ganha_forca_se_nao_acha_a_linha(self):
+        self.passo(det(-0.6, -0.8), 5)
+        esq, dir_, _ = self.passo(det(None))
+        self.assertEqual(self.c.estado, controle.BUSCANDO)
+        self.assertAlmostEqual(dir_, self.cc["v_busca"], delta=0.02)
+        esq, dir_, _ = self.passo(det(None), 50)             # ~0,85 s sem achar
+        self.assertEqual(esq, 0.0)
+        self.assertGreater(dir_, self.cc["v_busca"] + 0.2)
+        self.assertLessEqual(dir_, self.cc["busca_v_max"] + 1e-9)
+
+    def test_desligado_na_pista_de_casa(self):
+        cfg = configuracao.carregar_config(ajustes=ajustes_casa())
+        c = controle.Controlador(cfg["controle"], cfg["parada"])
+        c.iniciar(0.0)
+        for k in range(80):
+            _, _, info = c.atualizar(det(0.0, 0.0), 0.017 * (k + 1))
+        self.assertFalse(c.reta)
+        self.assertAlmostEqual(info["v"], cfg["controle"]["v_max"], delta=1e-6)

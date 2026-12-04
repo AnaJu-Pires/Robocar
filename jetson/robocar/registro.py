@@ -9,7 +9,7 @@ import cv2
 CAMPOS_LOG = ["t", "proc_ms", "erro", "erro_longe", "inclinacao", "n_validos", "cruzamento",
               "marca", "limiar", "estado", "v", "u", "esq", "dir", "vbat", "enc_e", "enc_d",
               "estado_esp32", "box", "dist_cm", "destravar", "box_centro",
-              "box_cheio"]
+              "box_cheio", "reta"]
 
 
 def _fmt(v):

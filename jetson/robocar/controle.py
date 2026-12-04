@@ -116,6 +116,13 @@ class Controlador(object):
         self.lado_visto = 1.0
         self.ladeou = 0         # quantas vezes trocou AVANCANDO por BUSCANDO assim (log/testes)
         self.hist_tempo = []    # (t, pior |erro|) seguindo, nos ultimos reto_historico_s
+        self.hist_reta = []     # (t, severidade) seguindo, nos ultimos reta_confirma_s (libera v_reta)
+        self.el_ant = None      # erro_longe e instante do quadro anterior (tendencia: preve a curva)
+        self.t_el = None
+        self.d_longe = 0.0      # variacao do erro_longe por s (filtrada)
+        self.sev_pico = 0.0     # severidade que vale para a velocidade (segura o pico e cai aos poucos)
+        self.t_sev = None
+        self.reta = False       # reta confirmada no ultimo quadro (log/testes)
         self.hist_erros = []    # |erro| e |erro_longe| dos ultimos quadros seguindo (cruzamento x curva)
         self.quadros_linha = 0  # quadros seguidos com a linha confirmada, enquanto perdida
         self.cont_box = 0       # quadros seguidos vendo a entrada do box
@@ -258,8 +265,19 @@ class Controlador(object):
         u = _limitar(c["kp"] * erro + c["kd"] * self.de + c["k_frente"] * erro_longe + c["ki"] * self.integral,
                      -1.0, 1.0)
         # reduz a velocidade quando a linha esta deslocada perto OU longe (curva a frente)
-        severidade = max(abs(erro), abs(erro_longe))
-        v = c["v_max"] - (c["v_max"] - c["v_min"]) * min(1.0, severidade / c["severidade_max"])
+        severidade = max(abs(erro), abs(erro_longe), self._longe_previsto(erro_longe, t))
+        # D-070: segura o pico (num S, nao acelera entre uma curva e a outra) e so libera v_reta numa reta confirmada
+        decai = c.get("sev_decai", 0.0)
+        if decai > 0 and self.t_sev is not None:
+            self.sev_pico = max(severidade, self.sev_pico - decai * max(0.0, t - self.t_sev))
+        else:
+            self.sev_pico = severidade
+        self.t_sev = t
+        topo = c["v_max"]
+        self.reta = self._reta_confirmada(det, t, severidade)
+        if self.reta and c.get("v_reta", 0.0) > topo:
+            topo = c["v_reta"]
+        v = topo - (topo - c["v_min"]) * min(1.0, self.sev_pico / c["severidade_max"])
         # so a SUBIDA da velocidade comum e limitada (o chassi v3 empina acima de ~0,47 g); frear e virar nao
         a = c.get("acel_max", 0.0)
         if a > 0 and self.t_v is not None and v > self.v_ant:
@@ -286,7 +304,7 @@ class Controlador(object):
             esq, dir_ = esq + extra, dir_ + extra
         # 05/12 (pista oficial): o que faltava a roda de dentro ia para a de fora, que chegava a 0,86 nas curvas
         # fechadas contra 0,49 na reta: "acelera na curva e desacelera na reta". A de fora nunca passa disso
-        fora_max = c.get("roda_fora_max", 1.0)
+        fora_max = max(c.get("roda_fora_max", 1.0), topo)    # na reta confirmada, ate v_reta
         if esq > fora_max:
             esq = fora_max
         if dir_ > fora_max:
@@ -296,6 +314,30 @@ class Controlador(object):
             esq, dir_ = esq / m, dir_ / m
         info["v"], info["u"] = v, u
         return esq, dir_, info
+
+    def _longe_previsto(self, erro_longe, t):
+        """D-070 (previsao pelos quadros anteriores): |erro_longe| daqui a prever_s pela tendencia dos ultimos
+        quadros. Chegando numa curva, a faixa de longe vai saindo do meio quadro a quadro: freia antes de ela chegar
+        longe. So conta quando a linha esta se afastando do meio; 0 sem historico."""
+        c = self.c
+        if self.el_ant is not None and t > self.t_el:
+            d = _limitar((erro_longe - self.el_ant) / (t - self.t_el), -3.0, 3.0)   # pulo de faixa nao vira freada
+            self.d_longe = 0.7 * self.d_longe + 0.3 * d
+        self.el_ant, self.t_el = erro_longe, t
+        prev = erro_longe + self.d_longe * c.get("prever_s", 0.0)
+        return min(1.0, abs(prev)) if abs(prev) > abs(erro_longe) else 0.0
+
+    def _reta_confirmada(self, det, t, severidade):
+        """D-070: reta = a linha chega ate as faixas de longe (>= reta_faixas) e ficou perto do meio (severidade ate
+        reta_sev) durante os ultimos reta_confirma_s. So ai a velocidade pode ir a v_reta."""
+        c = self.c
+        janela = c.get("reta_confirma_s", 0.0)
+        if c.get("v_reta", 0.0) <= 0 or janela <= 0:
+            return False
+        self.hist_reta = [(tt, sv) for tt, sv in self.hist_reta if t - tt <= janela] + [(t, severidade)]
+        cheia = t - self.hist_reta[0][0] >= 0.8 * janela
+        return (cheia and det.get("n_validos", 0) >= c.get("reta_faixas", 3)
+                and max(sv for _, sv in self.hist_reta) <= c.get("reta_sev", 0.0))
 
     def _box_plausivel(self, det, t):
         """05/12 (pista oficial): box falso logo depois de achar a linha num grampo, com ela toda a esquerda
@@ -405,12 +447,20 @@ class Controlador(object):
         if fim:
             self.parar("box" if self.no_box else "fim da linha")
             return 0.0, 0.0, info
-        self.e_ant = None
+        self._esquecer_linha()
         # 05/12: entrando logo depois de uma busca, v_ant era ~0,09 (acelerando do zero) e ficava assim: 8 s
         # se arrastando. Nao acelera ao entrar, mas nunca fica abaixo de v_min
         v = min(max(self.v_ant, self.c["v_min"]), self.c["v_avanco"])
         info["v"] = v
         return v, v, info
+
+    def _esquecer_linha(self):
+        """Linha perdida: derivadas, tendencia e reta confirmada recomecam do zero quando ela voltar."""
+        self.e_ant = None
+        self.el_ant = None
+        self.d_longe = 0.0
+        self.hist_reta = []
+        self.reta = False
 
     def _buscar(self, t, info):
         if self.estado != BUSCANDO:
@@ -420,9 +470,16 @@ class Controlador(object):
         if t - self.t_perdeu > self.c["tempo_busca_s"]:
             self.parar("linha perdida")
             return 0.0, 0.0, info
-        self.e_ant = None
+        self._esquecer_linha()
         self.v_ant, self.t_v = 0.0, t      # girando no lugar: ao achar a linha, volta a acelerar de 0
         vb = self.c["v_busca"]
+        # D-070: 05/12 no grampo, girando em volta da roda esquerda freada com a direita a 0,40, a imagem nao mudou
+        # por 1,5 s (fotos 0149-0152): sem forca. Se nao achou a linha em busca_rampa_apos_s, a roda de fora ganha
+        # busca_rampa por s ate busca_v_max (a esquerda nao tem encoder para o destravar nesse giro)
+        rampa = self.c.get("busca_rampa", 0.0)
+        if rampa > 0:
+            extra = rampa * max(0.0, t - self.t_perdeu - self.c.get("busca_rampa_apos_s", 0.0))
+            vb = min(max(vb, self.c.get("busca_v_max", vb)), vb + extra)
         # 05/12 (pista oficial): a roda esquerda nao dava re (encoder parado ate com -0,90) e o giro para a
         # esquerda nao girava. busca_roda_dentro 0: a roda de dentro fica freada e o robo gira em volta dela
         dentro = self.c.get("busca_roda_dentro", -1.0) * vb

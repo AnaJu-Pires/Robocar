@@ -3,6 +3,8 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Adicionado (05/12/2026, D-070: velocidade)
+- Velocidade pela pista: `controle.v_reta` (competição 0,70) só na reta confirmada (linha até a faixa de longe e perto do meio por 0,25 s); freia pela tendência da faixa de longe (`prever_s` 0,15) e segura a severidade do pico num S (`sev_decai` 1,5/s). Giro de busca com rampa de força (`busca_rampa` 0,8/s até `busca_v_max` 0,75). Coluna `reta` no log; resumo do `make decisoes` mostra a fração em reta. 8 testes novos (213).
 ### Corrigido (05/12/2026, D-069: pista oficial)
 - Box falso: com o box preenchido (`visao.box_preenchido_frac` 0,6 no `config.json`), a borda de entrada só conta com a região acima dela branca e maciça. Nas fotos de 05/12 o logo do Senac, "Engenharias", os grampos e a mão deixaram de ser box; o box continua. 2 testes novos (205).
 ### Adicionado (05/12/2026, D-068: pista oficial)

@@ -51,7 +51,8 @@ def curva(x0, x1, n=40):
 CASA = {"visao": {"linha_clara": False, "limiar_modo": "local", "box_cheio_area_frac": 0.0, "box_preenchido_frac": 0.0},
         "controle": {"cruzamentos": True, "roda_dentro_min": 0.10, "roda_fora_max": 1.0, "busca_roda_dentro": -1.0,
                      "box_erro_max": 9.0,
-                     "box_apos_busca_s": 0.0}}
+                     "box_apos_busca_s": 0.0, "v_reta": 0.0, "prever_s": 0.0, "sev_decai": 0.0,
+                     "busca_rampa": 0.0}}
 
 
 def ajustes_casa(**extra):

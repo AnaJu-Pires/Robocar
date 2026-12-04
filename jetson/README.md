@@ -36,7 +36,7 @@ Os comandos rodam na raiz do repositório (ver `make ajuda`):
 | `make movimento PORTA=/dev/ttyUSB0` | sem câmera: frente, giro de 360° e ré; largada pelo botão da ESP32 (`OPCOES="--giro 2.2"` ajusta o giro; `--armar` só com as rodas suspensas; `--lados`: só a roda esquerda, só a direita e giro para a direita, para conferir os lados) |
 | `make distancias` | chassi novo: fita atravessada a distâncias medidas do eixo → distância cega, alcance das faixas, `avanco_cm` e `box_cm` sugeridos (não mexe nos motores) |
 | `make alinhar` | câmera torta: robô centrado e reto sobre uma fita reta → `config/alinhamento.json`; o erro passa a ser medido a partir dali (não mexe nos motores; `OPCOES="--desfazer"` apaga) |
-| `make decisoes` | linha do tempo das decisões de cada volta (último log ou `LOG=dados/logs/x.csv`): cada mudança de estado, o que a câmera via e por quê; avisa quando perto e longe discordam; no fim de cada volta, um `--- RESUMO` (tempo, distância, velocidade média, perdas de linha) |
+| `make decisoes` | linha do tempo das decisões de cada volta (último log ou `LOG=dados/logs/x.csv`): cada mudança de estado, o que a câmera via e por quê; avisa quando perto e longe discordam; no fim de cada volta, um `--- RESUMO` (tempo, distância, velocidade média, perdas de linha, fração do tempo em reta confirmada) |
 | `make carro PORTA=/dev/ttyUSB0` | modo corrida: sem janela, com log; a largada é o botão. `OPCOES="--ajuste controle.v_max=0.5"` muda um parâmetro só nesta execução (repetível) |
 | `make config` | parâmetros efetivos |
 

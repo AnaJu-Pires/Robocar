@@ -123,6 +123,14 @@ PADRAO = {
         "i_max": 0.15,                #   esquerda com as rodas iguais, 28/11); contribuicao max ki x i_max
         "trim": 0.0,                  # > 0: mais forca na roda esquerda; < 0: na direita (teste de reta, D-044)
         "severidade_max": 0.6,        # erro a partir do qual a velocidade cai para v_min
+        "v_reta": 0.0,                # velocidade maxima numa RETA CONFIRMADA (0 = desligado; so v_max). D-070:
+        "reta_confirma_s": 0.25,      #   reta = linha perto do meio (severidade ate reta_sev) nos ultimos
+        "reta_sev": 0.12,             #   reta_confirma_s e vista ate a faixa reta_faixas (3 = as duas de longe);
+        "reta_faixas": 3,             #   a roda de fora pode ir ate v_reta. Sai disso na hora em que a curva aparece
+        "prever_s": 0.0,              # freia pela tendencia do erro_longe: severidade = |erro_longe previsto daqui
+                                      #   a prever_s| se estiver se afastando do meio (0 = desligado). D-070
+        "sev_decai": 0.0,             # a severidade que vale para a velocidade segura o pico e cai so isso por s
+                                      #   (num S nao acelera entre as curvas; 0 = desligado). D-070
         "acel_max": 2.0,              # subida maxima da velocidade comum (fracao do PWM por s; 0 = sem limite).
                                       # 2,0/s ~ 0,4 g com a roda de 42 mm: abaixo de 0,47 g, onde o chassi v3 empina
         "reto_max_erro": 0.25,        # linha some com |erro| e |erro_longe| ate isso = "indo reto" -> AVANCANDO
@@ -181,6 +189,9 @@ PADRAO = {
         "busca_roda_dentro": -1.0,    # roda de dentro do giro de busca, em fracao de v_busca: -1 = gira no lugar;
                                       #   0 = freada, gira em volta dela. 05/12: a roda esquerda nao dava re na
                                       #   pista oficial e o giro para a esquerda nao girava (D-066)
+        "busca_rampa": 0.0,           # sem achar a linha em busca_rampa_apos_s, a roda de fora do giro ganha isso
+        "busca_rampa_apos_s": 0.3,    #   por s ate busca_v_max (0 = desligado). 05/12: no grampo, girando em volta
+        "busca_v_max": 0.75,          #   da roda freada com a outra a 0,40, ficou 1,5 s sem sair do lugar (D-070)
         "tempo_busca_s": 1.5,         # linha perdida por mais tempo -> PARADO
         "readquirir_faixas": 2,       # linha perdida (BUSCANDO/AVANCANDO): so volta a seguir com a linha em
         "readquirir_quadros": 2,      #   >= N faixas por >= M quadros seguidos. 28/11: o robo "achava" a linha

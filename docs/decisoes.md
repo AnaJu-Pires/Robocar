@@ -944,3 +944,30 @@ do box se a região acima dela, na largura dela, for branca em ≥ 0,6 e maciça
 "vazado" pelas duas laterais (D-047) fica desligado: o box preenchido não tem laterais.
 **Consequências:** nas fotos, só o box (0173–0177) e a mesa (robô na mão) passam. 2 testes novos (205). Se o box de
 verdade deixar de ser visto de frente: `--ajuste visao.box_preenchido_frac=0.5` (o `box_cheio`, D-068, continua valendo).
+
+### D-070 — Velocidade pela pista: máximo só na reta confirmada, freia pela tendência e giro de busca com rampa
+*05/12/2026 · aceita*
+**Contexto:** a equipe pediu o máximo de velocidade nas retas e frear perto das curvas, respeitando o chassi, e o robô
+ainda morria em curvas fechadas. Até aqui a velocidade era só função do erro do quadro atual (`v_max` 0,50 na reta,
+`v_min` 0,26 com o erro ≥ `severidade_max`): voltava a acelerar entre duas curvas de um S (a 2,0/s vai de 0,26 a 0,50 em
+0,12 s) e não usava a tendência dos quadros anteriores. Morte no grampo (`20261204_133233.csv`, volta 3, fotos
+0143–0152): 2 s com a linha na borda esquerda (−0,9 a −1,08) e o comando no limite; perdeu, e no giro de busca em volta
+da roda esquerda freada, com a direita a 0,40, as fotos 0149–0152 são iguais: 1,5 s sem sair do lugar, depois "linha
+perdida". Nesse giro a roda freada é a do encoder: o destravar (D-041) não tem como saber se anda (D-066).
+**Decisão:**
+- **Reta confirmada** (`v_reta`, competição 0,70; 0 = desligado): com a linha vista até a faixa `reta_faixas` (3) e
+  a severidade ≤ `reta_sev` (0,12) nos últimos `reta_confirma_s` (0,25 s), o teto passa de `v_max` para `v_reta`, e a
+  roda de fora pode ir até ele. Sai disso no quadro em que a curva aparece. A subida continua limitada por `acel_max`
+  (2,0/s ≈ 0,4 g, abaixo dos 0,47 g em que o chassi empina, D-030); frear não tem limite.
+- **Previsão** (`prever_s`, competição 0,15 s): a severidade também usa o erro de longe previsto pela variação dos
+  últimos quadros (filtrada, limitada a 3/s), só quando ele está saindo do meio.
+- **Pico seguro** (`sev_decai`, competição 1,5/s): a severidade que vale para a velocidade segura o pico e cai 1,5 por
+  segundo (de 0,4 a 0 em ~0,27 s): no S, não acelera entre as curvas.
+- **Busca com rampa** (`busca_rampa` 0,8/s depois de `busca_rampa_apos_s` 0,25 s, até `busca_v_max` 0,75): se não achou
+  a linha logo, a roda de fora do giro ganha força.
+- O log ganha a coluna `reta`; o resumo do `make decisoes` mostra a fração do tempo em reta confirmada e a v máxima.
+**Consequências:** rodando o controle novo sobre os quadros das 9 voltas de 05/12: as decisões (estados) são as mesmas;
+a reta confirmada fica em 10–35 % do tempo seguindo, a v média comandada sobe de ~0,30–0,36 para ~0,31–0,40 (a pista de
+teste é quase só curva). Das 16 saídas de reta confirmada, a curva forte (erro ≥ 0,4) chegou entre 0,15 e 1,4 s depois.
+8 testes novos (213). Se sair da linha logo depois das retas: `--ajuste controle.v_reta=0.6`; se estiver estável,
+experimentar `--ajuste controle.v_reta=0.8`.

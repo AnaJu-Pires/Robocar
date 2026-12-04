@@ -53,6 +53,16 @@ class TestLinhaDoTempo(unittest.TestCase):
         self.assertIn("viu a linha de um lado", frase)
         self.assertIn("direita", frase)
 
+    def test_resumo_mostra_a_reta_confirmada(self):
+        volta = [linha(0, "AGUARDANDO")]
+        for k, (r, v) in enumerate((("0", 0.3), ("1", 0.7), ("1", 0.7), ("0", 0.4))):
+            d = linha(1 + k, "SEGUINDO", 0.0, 0.0, 4, dist=10 * k)
+            d.update(reta=r, v=v)
+            volta.append(d)
+        volta.append(linha(5, "AGUARDANDO", dist=40))
+        r = linha_do_tempo.resumo_volta(volta)
+        self.assertIn("reta confirmada 50 % do tempo seguindo (v max 0.70)", r)
+
 
 if __name__ == "__main__":
     unittest.main()
