@@ -4,7 +4,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões n
 
 ## [Não lançado]
 ### Alterado (05/12/2026, D-071: cruzamentos na pista oficial)
-- A pista oficial pode ter cruzamentos e loops: `config.json` com `controle.cruzamentos` true e `cruzamento_exige_continuacao` true. Só segue reto como cruzamento (ignorando os braços) se a câmera viu a linha continuar acima da faixa larga nos últimos 0,8 s; a linha deitada de uma curva continua sendo curva. Box preenchido não depende mais de `cruzamentos` false. Coluna `cruz_continua` no log. 7 testes novos (220).
+- Modo para pista com cruzamentos e curvas de linha deitada (`controle.cruzamentos` true + `cruzamento_exige_continuacao` true; desligado no `config.json`: a equipe confirmou que a pista oficial não tem cruzamentos). Só segue reto como cruzamento (ignorando os braços) se a câmera viu a linha continuar acima da faixa larga nos últimos 0,8 s; a linha deitada de uma curva continua sendo curva. Box preenchido não depende mais de `cruzamentos` false. Coluna `cruz_continua` no log. 7 testes novos (220).
 ### Adicionado (05/12/2026, D-070: velocidade)
 - Velocidade pela pista: `controle.v_reta` (competição 0,70) só na reta confirmada (linha até a faixa de longe e perto do meio por 0,25 s); freia pela tendência da faixa de longe (`prever_s` 0,15) e segura a severidade do pico num S (`sev_decai` 1,5/s). Giro de busca com rampa de força (`busca_rampa` 0,8/s até `busca_v_max` 0,75). Coluna `reta` no log; resumo do `make decisoes` mostra a fração em reta. 8 testes novos (213).
 ### Corrigido (05/12/2026, D-069: pista oficial)

@@ -991,3 +991,7 @@ maciça). `config.json`: `cruzamentos` true + `cruzamento_exige_continuacao` tru
 nova: nenhuma faixa larga conta como cruzamento). Cruzamento, X, curva deitada e box testados em imagens sintéticas;
 falta ver num cruzamento de fita de verdade. 7 testes novos (220). Se na pista de teste ele seguir reto onde era curva:
 `--ajuste controle.cruzamentos=false`.
+**Atualização (05/12, mesmo dia):** a equipe confirmou que a pista oficial **não** tem cruzamentos, loops nem
+bifurcações (segue o regulamento: linha preta de 20 mm em fundo claro; a linha branca em fundo preto é só a pista de
+teste do evento). `config.json` volta a `cruzamentos` false; o código fica, desligado por padrão, testado com os
+ajustes ligados.

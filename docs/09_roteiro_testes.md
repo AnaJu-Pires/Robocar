@@ -281,8 +281,18 @@ certo vai para o `config.json`. Não ajuste para uma curva específica: o mesmo 
 
 Desde a D-070 a velocidade máxima da **reta confirmada** é `controle.v_reta` (0,70); `v_max` (0,50) vale fora dela. O
 `--- RESUMO` mostra quanto tempo ele andou em reta confirmada. Para correr mais nas retas: `--ajuste controle.v_reta=0.8`;
-se sair da linha logo depois de uma reta: `--ajuste controle.v_reta=0.6`. Na pista de teste (sem cruzamentos), se ele
-seguir reto onde era curva: `--ajuste controle.cruzamentos=false` (D-071).
+se sair da linha logo depois de uma reta: `--ajuste controle.v_reta=0.6`.
+
+## Reconhecimento guiado de uma pista (sem motores)
+
+Para estudar uma pista inteira fora dela, sem o robô andar: sem `PORTA`, os motores nunca recebem comando. Na Jetson:
+```bash
+cd ~/Robocar && make gravar OPCOES="--sem-janela --log"
+```
+Empurre o robô com a mão pela pista inteira, da largada até dentro do box, no passo de uma caminhada lenta, com as
+rodas no chão e a câmera na altura normal. Pare com Ctrl+C. Ficam um vídeo em `dados/gravacoes/` e um log em
+`dados/logs/`; o vídeo é reprocessado no computador com qualquer versão do código (`make video VIDEO=...`). Serve para
+achar box falso e trechos difíceis, não para decorar a pista: o mesmo código tem de servir em qualquer pista.
 
 ## Entender as decisões de uma volta (D-058)
 

@@ -685,12 +685,13 @@ class TestVelocidadePelaPista(unittest.TestCase):
         self.assertAlmostEqual(info["v"], cfg["controle"]["v_max"], delta=1e-6)
 
 
-class TestCruzamentosNaPistaOficial(unittest.TestCase):
-    """D-071: a pista oficial pode ter cruzamentos e loops; config.json da competicao (cruzamentos true, exigindo
-    ver a linha continuar acima da faixa larga)."""
+class TestCruzamentosComContinuacao(unittest.TestCase):
+    """D-071: pista com cruzamentos e curvas de linha deitada (config.json da competicao + cruzamentos true, exigindo
+    ver a linha continuar acima da faixa larga). A pista oficial nao tem cruzamentos: fica pronto caso precise."""
 
     def setUp(self):
-        self.cfg = configuracao.carregar_config()
+        self.cfg = configuracao.carregar_config(ajustes={"controle": {
+            "cruzamentos": True, "cruzamento_exige_continuacao": True}})
         self.c = controle.Controlador(self.cfg["controle"], self.cfg["parada"])
         self.c.iniciar(0.0)
 
