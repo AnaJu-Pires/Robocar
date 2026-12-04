@@ -1120,3 +1120,17 @@ erro de longe −0,38 a −0,47, "vire à esquerda"). Nenhuma foto muda o box co
 entre elas) uma foto das 16:30 em cima da placa do Senac, com o robô já fora da linha, vira box (artefato do histórico
 da reconstrução; conferir na pista).
 **Consequências:** 4 testes novos e 1 ajustado (235). A placa maciça continua descartada.
+
+### D-083 — Pista com as cores do regulamento: linha preta em fundo branco
+*05/12/2026 · aceita*
+**Contexto:** a equipe vai testar numa outra pista, com as cores do regulamento (linha **preta** em fundo **branco**).
+O `config.json` estava para a pista de teste do evento (linha branca em fundo preto, box branco preenchido, D-061,
+D-068, D-069).
+**Decisão:** só o `config.json` muda, voltando aos valores da linha preta já testados em casa antes da D-061:
+`linha_clara` false (sem inverter a imagem), `limiar_modo` "local" (sombras e cantos escuros grandes não viram linha),
+`box_cheio_area_frac` 0 e `box_preenchido_frac` 0 (box de contorno, como no regulamento). As correções de curva (D-079 a
+D-082), a busca e o controle não dependem das cores e ficam como estão. Nenhum código muda.
+**Consequências:** para voltar à pista de linha branca: `linha_clara` true, `limiar_modo` "adaptativo",
+`box_cheio_area_frac` 0,3 e `box_preenchido_frac` 0,6 (anotado em `visao._competicao`). Se o box da pista nova for
+preenchido (preto), o limiar local o ignora: testar com `--ajuste visao.limiar_modo=adaptativo
+--ajuste visao.box_cheio_area_frac=0.3`. 235 testes, sem mudança.

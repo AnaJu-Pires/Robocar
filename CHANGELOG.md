@@ -3,6 +3,8 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Alterado (05/12/2026, D-083: linha preta em fundo branco)
+- `config.json` para a pista com as cores do regulamento: `linha_clara` false, `limiar_modo` local, box de contorno (`box_cheio_area_frac` e `box_preenchido_frac` 0). Valores da pista de linha branca anotados em `visao._competicao`. Sem mudança de código (235 testes).
 ### Corrigido (05/12/2026, D-082: câmera acompanhando a linha)
 - Linha atravessada na diagonal (larga em todas as faixas) não é mais dada como perdida (`visao.curva_deitada_sem_base`); o box cheio continua exigindo nenhuma linha fina. Roda de dentro quase parada (≤ 0,05) também conta como freada, e a regra da D-080 vale na busca. `config.json`: mais peso no ponto de longe (`kp` 0,25, `k_frente` 0,60). 4 testes novos (235).
 ### Corrigido (05/12/2026, D-081: trecho vizinho)
