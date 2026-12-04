@@ -351,6 +351,50 @@ class TestPistaOficial(unittest.TestCase):
             self.c.atualizar(det(-0.24, -0.26, box=True, box_centro=-0.23), 3.6 + 0.017 * k)
         self.assertTrue(self.c.no_box)
 
+    def _ate_buscar(self):
+        for k in range(150):
+            self.c.atualizar(det(-0.6, -0.9), 1.0 + 0.017 * k)      # grampo para a esquerda
+        self.c.atualizar(det(None), 3.6)
+        self.assertEqual(self.c.estado, controle.BUSCANDO)
+
+    def test_box_preenchido_visto_no_giro_de_busca(self):
+        # fotos 0172-0176: perdeu a linha no grampo antes do box e, girando, o box branco encheu a imagem
+        self._ate_buscar()
+        cheio = dict(det(None, cruzamento=True), box_cheio=True, box_centro=-0.2)
+        for k in range(3):
+            esq, dir_, _ = self.c.atualizar(cheio, 3.65 + 0.017 * k)
+        self.assertTrue(self.c.no_box)
+        self.assertTrue(self.c.box_pelo_cheio)
+        self.assertEqual(self.c.estado, controle.AVANCANDO)
+        self.assertLess(esq, dir_, "corrige para o meio da mancha (a esquerda)")
+
+    def test_box_preenchido_precisa_de_quadros_seguidos(self):
+        self._ate_buscar()
+        cheio = dict(det(None, cruzamento=True), box_cheio=True, box_centro=-0.2)
+        self.c.atualizar(cheio, 3.65)
+        self.c.atualizar(det(None), 3.67)
+        self.c.atualizar(cheio, 3.69)
+        self.assertFalse(self.c.no_box)
+
+    def test_mancha_com_linha_a_vista_nao_e_box(self):
+        for k in range(150):
+            self.c.atualizar(det(0.0), 1.0 + 0.017 * k)
+        for k in range(5):
+            self.c.atualizar(dict(det(-0.6, -0.6, n_validos=1), box_cheio=True, box_centro=-0.2), 3.6 + 0.017 * k)
+        self.assertFalse(self.c.no_box)
+
+    def test_box_preenchido_para_depois_de_box_cheio_cm(self):
+        self._ate_buscar()
+        cheio = dict(det(None, cruzamento=True), box_cheio=True, box_centro=0.0)
+        d = 300.0
+        for k in range(200):
+            self.c.atualizar(cheio, 3.65 + 0.017 * k, d)
+            d += 0.5
+            if self.c.estado == controle.PARADO:
+                break
+        self.assertEqual(self.c.estado, controle.PARADO)
+        self.assertAlmostEqual(d - 300.0, self.cfg["controle"]["box_cheio_cm"], delta=2.0)
+
     def test_seguir_reto_depois_da_busca_nao_se_arrasta(self):
         # v_ant ~0,09 depois da busca: ficava 8 s a 0,09
         self.c.v_ant = 0.09

@@ -83,6 +83,12 @@ PADRAO = {
         "salto_max_frac": 0.35,       # deslocamento maximo aceito em relacao a posicao prevista (0,25 na D-056 piorou:
                                       #   recusava a linha de verdade; voltou a 0,35 na D-057)
         "preferencia_bifurcacao": "reto",  # "reto" | "esquerda" | "direita"
+        "box_cheio_area_frac": 0.0,   # box PREENCHIDO visto de qualquer angulo: a maior mancha ocupa >= isso da
+                                      #   regiao analisada (0 = desligado; competicao 0,30; box nas fotos de 05/12:
+                                      #   0,31-0,61). Chegando pelo grampo, ele enchia a imagem e nao era visto (D-068)
+        "box_cheio_altura_frac": 0.8, #   ... cobre >= isso da altura da regiao
+        "box_cheio_solidez": 0.97,    #   ... e e macica (area / casca convexa): box 1,00; logo do Senac e
+                                      #   "Engenharias", com as letras cortando a mancha, 0,91-0,95
         "box_faixa_max": 1,           # entrada do box: a linha termina numa borda perpendicular que sai >=
         "box_largura_min_frac": 0.45, #   (e tem >= box_largura_min_frac da largura da imagem; as 3 entradas de
                                       #   29/11 tinham 0,67-0,77) e
@@ -150,7 +156,11 @@ PADRAO = {
         "box_tempo_minimo_s": 2.0,    # entrada do box so conta depois disso desde a largada
         "box_erro_max": 9.0,          # entrada do box so conta seguindo com |erro| ate isso (box de verdade em
                                       #   casa: ate 0,35; box falso na pista oficial 05/12: -0,97). 9 = desligado
-        "box_apos_busca_s": 0.0,      # ... e nao antes disso depois de uma busca (o falso veio 0,05 s depois)
+        "box_apos_busca_s": 0.0,
+        "box_cheio_quadros": 3,       # box preenchido (visao.box_cheio) em N quadros seguidos, sem linha fina a vista
+                                      #   e so com cruzamentos false -> anda box_cheio_cm e para (D-068)
+        "box_cheio_cm": 25.0,         #   a mancha ja chega na borda de baixo da imagem: a borda do box esta a ~14 cm
+                                      #   do eixo; + 10,75 para o eixo ficar no meio de um box de 27 cm      # ... e nao antes disso depois de uma busca (o falso veio 0,05 s depois)
         "box_kp": 0.6,                # dentro do box: corrige para o meio entre as laterais (03/12: parou torto,
         "box_giro_max": 0.15,         #   roda direita em cima da lateral); |correcao| <= box_giro_max. 04/12: com
                                       #   0,3/0,08 o meio ficou em -0,22 o trecho todo e a roda direita saiu 0,5 cm

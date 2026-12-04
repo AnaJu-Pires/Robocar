@@ -1,9 +1,10 @@
 import unittest
 
+import cv2
+import numpy as np
+
 from robocar.visao import DetectorLinha, segmentos_1d
 from testes.sintetico import CALIBRACAO, Cena, H, W, config, curva, vertical
-
-import numpy as np
 
 
 def detector(**ajustes):
@@ -329,6 +330,33 @@ class TestLinhaClara(unittest.TestCase):
         self.assertFalse(d.processar(longe.imagem())["box"])
         perto = Cena(brilho=30).linha([(160, 180), (160, 152)], cor=220, espessura=20).retangulo((60, 0), (260, 152), cor=220)
         self.assertTrue(d.processar(perto.imagem())["box"])
+
+    def _cheio(self, cena):
+        d = detector(limiar_modo="adaptativo", linha_clara=True, box_cheio_area_frac=0.30)
+        for _ in range(3):
+            r = d.processar(cena.imagem())
+        return r
+
+    def test_box_preenchido_visto_de_lado_no_giro(self):
+        # 05/12 (pista oficial, fotos 0172-0176): o box branco enche a imagem como um trapezio inclinado
+        cena = Cena(brilho=30)
+        cv2.fillPoly(cena.img, [np.array([(40, 180), (230, 180), (210, 75), (80, 85)], np.int32)], 220.0)
+        r = self._cheio(cena)
+        self.assertTrue(r["box_cheio"])
+        self.assertLess(r["box_centro"], 0)            # a mancha esta a esquerda do meio
+
+    def test_linha_curva_e_logo_com_letras_nao_sao_box_cheio(self):
+        curva = Cena(brilho=30).linha([(60, 180), (120, 120), (240, 100), (300, 160)], cor=220, espessura=26)
+        self.assertFalse(self._cheio(curva)["box_cheio"])
+        logo = Cena(brilho=30).retangulo((40, 70), (260, 180), cor=220)
+        for x in (70, 130, 190):                        # letras pretas cortando as bordas (logo do Senac)
+            logo.retangulo((x, 120), (x + 30, 180), cor=30).retangulo((x + 15, 70), (x + 40, 105), cor=30)
+        self.assertFalse(self._cheio(logo)["box_cheio"])
+
+    def test_box_cheio_desligado_por_padrao(self):
+        cena = Cena(brilho=30).retangulo((40, 70), (260, 180), cor=220)
+        d = detector(limiar_modo="adaptativo", linha_clara=True)
+        self.assertFalse(d.processar(cena.imagem())["box_cheio"])
 
     def test_linha_escura_nao_e_vista_com_linha_clara(self):
         r = self._det().processar(Cena(brilho=200).linha(vertical(160), cor=40).imagem())

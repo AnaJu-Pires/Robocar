@@ -342,7 +342,8 @@ def main():
                              vbat=tel["vbat"] if tel else None, enc_e=tel["enc_e"] if tel else None,
                              enc_d=tel["enc_d"] if tel else None,
                              estado_esp32=tel["estado"] if tel else None, box=det["box"], dist_cm=dist_cm,
-                             destravar=info.get("destravar"), box_centro=det.get("box_centro"))
+                             destravar=info.get("destravar"), box_centro=det.get("box_centro"),
+                             box_cheio=det.get("box_cheio"))
 
             if janela and n % a_cada == 0:
                 textos = textos_debug(direcao, erro, det, ctrl, info, esq, dir_, fps, proc_ms)

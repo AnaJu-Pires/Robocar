@@ -51,6 +51,8 @@ def explicar(ant, x, cruzamentos=True):
     if para == "SEGUINDO" and de == "AGUARDANDO":
         return "LARGADA: " + _visto(x)
     if para == "AVANCANDO":
+        if x.get("box_cheio") in ("1", "True") or de == "BUSCANDO":
+            return "ENTRADA DO BOX: box preenchido (mancha branca macica) a frente: segue ate parar (box_cheio_cm)"
         if box:
             return "ENTRADA DO BOX: segue reto sem olhar a linha ate parar (box_cm)"
         if cz:

@@ -3,6 +3,8 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Adicionado (05/12/2026, D-068: pista oficial)
+- Box preenchido reconhecido de qualquer ângulo, inclusive no giro de busca: mancha branca grande e maciça, sem linha fina à vista, em pista sem cruzamentos (`visao.box_cheio_area_frac` 0,30 no `config.json`, `controle.box_cheio_cm` 25). Não pega o logo do Senac/"Engenharias" (as letras cortam a mancha). Coluna `box_cheio` no log. 7 testes novos (203).
 ### Alterado (05/12/2026, D-067: pista oficial)
 - `config.json` da competição: vira assim que a faixa de longe vê a curva e com mais força (`kp` 0,40, `k_frente` 0,45, `severidade_max` 0,4, `giro_max` 0,45, `roda_dentro_min` 0, `roda_fora_max` 0,70). 2 testes novos (196).
 ### Corrigido (05/12/2026, D-066: pista oficial)

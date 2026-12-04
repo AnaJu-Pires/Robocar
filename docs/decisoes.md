@@ -903,13 +903,30 @@ Em aberto: conferir na bancada por que a roda esquerda não dá ré (motor, redu
 no limite (roda de dentro 0,15, de fora 0,60) por 0,3 a 0,8 s antes de perder a linha. A faixa de longe vê o grampo
 ~0,4 s antes, e com `kp` 0,30 e `k_frente` 0,2 a correção só ficava forte quando a de perto já estava longe do meio.
 A equipe viu o mesmo ("faz a curva tarde e perde a fita"). As outras falhas vieram depois disso: passou reto e seguiu as
-letras do adesivo "Engenharias"; perto do box, girando, parou olhando o logo do Senac (mancha branca grande). Para
-reconhecer o box preenchido visto de lado, cheguei a escrever uma regra de "mancha grande e maciça = box" e a
-descartei: a mancha das fotos era o logo do Senac, não o box, e não há foto do box ainda.
+letras do logo do Senac com a escrita "Engenharias" (fotos 18–32); perto do box, girando, ficou de frente para o box
+preenchido sem reconhecê-lo (fotos 0172–0176; ver D-068).
 **Decisão:** só `config.json` da competição: `kp` 0,30 → 0,40 e `k_frente` 0,2 → 0,45 (começa a virar quando a faixa
 de longe vê a curva), `severidade_max` 0,6 → 0,4 (freia antes), `giro_max` 0,35 → 0,45, `roda_dentro_min` 0,15 → 0 (a
 roda de dentro pode frear: o robô gira em volta dela) e `roda_fora_max` 0,60 → 0,70. Com o longe em −0,4 e o perto no
 meio: rodas 0,05/0,47 (antes ~0,32/0,50). Média das rodas na curva fechada 0,35; na reta 0,50.
 **Consequências:** 2 testes novos (196). Se ziguezaguear nas retas: `--ajuste controle.kp=0.3`. Se ficar lento demais
 nos S: `--ajuste controle.severidade_max=0.5`.
+
+### D-068 — Box preenchido visto de qualquer ângulo (mancha branca maciça)
+*05/12/2026 · aceita*
+**Contexto:** `20261204_133233.csv`, largada perto do box: perdeu a linha no grampo logo antes dele e, no giro de busca,
+o box branco preenchido encheu a imagem como uma mancha só, inclinada (fotos 0172–0176). As 4 faixas viam "largo"
+e a regra do box (borda perpendicular com a linha chegando nela, D-047/D-061) não vale vista de lado: ele girou até
+desistir. A pista tem uma linha contínua e nenhum cruzamento; as outras áreas brancas grandes são o logo do Senac com
+a escrita "Engenharias" (uma vez na pista), com letras cortando a mancha.
+**Decisão:** `visao.box_cheio`: a maior mancha da região analisada ocupa ≥ `box_cheio_area_frac` (competição 0,30;
+0 = desligado) da área e ≥ `box_cheio_altura_frac` (0,8) da altura, e é maciça (área / casca convexa ≥
+`box_cheio_solidez` 0,97; o box 1,00, o logo 0,91–0,95). O controle entra no box por ela só com `cruzamentos` false,
+sem nenhuma linha fina válida à vista, depois de `box_tempo_minimo_s`, em `box_cheio_quadros` (3) quadros seguidos,
+inclusive girando (BUSCANDO); então anda `box_cheio_cm` (25: a mancha já chega na borda de baixo da imagem, ~14 cm do
+eixo, + 10,75) corrigindo para o meio da mancha, e para. O log ganha a coluna `box_cheio`; `make decisoes` explica.
+Antes de aceitar, cheguei a desfazer a regra pensando que a mancha era o logo; a equipe corrigiu: 0172–0176 é o box.
+**Consequências:** nas 478 fotos das 3 sessões de 05/12, passa só nas do box (0172–0177) e numa (0088) com o robô
+sendo carregado pela equipe; nenhuma do logo/"Engenharias". 0,12 ms por quadro. 7 testes novos (203). `box_cheio_cm`
+a conferir na pista (medir as sobras no box).
 

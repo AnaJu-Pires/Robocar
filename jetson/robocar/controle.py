@@ -122,6 +122,8 @@ class Controlador(object):
         self.hist_box = []      # entrada do box vista nos ultimos quadros (janela)
         self.cont_cancelar = 0  # quadros seguidos vendo a linha no centro depois de "entrar no box"
         self.box_cancelados = 0
+        self.cont_cheio = 0     # quadros seguidos vendo o box preenchido (mancha macica)
+        self.box_pelo_cheio = False   # entrou no box pela mancha (box_cheio_cm) e nao pela borda (box_cm)
         self.no_box = False     # entrou no box: segue reto ate parar, sem olhar a linha
         self.dist = None        # distancia andada desde a largada (cm, encoder) ou None
         self.d_perdeu = None
@@ -197,10 +199,22 @@ class Controlador(object):
         if not self.no_box:
             perto = bool(det.get("box") and t - self.t_inicio >= self.c["box_tempo_minimo_s"]
                          and self.estado in (SEGUINDO, AVANCANDO) and self._box_plausivel(det, t))
+            # 05/12 (pista oficial: linha continua, sem cruzamentos): chegando pelo grampo, o box preenchido enchia a
+            # imagem durante o giro de busca e nao era reconhecido. Mancha macica sem linha fina a vista, seguida
+            cheio = bool(det.get("box_cheio") and not self.c.get("cruzamentos", True)
+                         and det.get("n_validos", 0) == 0 and t - self.t_inicio >= self.c["box_tempo_minimo_s"]
+                         and self.estado in (SEGUINDO, AVANCANDO, BUSCANDO))
+            self.cont_cheio = self.cont_cheio + 1 if cheio else 0
+            if self.cont_cheio >= self.c.get("box_cheio_quadros", 1):
+                self.no_box = True
+                self.box_pelo_cheio = True
+                self.cont_cancelar = 0
+                self.estado = SEGUINDO      # (re)comeca a contar a distancia a partir daqui
             self.hist_box = (self.hist_box + [perto])[-int(self.c.get("box_janela", 1)):]
             self.cont_box = sum(self.hist_box)
-            if self.cont_box >= self.c["box_quadros"]:
+            if not self.no_box and self.cont_box >= self.c["box_quadros"]:
                 self.no_box = True
+                self.box_pelo_cheio = False
                 self.cont_cancelar = 0
                 self.estado = SEGUINDO      # (re)comeca a contar a distancia a partir daqui
         if self.no_box:
@@ -382,7 +396,9 @@ class Controlador(object):
         dt = t - self.t_perdeu
         if self.dist is not None and self.d_perdeu is not None and c["avanco_cm"] > 0 and c["box_cm"] > 0:
             # pelo encoder; o tempo maximo e so seguranca (encoder parado, robo encostado em algo)
-            alvo = c["box_cm"] if self.no_box else c["avanco_cm"]
+            alvo = c["avanco_cm"]
+            if self.no_box:
+                alvo = c.get("box_cheio_cm", c["box_cm"]) if self.box_pelo_cheio else c["box_cm"]
             fim = self.dist - self.d_perdeu >= alvo or dt > c["avanco_max_s"]
         else:
             fim = dt > c["avanco_s"]

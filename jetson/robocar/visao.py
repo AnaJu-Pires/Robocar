@@ -210,6 +210,28 @@ class DetectorLinha(object):
         return melhor
 
     # -------------------------------------------------------------- principal
+    def box_cheio(self, mascara):
+        """05/12 (pista oficial): chegando pelo grampo e girando, o box branco preenchido encheu a imagem como uma
+        mancha so, inclinada (fotos 0172-0176); as faixas viam "largo" em todas e ele nao era reconhecido. A
+        linha, mesmo deitada, e fina; o logo do Senac e a escrita "Engenharias" tem letras cortando a mancha
+        (solidez 0,91-0,95 nas fotos; o box 1,00). Retorna (sim/nao, x do centro da mancha em pixels)."""
+        cfg = self.cfg
+        if cfg.get("box_cheio_area_frac", 0.0) <= 0:
+            return False, None
+        n, rot, est, cent = cv2.connectedComponentsWithStats(mascara, connectivity=8)
+        if n <= 1:
+            return False, None
+        k = 1 + int(np.argmax(est[1:, cv2.CC_STAT_AREA]))
+        area = float(est[k, cv2.CC_STAT_AREA])
+        if (area < cfg["box_cheio_area_frac"] * mascara.size
+                or est[k, cv2.CC_STAT_HEIGHT] < cfg["box_cheio_altura_frac"] * mascara.shape[0]):
+            return False, None
+        contornos = cv2.findContours((rot == k).astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)[-2]
+        casca = cv2.contourArea(cv2.convexHull(max(contornos, key=cv2.contourArea)))
+        if casca <= 0 or area / casca < cfg["box_cheio_solidez"]:
+            return False, None
+        return True, float(cent[k][0])
+
     def processar(self, cinza, sem_historico=False):
         """sem_historico: girando atras da linha (BUSCANDO) tudo anda rapido na imagem e o quadro anterior nao
         serve de previsao (04/12: a faixa de cima ficou presa num braco do outro lado da imagem)."""
@@ -384,8 +406,13 @@ class DetectorLinha(object):
             if not box and i_b <= cfg["box_faixa_max"]:
                 box = sum(1 for k in pares_box if k > i_b) >= 2   # pares so contam com o meio vazio
 
+        cheio, cheio_centro = self.box_cheio(mascara)
+        if cheio and not meios_box:
+            meios_box = [cheio_centro - W / 2.0]       # dentro do box preenchido: corrige para o meio da mancha
+
         frac_escura = float(np.count_nonzero(mascara)) / mascara.size
         return {
+            "box_cheio": cheio,            # box preenchido visto de qualquer angulo: mancha grande e macica (D-068)
             "erro": erro,                  # -1 (esquerda) .. +1 (direita), faixa mais proxima
             "erro_longe": erro_longe,      # mesma escala, faixa valida mais distante
             "inclinacao": inclinacao,      # variacao de x por faixa (normalizada)
