@@ -79,6 +79,8 @@ def calibrar_automatico(cam, cfg, cfg_cam=None, quadros=30, descartar=30):
     rois, ultimo = [], None
     for i in range(descartar + quadros):
         ok, cinza = cam.ler()
+        if ok and cfg["visao"].get("linha_clara"):
+            cinza = 255 - cinza     # linha branca em fundo preto (05/12): calibra a imagem que a visao usa
         if not ok:
             print("ERRO: Nao foi possivel receber o frame.")
             return 1
@@ -180,6 +182,8 @@ def calibrar(cfg, args):
 
     while True:
         ok, cinza = cam.ler()
+        if ok and cfg["visao"].get("linha_clara"):
+            cinza = 255 - cinza     # linha branca em fundo preto (05/12): calibra a imagem que a visao usa
         if not ok:
             print("ERRO: Nao foi possivel receber o frame.")
             break

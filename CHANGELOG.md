@@ -3,6 +3,8 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Adicionado (05/12/2026, D-061: pista da competição)
+- `visao.linha_clara` (linha branca em fundo preto: imagem invertida, também na calibração), `controle.cruzamentos` (false = pista sem cruzamentos). `config.json` da competição: `linha_clara` true, `limiar_modo` "adaptativo", `cruzamentos` false. Box branco preenchido reconhecido como o de contorno. 4 testes novos (177).
 ### Alterado (04/12/2026, D-060)
 - Primeira volta sem nenhum erro de decisão na pista da equipe. Box: correção para o meio mais firme (`box_kp` 0,6, `box_giro_max` 0,15) e `box_cm` 30,5 no `config.json`.
 ### Alterado (04/12/2026)

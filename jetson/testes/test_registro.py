@@ -69,7 +69,7 @@ class TestFotosDebug(unittest.TestCase):
         self.assertIsNotNone(f.talvez_salvar(60.6, img))
 
     def test_painel_imagem_e_mascara_lado_a_lado(self):
-        cfg = configuracao.carregar_config()
+        cfg = sintetico.config()
         det = DetectorLinha(cfg["visao"], sintetico.CALIBRACAO)
         cinza = sintetico.Cena().linha(sintetico.vertical(160)).imagem()
         painel = desenho.painel_debug(cinza, det.processar(cinza), [("teste", desenho.BRANCO)])

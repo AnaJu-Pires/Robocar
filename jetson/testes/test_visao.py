@@ -304,6 +304,37 @@ class TestXEmAngulo(unittest.TestCase):
         self.assertAlmostEqual(r["erro_longe"], 0.0, delta=0.04)
 
 
+class TestLinhaClara(unittest.TestCase):
+    """05/12 (competicao): linha BRANCA em fundo PRETO e box BRANCO preenchido."""
+
+    def _det(self):
+        return detector(limiar_modo="adaptativo", linha_clara=True)
+
+    def test_reta_e_curva_brancas(self):
+        for cena, esperado in ((Cena(brilho=30).linha(vertical(170), cor=220, espessura=20), 10 / 160.0),
+                               (Cena(brilho=30).linha([(160, 180), (170, 120), (220, 60), (300, 20)], cor=220,
+                                                      espessura=20), None)):
+            d = self._det()
+            for _ in range(3):
+                r = d.processar(cena.imagem())
+            self.assertGreaterEqual(r["n_validos"], 3)
+            if esperado is not None:
+                self.assertAlmostEqual(r["erro"], esperado, delta=0.05)
+
+    def test_box_preenchido(self):
+        d = self._det()
+        for _ in range(5):
+            d.processar(Cena(brilho=30).linha(vertical(160), cor=220, espessura=20).imagem())
+        longe = Cena(brilho=30).linha([(160, 180), (160, 110)], cor=220, espessura=20).retangulo((60, 0), (260, 110), cor=220)
+        self.assertFalse(d.processar(longe.imagem())["box"])
+        perto = Cena(brilho=30).linha([(160, 180), (160, 152)], cor=220, espessura=20).retangulo((60, 0), (260, 152), cor=220)
+        self.assertTrue(d.processar(perto.imagem())["box"])
+
+    def test_linha_escura_nao_e_vista_com_linha_clara(self):
+        r = self._det().processar(Cena(brilho=200).linha(vertical(160), cor=40).imagem())
+        self.assertIsNone(r["erro"])
+
+
 class TestRejunte(unittest.TestCase):
     """29/11/2026: piso de ceramica - rejunte e veios sao riscos finos; nao podem virar "a linha"."""
 

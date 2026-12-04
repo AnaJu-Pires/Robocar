@@ -809,3 +809,20 @@ lento". Parou no box com 4 cm atrás e 6 na frente; roda direita 0,5 cm fora, 3 
   a correção (`box_kp` 0,3, no máximo 0,08) não o trouxe de volta.
 **Decisão:** `box_kp` 0,3 → **0,6** e `box_giro_max` 0,08 → **0,15**; `box_cm` 29,5 → **30,5** (`config.json`).
 
+### D-061 — Pista da competição: linha branca em fundo preto, box preenchido, sem cruzamentos
+*05/12/2026 · aceita*
+**Contexto:** na competição a pista é **linha branca em fundo preto**, o box é um **quadrado branco preenchido** e não
+há interseções; muitas curvas fechadas. Nada de memorizar a pista: o código se adapta ao **tipo** de pista.
+**Decisão:**
+* `visao.linha_clara` (true no `config.json`): a imagem é invertida antes de tudo (também no `calibrar.py`), e a
+  linha branca vira a linha escura de sempre; faixas, continuidade, curvas e box valem iguais.
+* `visao.limiar_modo` "adaptativo" (limiar único da imagem): o limiar local foi feito para ignorar áreas escuras
+  grandes (sombras) e ignoraria o box preenchido.
+* `controle.cruzamentos` false: linha deitada numa curva fechada nunca vira "cruzamento, seguir reto"; perdeu a
+  linha numa curva, gira atrás dela. Seguir reto quando vinha reto (fim da linha) continua.
+* O box preenchido é reconhecido como o de contorno (borda larga perto, nada estreito continuando): no teste
+  sintético, quando a borda dele chega na faixa 1, como antes; `box_cm` vale para um box do mesmo tamanho.
+* Testes passam a usar a configuração "de casa" explícita (não dependem do `config.json` da vez). Para voltar à
+  pista de casa: `linha_clara` false, `limiar_modo` "local", `cruzamentos` true.
+**Consequências:** 4 testes novos (177).
+

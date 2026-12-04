@@ -208,6 +208,10 @@ class DetectorLinha(object):
         cfg = self.cfg
         if sem_historico:
             self.x_ant = [None] * self.n
+        if cfg.get("linha_clara"):
+            # 05/12 (competicao): linha BRANCA em fundo PRETO. Invertida, vira linha escura em fundo claro e todo o
+            # resto (faixas, continuidade, box) vale igual. O box preenchido vira uma area escura grande.
+            cinza = 255 - cinza
         H, W = cinza.shape[:2]
         y0 = int(H * cfg["inicio_roi"])
         roi = cinza[y0:H]

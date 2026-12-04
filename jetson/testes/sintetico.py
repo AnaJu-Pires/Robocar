@@ -46,5 +46,19 @@ def curva(x0, x1, n=40):
     return list(zip(x0 + (x1 - x0) * s * s, ys))
 
 
+# pista de casa (linha preta em fundo branco, com cruzamentos): os testes nao dependem do config.json da vez
+# (05/12 ele foi para a pista da competicao: linha branca em fundo preto, sem cruzamentos)
+CASA = {"visao": {"linha_clara": False, "limiar_modo": "local"}, "controle": {"cruzamentos": True}}
+
+
+def ajustes_casa(**extra):
+    """CASA + ajustes por secao ({"visao": {...}, "controle": {...}})."""
+    import copy
+    a = copy.deepcopy(CASA)
+    for secao, valores in extra.items():
+        a.setdefault(secao, {}).update(valores)
+    return a
+
+
 def config(**ajustes_visao):
-    return configuracao.carregar_config(ajustes={"visao": ajustes_visao} if ajustes_visao else None)
+    return configuracao.carregar_config(ajustes=ajustes_casa(visao=ajustes_visao))

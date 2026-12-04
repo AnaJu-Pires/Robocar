@@ -310,7 +310,7 @@ class Controlador(object):
         lim = self.c["reto_max_erro"]
         if self.c["avanco_s"] <= 0:
             return False
-        if det.get("cruzamento"):   # 29/11: a marca "|" logo antes da curva virava "cruzamento" e ele seguia reto
+        if det.get("cruzamento") and self.c.get("cruzamentos", True):   # 29/11: marca "|" antes da curva
             lim_c = self.c["reto_max_erro_cruzamento"]
             # 03/12: no fim da curva fechada a linha ficou deitada (largo = "cruzamento") e so 1 faixa: o ultimo
             # erro era -0,43, mas o longe vinha em -0,7 ha meio segundo. Vale o pior dos ultimos quadros

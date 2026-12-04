@@ -1,6 +1,7 @@
 import unittest
 
 from robocar import configuracao, controle
+from testes.sintetico import ajustes_casa
 
 
 def det(erro, erro_longe=None, marca=False, cruzamento=False, n_validos=4, box=False, box_centro=None):
@@ -12,8 +13,8 @@ def det(erro, erro_longe=None, marca=False, cruzamento=False, n_validos=4, box=F
 class TestControlador(unittest.TestCase):
 
     def setUp(self):
-        cfg = configuracao.carregar_config(ajustes={"parada": {
-            "usar_marca": True, "tempo_minimo_s": 1.0, "frames_confirmacao": 2, "atraso_s": 0.0}})
+        cfg = configuracao.carregar_config(ajustes=ajustes_casa(parada={
+            "usar_marca": True, "tempo_minimo_s": 1.0, "frames_confirmacao": 2, "atraso_s": 0.0}))
         self.cfg = cfg
         self.c = controle.Controlador(cfg["controle"], cfg["parada"])
 
@@ -57,6 +58,21 @@ class TestControlador(unittest.TestCase):
         self.c.atualizar(det(None, cruzamento=True), 1.33)
         self.assertEqual(self.c.estado, controle.BUSCANDO)
         self.assertLess(self.c.ultimo_lado, 0)
+
+    def test_pista_sem_cruzamentos_nunca_segue_reto_por_cruzamento(self):
+        # 05/12: na pista da competicao nao ha cruzamentos; linha deitada numa curva nao e "seguir reto"
+        cfg = dict(self.cfg["controle"], cruzamentos=False)
+        c = controle.Controlador(cfg, self.cfg["parada"])
+        c.iniciar(0.0)
+        for k in range(8):
+            c.atualizar(det(0.3, 0.45), 1.0 + 0.03 * k)
+        c.atualizar(det(None, cruzamento=True), 1.3)
+        self.assertEqual(c.estado, controle.BUSCANDO)
+        c2 = controle.Controlador(cfg, self.cfg["parada"])        # indo reto de verdade: fim da linha continua valendo
+        c2.iniciar(0.0)
+        c2.atualizar(det(0.02, 0.03), 1.0)
+        c2.atualizar(det(None, cruzamento=True), 1.03)
+        self.assertEqual(c2.estado, controle.AVANCANDO)
 
     def test_marca_antes_da_curva_nao_faz_seguir_reto(self):
         # 29/11: a marca "|" logo antes da curva virou "cruzamento" e o robo seguiu reto para fora da pista
@@ -222,7 +238,7 @@ class TestBox(unittest.TestCase):
     """29/11/2026: dentro do box o contorno virava "linha"; o robo seguia a lateral e batia na parede."""
 
     def setUp(self):
-        self.cfg = configuracao.carregar_config()
+        self.cfg = configuracao.carregar_config(ajustes=ajustes_casa())
         self.c = controle.Controlador(self.cfg["controle"], self.cfg["parada"])
         self.c.iniciar(0.0)
 
@@ -307,7 +323,7 @@ class TestDestravar(unittest.TestCase):
     """29/11: mandando ~50 % de PWM o robo ficou 8 s parado na largada (encoder parado) ate um empurrao."""
 
     def setUp(self):
-        self.cfg = configuracao.carregar_config()
+        self.cfg = configuracao.carregar_config(ajustes=ajustes_casa())
         self.cc = self.cfg["controle"]
         self.c = controle.Controlador(self.cc, self.cfg["parada"])
         self.c.iniciar(0.0)

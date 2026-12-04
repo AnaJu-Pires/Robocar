@@ -36,6 +36,8 @@ PADRAO = {
     },
     "visao": {
         "inicio_roi": 0.45,           # fracao da altura onde comeca a regiao analisada
+        "linha_clara": False,         # true = linha BRANCA em fundo PRETO (pista da competicao, 05/12): a imagem e
+                                      #   invertida antes de tudo. Usar com limiar_modo "adaptativo" (D-061)
         "n_faixas": 4,                # faixas horizontais (de baixo/perto para cima/longe)
         "limiar_modo": "local",       # "local" (padrao desde 28/11: cantos e sombras nao viram linha) |
                                       # "adaptativo" (limiar unico) | "fixo" | "otsu"
@@ -111,6 +113,8 @@ PADRAO = {
                                       # 2,0/s ~ 0,4 g com a roda de 42 mm: abaixo de 0,47 g, onde o chassi v3 empina
         "reto_max_erro": 0.25,        # linha some com |erro| e |erro_longe| ate isso = "indo reto" -> AVANCANDO
         "reto_historico_quadros": 8,  # cruzamento: o pior |erro|/|erro_longe| destes ultimos quadros decide
+        "cruzamentos": True,          # false = pista SEM cruzamentos (05/12): linha deitada nunca e "cruzamento a
+                                      #   seguir reto"; perdeu a linha numa curva -> gira atras dela (D-061)
         "reto_max_erro_cruzamento": 0.5,  # linha some num cruzamento: segue reto so se |erro| e |erro_longe| ate
                                       #   isso; acima, era curva (marca logo antes da curva, 29/11) -> BUSCANDO
         "avanco_s": 1.65,             # AVANCANDO: segue reto ate isso sem linha e para ("fim da linha" = box).
