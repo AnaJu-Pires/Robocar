@@ -66,7 +66,9 @@
     "readquirir_uma_faixa_quadros": 12,
     "_d084": "05/12 (D-084): linha de perto na borda e a de longe do outro lado (topo do U) -> vale a de perto; girando, a linha do lado certo numa faixa so por 12 quadros (0,2 s) tambem vale",
     "destravar_tranco_s": 0.15,
-    "_d085": "05/12 (D-085): travado num degrau da pista (girando, imagem parada): trancos de 0,15 s com as duas rodas a 1,0"
+    "_d085": "05/12 (D-085): travado num degrau da pista (girando, imagem parada): trancos de 0,15 s com as duas rodas a 1,0",
+    "box_cheio_cm": 17.0,
+    "_box_cheio_cm": "05/12 (D-086): box preto 23,9 (largura) x 17,5 cm (profundidade). Reconhecido com a borda de entrada ~14 cm a frente do eixo (borda de baixo da imagem); confirmado 3 quadros depois (~10-12 cm). Eixo a 5,5 cm da traseira, robo 16,5 cm: meta eixo 6 cm depois da borda -> 17 cm. Parou antes: aumente; passou: diminua"
   },
   "parada": {
     "usar_marca": false

@@ -3,6 +3,8 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Alterado (05/12/2026, D-086: box de 17,5 cm)
+- `controle.box_cheio_cm` 25 → 17 no `config.json`: o box preto daqui tem 23,9 × 17,5 cm e não há pista depois dele; o robô reconhecia o box e passava dele. Sem mudança de código.
 ### Corrigido (05/12/2026, D-085: box preto e degraus)
 - Box PRETO preenchido (pista de linha preta) reconhecido numa máscara de preto absoluto (`visao.box_escuro_rel` 0,45); a borda dele não conta como linha. Travado num degrau da pista mandando virar, com a imagem parada, o destravar não desiste e dá trancos de 0,15 s com as duas rodas a 1,0 (`controle.destravar_tranco_s`). A condição de tempo mínimo do box cheio, que tinha ido para um comentário na D-082, volta a valer. 4 testes novos (242).
 ### Corrigido (05/12/2026, D-084: U, giro travado, rótulo)

@@ -1189,3 +1189,17 @@ comentário.
 box) e em 0159 (carregando o robô; tem linha à vista e o controle ignora); em nenhuma das 132 fotos da volta antes do box.
 Reproduzindo os logs no controle: os trancos acontecem só dentro das 5 travadas de 18:22 e nenhuma vez em 17:55.
 **Consequências:** 4 testes novos (242). Valores neutros em casa (`testes/sintetico.py`).
+
+### D-086 — Box preto de 23,9 × 17,5 cm: anda 17 cm depois de reconhecê-lo
+*05/12/2026 · aceita*
+**Contexto:** `20261204_204044.csv`: volta perfeita; o box preto (D-085) foi reconhecido (52,73 s, AVANCANDO, foto
+0113), mas o robô passou do box e a equipe o segurou antes de cair (fotos 0114–0116; as mãos viraram "linha" e o box
+foi cancelado como falso). O box daqui tem 23,9 cm de largura e só 17,5 cm de profundidade, e logo depois dele não há
+pista. `box_cheio_cm` era 25, a conta para o box branco de 27 cm (borda na borda de baixo da imagem, ~14 cm do eixo,
++ 10,75). Na foto 0111, pouco antes do reconhecimento, a borda de entrada já está na borda de baixo da imagem; entre o
+1º quadro do box (52,66 s) e a confirmação (3 quadros) o encoder andou ~5 cm (parte girando).
+**Decisão:** `controle.box_cheio_cm` 17 no `config.json`: borda a ~10–12 cm à frente quando a contagem começa; eixo a
+5,5 cm da traseira e robô de 16,5 cm, então a meta é o eixo 6 cm depois da borda (folga de 0,5 cm na frente e atrás).
+Sem mudança de código.
+**Consequências:** com 1 cm de folga na profundidade, o ponto de parada precisa ser medido na pista: parou antes,
+aumente; passou, diminua (`--ajuste controle.box_cheio_cm=...`). Testes em casa continuam com 25.
