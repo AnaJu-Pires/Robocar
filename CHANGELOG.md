@@ -3,6 +3,8 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Corrigido (04/12/2026, D-059)
+- Visão: as faixas aceitas têm de formar uma linha contínua (no máximo `passo_max_faixas` 2,5 × a altura da faixa para o lado entre vizinhas); senão fica o maior trecho contínuo. Na foto da equipe, o pedaço da fita curva na faixa de baixo deixou de mandar virar (perto +0,71 → +0,14). 2 testes novos (173).
 ### Adicionado (04/12/2026, D-058)
 - `make decisoes` (`linha_do_tempo.py`): linha do tempo das decisões de cada volta a partir do log, com o motivo de cada mudança de estado e aviso quando perto e longe discordam.
 - Visão: depois de perder o histórico seguindo em frente (não no giro), a linha é o trecho que mais sobe pela imagem (como na largada): o pedaço curvo da fita atravessada não puxa mais o robô para o outro caminho. 3 testes novos (171).

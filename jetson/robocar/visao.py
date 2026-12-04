@@ -165,6 +165,30 @@ class DetectorLinha(object):
                     melhor = (chave, i0, _centro(s0))
         return None if melhor is None else (melhor[1], melhor[2])
 
+    def _trecho_continuo(self, validos, pontos, passo_max):
+        """04/12: com 3 faixas vendo a linha reta no meio, a de baixo pegou o pedaco curvo de uma fita atravessada
+        (a linha reta acabava logo acima dela) e o erro "perto" mandou virar. Uma linha nao pula de lado entre
+        faixas vizinhas: mais inclinada que passo_max por faixa ela ja seria larga (cruzamento). Quebra as faixas
+        aceitas onde o salto e maior que isso e fica o MAIOR trecho continuo (empate: o mais embaixo); as outras
+        viram AUSENTE e esquecem a posicao."""
+        if len(validos) < 2:
+            return validos
+        grupos = [[validos[0]]]
+        for (ia, xa), (ib, xb) in zip(validos, validos[1:]):
+            if abs(xb - xa) > passo_max * (ib - ia):
+                grupos.append([])
+            grupos[-1].append((ib, xb))
+        if len(grupos) == 1:
+            return validos
+        fica = max(grupos, key=lambda g: (len(g), -g[0][0]))
+        for g in grupos:
+            if g is not fica:
+                for i, _ in g:
+                    x, y, larg, _ = pontos[i]
+                    pontos[i] = (x, y, larg, AUSENTE)
+                    self.x_ant[i] = None
+        return fica
+
     def centro_faixa(self, i, largura):
         return largura * self.centros_frac[i] if self.centros_frac else largura / 2.0
 
@@ -227,7 +251,10 @@ class DetectorLinha(object):
             ya = max(0, yb - hf)
             segs = todos[i]
             if cadeia is not None and i < cadeia[0]:
-                segs = []                   # pedacos que nao sobem pela imagem (fita atravessada logo a frente)
+                # pedacos estreitos que nao sobem pela imagem (fita atravessada logo a frente) saem; os largos ficam:
+                # sao borda de box ou cruzamento e servem para reconhece-los (04/12: apagava a borda do box)
+                ref_c = max(self.largura_ref[i] or 0.0, cfg["largura_ref_min_frac"] * W)
+                segs = [s for s in segs if s[1] - s[0] + 1 > cfg["fator_largo"] * ref_c]
             varias_linhas = varias_linhas or len(segs) > 1
             previsto = self._prever(i, validos, W)
             if cadeia is not None and i == cadeia[0] and not validos:
@@ -277,9 +304,15 @@ class DetectorLinha(object):
             # acima do miolo dela, nada estreito continua a linha. Cruzamento, X e marca "|": a linha continua.
             # A borda inclinada (robo torto, lente) passa para a faixa de cima: os trechos largos encostados nela
             # na faixa seguinte entram na mesma borda. As laterais do box sobem perto das pontas, fora do miolo.
+            ref_b = max(self.largura_ref[i] or 0.0, cfg["largura_ref_min_frac"] * W)
+            largos = [s for s in segs if s[1] - s[0] + 1 > cfg["fator_largo"] * ref_b]
             if estado == LARGO and borda is None:
-                ref_b = max(self.largura_ref[i] or 0.0, cfg["largura_ref_min_frac"] * W)
                 borda = [i, validos[-1][1] if validos else previsto, melhor[0], melhor[1], ref_b]
+            elif borda is None and largos and i <= cfg["box_faixa_max"]:
+                # 04/12: a borda conta mesmo se a "linha" escolhida nesta faixa foi outra (chegando sem historico, a
+                # lateral do box sobe pela imagem e era escolhida; a borda sumia e o box nao era reconhecido)
+                lb = max(largos, key=lambda s: s[1] - s[0])
+                borda = [i, previsto if not validos else validos[-1][1], lb[0], lb[1], ref_b]
             elif borda is not None and i > borda[0]:
                 for s in segs:
                     if s[1] - s[0] + 1 > cfg["fator_largo"] * borda[4]:
@@ -287,6 +320,8 @@ class DetectorLinha(object):
                             borda[2], borda[3] = min(borda[2], s[0]), max(borda[3], s[1])
                     else:
                         acima.append(_centro(s))
+            if estado == OK and cadeia is not None and i < cadeia[0]:
+                estado = AUSENTE            # abaixo da linha que sobe: so vale como borda/cruzamento (LARGO)
             if estado == OK and acima_do_cruzamento and cfg["ignorar_acima_cruzamento"]:
                 estado = AUSENTE            # alem de um cruzamento, braco do X ou outra linha: nao segue
             if estado == LARGO:
@@ -300,6 +335,7 @@ class DetectorLinha(object):
                 self.x_ant[i] = x
             pontos.append((x, y0 + (ya + yb) // 2, larg, estado))
 
+        validos = self._trecho_continuo(validos, pontos, cfg["passo_max_faixas"] * hf)
         if len(validos) >= 2:
             self.na_largada = False
         cx = W / 2.0

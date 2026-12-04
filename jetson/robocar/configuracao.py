@@ -62,6 +62,9 @@ PADRAO = {
         "gap_max_px": 2,              # une trechos separados por reflexo
         "largura_ref_min_frac": 0.04, # piso da largura tipica (~13 px): esperando a largada, maos e sombras
                                       #   deixavam a referencia fina e a linha normal virava "larga" (28/11)
+        "passo_max_faixas": 2.5,      # a linha anda no maximo isso x a altura da faixa para o lado entre faixas
+                                      #   vizinhas (mais inclinada, ja e larga = cruzamento). Faixas que pulam mais
+                                      #   que isso: fica o maior trecho continuo (D-059)
         "exigir_continuacao_sem_historico": True,  # sem historico (largada; depois de perder a linha seguindo em frente,
                                       #   nao no giro), a linha e o trecho que mais sobe pela imagem: pedacos de uma
                                       #   fita atravessada logo a frente nao (D-057, D-058)

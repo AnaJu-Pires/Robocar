@@ -275,6 +275,27 @@ class TestXEmAngulo(unittest.TestCase):
         r = d.processar(cena.imagem(), sem_historico=True)
         self.assertLess(r["erro"], -0.4)
 
+    def test_faixa_de_baixo_no_pedaco_da_fita_curva(self):
+        # 04/12 (foto da equipe): 3 faixas com a linha reta no meio; a reta acaba logo acima da faixa de baixo, que
+        # so ve os pedacos da fita curva nos cantos. O erro "perto" vinha do pedaco da direita (+0,68) e ele virava.
+        d = detector(limiar_modo="local")
+        for _ in range(4):
+            d.processar(Cena(brilho=160).linha(vertical(183), cor=56, espessura=20).imagem())
+        cena = (Cena(brilho=160).linha([(183, 150), (183, 0)], cor=56, espessura=20)
+                .linha([(262, 174), (278, 170)], cor=56, espessura=20))      # pedaco da fita curva, embaixo
+        for _ in range(3):
+            r = d.processar(cena.imagem())
+        self.assertLess(abs(r["erro"]), 0.25, "seguiu o pedaco da fita curva (sem a regra: +0,65)")
+        self.assertLess(abs(r["erro_longe"]), 0.25)
+
+    def test_curva_continua_nao_e_quebrada(self):
+        # linha em diagonal continua: todas as faixas ficam
+        d = detector(limiar_modo="local")
+        cena = Cena(brilho=160).linha([(100, 180), (220, 0)], cor=56, espessura=20)
+        for _ in range(3):
+            r = d.processar(cena.imagem())
+        self.assertEqual(r["n_validos"], 4)
+
     def test_alinhamento_muda_o_centro(self):
         d = DetectorLinha(config(limiar_modo="local")["visao"], CALIBRACAO,
                           {"centro_faixas_frac": [0.55, 0.56, 0.57, 0.58]})

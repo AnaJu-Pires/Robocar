@@ -778,3 +778,22 @@ caminho. O mesmo "perto +0,67 / longe +0,04" aparece nas outras voltas, só que 
   |perto − longe| > 0,4 (uma faixa pegou outra coisa).
 **Consequências:** 3 testes novos (171).
 
+### D-059 — Uma linha não pula de lado entre faixas vizinhas
+*04/12/2026 · aceita*
+**Contexto:** foto enviada pela equipe (pista dela, volta em que ele "busca a virada à direita" com uma linha reta à
+frente): as faixas 1, 2 e 3 viam a linha reta no meio; a reta acabava logo acima da faixa de baixo, que só via os
+pedaços da fita curva nos cantos. A faixa de baixo aceitou o pedaço da direita (a 92 px da linha, dentro do salto de
+112 px) e o erro "perto" (+0,71) mandou virar, com 3 de 4 faixas mostrando a reta (longe +0,14). A D-058 não pegava
+este caso: o robô não tinha perdido o histórico.
+**Decisão:** depois de escolher a linha em cada faixa, as faixas aceitas são quebradas onde a linha "pula" mais que
+`passo_max_faixas` (2,5) × a altura da faixa para o lado entre vizinhas (~60 px); fica o **maior trecho contínuo**
+(empate: o mais embaixo), e o resto vira AUSENTE e esquece a posição. Uma fita mais inclinada que isso já aparece larga
+(cruzamento), então uma curva de verdade nunca é quebrada. Na foto da equipe: erro perto +0,71 → +0,14 (igual ao
+longe; com o alinhamento da câmera, ~0).
+* Ajustes da D-058 achados na conferência com todas as fotos: abaixo da "linha que sobe", só os trechos **largos**
+  ficam (como borda de box ou cruzamento, nunca como linha); e a borda do box conta mesmo quando a "linha" escolhida
+  na faixa foi outra (chegando sem histórico, a lateral do box era escolhida e a borda sumia). Conferência com
+  histórico zerado em todas as fotos de 28/11 a 04/12: as 11 chegadas ao box reconhecidas; as outras marcações ficam
+  dentro do box, parado ou no giro (onde o controle ignora); pistas sem box, nenhuma.
+**Consequências:** 2 testes novos (173), um deles reproduz a foto (sem a regra: +0,65; com: +0,14).
+
