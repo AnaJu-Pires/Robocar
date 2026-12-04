@@ -62,6 +62,11 @@ def explicar(ant, x, cruzamentos=True, continuou=None):
     if para == "BUSCANDO" and de == "AVANCANDO":
         lado = "direita" if (_f(x["esq"]) or 0) > (_f(x["dir"]) or 0) else "esquerda"   # D-076: as duas rodas >= 0 na busca
         return "seguindo reto, viu a linha de um lado (era curva): GIRA para a %s (D-065)" % lado
+    ea, ex = _f(ant.get("erro")), _f(x.get("erro"))
+    if para == "BUSCANDO" and de == "SEGUINDO" and ea is not None and ex is not None and ea * ex < 0 \
+            and abs(ex - ea) >= 0.6:
+        return ("LINHA VIZINHA ignorada: a linha pulou de %+.2f para %+.2f num quadro (outro trecho da pista); continua "
+                "girando para a %s (D-077)" % (ea, ex, "direita" if ea > 0 else "esquerda"))
     if para == "BUSCANDO":
         lado = "direita" if (_f(x["esq"]) or 0) > (_f(x["dir"]) or 0) else "esquerda"   # D-076: as duas rodas >= 0 na busca
         motivo = "num cruzamento, mas vinha virando" if cz else "numa curva"

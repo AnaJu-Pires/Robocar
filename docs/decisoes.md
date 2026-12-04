@@ -1108,3 +1108,31 @@ olhava só se a roda esquerda era > 0, e desde a D-066 as duas são.
 sempre nas saídas de reta; no resto a roda de dentro fica ≥ 0,15 e nenhuma roda passa de 0,76. 4 testes novos (232). A
 conferir na pista: se ainda passar direto, `--ajuste controle.v_reta=0.6`; se travar logo depois de uma reta,
 `--ajuste controle.freio_entrada_s=0.3`.
+
+### D-077 — Memória do lado da curva (linha vizinha ignorada) e destravar pela roda do encoder
+*05/12/2026 · aceita*
+**Contexto:** `20261204_163651.csv` (2 voltas com D-076; a 1ª foi a primeira a chegar às serpentinas, 1443 cm). O freio
+de entrada funcionou: as 4 saídas de reta rápida (70–81 cm/s) fizeram a curva. Três problemas novos:
+- **Linha vizinha:** nas duas voltas, virando para a direita com a linha na borda (+0,80/+0,83), no quadro seguinte ela
+  "apareceu" do outro lado (−0,05 e −0,98; −0,975): era o trecho vizinho da serpentina, a poucos cm (foto da pista). Na
+  volta 2 o controle virou atrás dela, a busca foi para a esquerda (o "último lado visto" passou a ser o da vizinha),
+  pegou a vizinha a −0,98 e morreu girando 3 s. Em todos os logs de 03–05/12 isso só aconteceu nessas 2 voltas (é a
+  primeira vez que o robô chegou às serpentinas) e as duas perderam a linha.
+- **Travado 6,4 s** (volta 1, 7,5–13,9 s) com E 0,59 / D 0,18, encoder (esquerdo) e imagem parados. O destravar não agiu
+  porque a D-075 exigia as duas rodas acima de 0,25.
+- Na volta 1, a busca para a direita inverteu em 1,2 s (D-073) e pegou uma linha à esquerda.
+**Decisão:**
+- `controle.salto_max` (competição 0,6; 0 = desligado) e `salto_lado_min` (0,35): seguindo, com o erro anterior de um
+  lado (≥ 0,35) e o novo do outro, a mais de 0,6, em até 0,15 s, a linha nova é outra: ignora e passa a BUSCANDO do lado
+  em que estava; a regra de lado coerente já rejeita a linha do outro lado longe do centro. A linha de verdade não
+  atravessa a imagem num quadro (1/60 s).
+- `controle.destravar_encoder` (competição "esquerda"): o destravar olha só o comando da roda cujo encoder conta. Com
+  ela ≥ 0,25 e o encoder parado é trava; com ela por dentro a 0,15 (curva para a esquerda) não age, como na D-075.
+- `busca_inverter_s` 1,2 → 2,0 s: com a roda de dentro rodando (D-075) o giro para a esquerda anda; inverter cedo
+  levava a outra linha.
+- `make decisoes`: "LINHA VIZINHA ignorada" nesses casos.
+**Consequências:** repetindo o controle sobre os logs de 05/12: o salto dispara só nos 4 quadros das voltas de 16:36 (os
+casos reais); o destravar só age em trechos em que o encoder andou ≤ 0,6 cm (16:36: o travamento de 6,4 s; 16:05: os
+travados conhecidos). 5 testes novos (240). Planejar a curva inteira e executá-la às cegas não foi feito: sem
+giroscópio e com um só encoder (que patina) o robô não sabe quanto girou, e um erro de 20° no grampo o deixaria sem
+nenhuma informação. O que limita é a câmera não ver a curva fechada (imagem começa a 14 cm; raio mínimo 100 mm).

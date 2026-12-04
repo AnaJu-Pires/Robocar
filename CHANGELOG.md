@@ -3,6 +3,8 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Corrigido (05/12/2026, D-077: serpentinas)
+- Linha vizinha: seguindo, se a linha pula de um lado para o outro num quadro (`controle.salto_max` 0,6), é o trecho vizinho da serpentina; ignora e continua girando para o lado em que estava (log 16:36: as 2 voltas morreram assim). Destravar olha a roda do encoder (`controle.destravar_encoder` "esquerda"): no mesmo log ficou 6,4 s travado sem ajuda. `busca_inverter_s` 2,0. `make decisoes` mostra "LINHA VIZINHA ignorada". 5 testes novos (240).
 ### Adicionado (05/12/2026: reconhecimento guiado pelo botão)
 - `make guiado` (`seguir_linha.py --guiado`): cada aperto da largada começa ou termina uma gravação (vídeo + log), para levar o robô até a pista e só então começar. Os motores recebem sempre 0 e a ESP32 é desarmada assim que arma (no simulador do firmware: 2–6 ms de freio por aperto, nenhum PWM de andar). Sem mudança no protocolo nem na ESP32. 3 testes novos (235).
 ### Adicionado (05/12/2026, D-076: freio de entrada)

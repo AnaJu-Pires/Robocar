@@ -910,3 +910,63 @@ class TestFreioDeEntrada(unittest.TestCase):
             esq, dir_, _ = self.c.atualizar(det(-0.3, -0.8), 0.017 * k)
             self.assertGreaterEqual(min(esq, dir_), self.cc["roda_dentro_min"] - 1e-9)
         self.assertEqual(self.c.freios, 0)
+
+
+class TestSaltoDeLinha(unittest.TestCase):
+    """D-077: 16:36, virando para a direita com a linha em +0,83, ela 'apareceu' em -0,05 e -0,98 (trecho vizinho da
+    serpentina); o robo virou atras dela e morreu."""
+
+    def setUp(self):
+        self.cfg = configuracao.carregar_config()
+        self.cc = self.cfg["controle"]
+        self.c = controle.Controlador(self.cc, self.cfg["parada"])
+        self.c.iniciar(0.0)
+
+    def _curva_direita(self):
+        t = 0.0
+        for k in range(60):
+            t = 0.017 * k
+            self.c.atualizar(det(min(0.83, 0.02 * k), 0.8), t)
+        return t
+
+    def test_linha_vizinha_e_ignorada_e_busca_continua_do_lado_da_curva(self):
+        t = self._curva_direita()
+        self.c.atualizar(det(-0.05, -0.15), t + 0.017)
+        self.assertEqual(self.c.estado, controle.BUSCANDO)
+        self.assertEqual(self.c.ultimo_lado, 1.0)
+        self.assertEqual(self.c.saltos, 1)
+        for k in range(10):                               # a vizinha do outro lado, longe do centro: nao pega
+            esq, dir_, _ = self.c.atualizar(det(-0.98, -0.98), t + 0.034 + 0.017 * k)
+        self.assertEqual(self.c.estado, controle.BUSCANDO)
+        self.assertGreater(esq, dir_, "continua girando para a direita")
+
+    def test_linha_andando_normal_nao_e_salto(self):
+        t = 0.0
+        for k in range(80):                               # de +0,6 a -0,6 aos poucos (S)
+            t = 0.017 * k
+            self.c.atualizar(det(0.6 - 0.015 * k, 0.0), t)
+        self.assertEqual(self.c.saltos, 0)
+        self.assertEqual(self.c.estado, controle.SEGUINDO)
+
+
+class TestDestravarPeloEncoder(unittest.TestCase):
+    """D-077: 16:36, 6,4 s parado com E 0,59 / D 0,18 e o encoder (esquerdo) parado: o destravar nao agia."""
+
+    def setUp(self):
+        self.cfg = configuracao.carregar_config()
+        self.cc = self.cfg["controle"]
+        self.c = controle.Controlador(self.cc, self.cfg["parada"])
+        self.c.iniciar(0.0)
+
+    def test_roda_do_encoder_forte_e_parada_ganha_forca(self):
+        for k in range(60):
+            esq, dir_, info = self.c.atualizar(det(0.19, 0.19), 1.0 + 0.017 * k, 306.8)
+        self.assertGreater(esq, dir_)
+        self.assertGreater(info["destravar"], 0.2)
+
+    def test_roda_do_encoder_por_dentro_devagar_nao(self):
+        # curva para a esquerda: a esquerda (encoder) e a de dentro, a 0,15, quase nao conta: nao e trava
+        for k in range(60):
+            esq, dir_, info = self.c.atualizar(det(-0.3, -0.6), 1.0 + 0.017 * k, 100.0)
+        self.assertLess(esq, dir_)
+        self.assertEqual(info["destravar"], 0.0)

@@ -138,6 +138,7 @@ class Controlador(object):
         self.hist_v = []        # (t, v comandada) seguindo, ultimos 0,3 s (freio de entrada, D-076)
         self.t_freio = None     # inicio do ultimo freio de entrada
         self.freios = 0
+        self.saltos = 0         # saltos de linha ignorados (D-077)
         self.e_trava = None     # D-074: erro de perto de referencia e desde quando nao muda (robo travado na curva)
         self.t_trava = None
         self.trava_visao = 0.0  # forca extra que o "travado pela camera" esta somando agora
@@ -193,7 +194,7 @@ class Controlador(object):
         c = self.c
         ativo = (self.dist is not None and c["destravar_max"] > 0 and not self.destravar_desistiu
                  and self.estado in (SEGUINDO, AVANCANDO, BUSCANDO) and max(abs(esq), abs(dir_)) >= 0.05
-                 and min(abs(esq), abs(dir_)) > c.get("destravar_roda_min", 0.0))
+                 and self._roda_do_encoder(esq, dir_) > c.get("destravar_roda_min", 0.0))
         # roda em 0 = freada de proposito (pivo da busca): o encoder dela parado nao e trava. D-075: idem para a roda
         # de dentro devagar (0,15) numa curva ou na busca: o unico encoder (esquerdo) quase nao anda virando para a
         # esquerda e o destravar levava a roda de fora a 1,0 no meio da curva
@@ -212,6 +213,36 @@ class Controlador(object):
                   "motor sem forca? confira a tensao dos motores)")
             return 0.0
         return min(c["destravar_max"], c["destravar_taxa"] * parado)
+
+    def _roda_do_encoder(self, esq, dir_):
+        """Comando que o destravar olha: o da roda cujo encoder conta (esp32: so o esquerdo funciona; D-077) ou o
+        menor das duas. 16:36: 6,4 s parado com E 0,59 / D 0,18 e o encoder esquerdo parado; com o menor das duas
+        (D-075) o destravar nao agiu."""
+        enc = self.c.get("destravar_encoder", "ambas")
+        if enc == "esquerda":
+            return abs(esq)
+        if enc == "direita":
+            return abs(dir_)
+        return min(abs(esq), abs(dir_))
+
+    def _salto_de_linha(self, det, t):
+        """D-077 (memoria do lado da curva): 16:36, virando para a direita com a linha na borda (+0,83), no quadro
+        seguinte ela 'apareceu' em -0,05 e depois -0,98: era o trecho vizinho da serpentina. O controle virou atras dela
+        e a busca foi para o lado errado. A linha de verdade nao atravessa a imagem em um quadro: com o erro anterior
+        de um lado (>= salto_lado_min) e o novo do outro, a mais de salto_max, ignora e continua girando para o lado
+        em que estava (BUSCANDO), onde a regra de lado coerente ja rejeita a linha do outro lado."""
+        c = self.c
+        lim = c.get("salto_max", 0.0)
+        e = det.get("erro")
+        if (lim <= 0 or self.estado != SEGUINDO or e is None or self.e_ant is None or self.t_ant is None
+                or t - self.t_ant > 0.15):
+            return False
+        ant = self.e_ant
+        if abs(ant) >= c.get("salto_lado_min", 0.35) and ant * e < 0 and abs(e - ant) >= lim:
+            self.ultimo_lado = 1.0 if ant > 0 else -1.0
+            self.saltos += 1
+            return True
+        return False
 
     def _atualizar(self, det, t):
         info = {"v": 0.0, "u": 0.0}
@@ -267,7 +298,7 @@ class Controlador(object):
             self.box_cancelados += 1
             self.estado = SEGUINDO
 
-        if self._linha_ao_lado(det, t):
+        if self._linha_ao_lado(det, t) or self._salto_de_linha(det, t):
             return self._buscar(t, info)
         erro = self._linha_confirmada(det)
         if erro is None:
