@@ -1031,3 +1031,13 @@ de qualquer jeito). Rampa mais cedo e mais forte: `busca_rampa_apos_s` 0,25 → 
 `busca_v_max` 0,75).
 **Consequências:** 2 testes novos (224). Fica a conferir na pista se o giro para a esquerda anda com 0,75 na roda
 direita; se não andar, é mecânica/elétrica da roda esquerda (pedido de teste de bancada em aberto).
+
+### D-078 — Volta ao código da D-073
+*05/12/2026 · aceita*
+**Contexto:** depois das D-074 a D-077 (roda de dentro em 0,15, reforço e trava pela câmera, freio de entrada, filtro
+de salto de linha, destravar pela roda do encoder) e do `make guiado`, a equipe avaliou que o robô só piorou
+("enlouqueceu" às 16:19; perdeu as 2 voltas das 16:36) e pediu para voltar ao código que rodou às 16:05.
+**Decisão:** commit de revert (o histórico fica) que deixa a árvore idêntica à da D-073. As linhas de teste das 16:05,
+16:19 e 16:36 continuam registradas em [06_testes.md](06_testes.md). A análise foi refeita do zero a partir do log
+das 16:05 (D-079 e D-080).
+**Consequências:** 224 testes, como na D-073.
