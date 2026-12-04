@@ -3,6 +3,8 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Alterado (04/12/2026, D-060)
+- Primeira volta sem nenhum erro de decisão na pista da equipe. Box: correção para o meio mais firme (`box_kp` 0,6, `box_giro_max` 0,15) e `box_cm` 30,5 no `config.json`.
 ### Alterado (04/12/2026)
 - Câmera inclinada mais para baixo: a imagem começa a 14 cm do eixo (borda de trás da fita; antes ~15,3 cm: a medida de 03/12 era até o meio da fita) → `config.json` `avanco_cm` 24,8 e `box_cm` 29,5 (a confirmar na pista). O alinhamento (`make alinhar`) precisa ser refeito.
 ### Corrigido (04/12/2026, D-059)

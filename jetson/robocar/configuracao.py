@@ -137,8 +137,9 @@ PADRAO = {
         "box_quadros": 2,             # entrada do box vista em N quadros seguidos -> AVANCANDO ate parar, sem
                                       #   voltar a seguir a linha (o contorno do box virava "linha", 29/11, D-047)
         "box_tempo_minimo_s": 2.0,    # entrada do box so conta depois disso desde a largada
-        "box_kp": 0.3,                # dentro do box: corrige para o meio entre as laterais (03/12: parou torto,
-        "box_giro_max": 0.08,         #   roda direita em cima da lateral); |correcao| <= box_giro_max
+        "box_kp": 0.6,                # dentro do box: corrige para o meio entre as laterais (03/12: parou torto,
+        "box_giro_max": 0.15,         #   roda direita em cima da lateral); |correcao| <= box_giro_max. 04/12: com
+                                      #   0,3/0,08 o meio ficou em -0,22 o trecho todo e a roda direita saiu 0,5 cm
         "readquirir_centro": 0.30,    # linha perdida: girando para um lado, so aceita linha desse lado ou perto do
                                       #   centro; seguindo reto (cruzamento), so com |erro| ou |erro_longe| <= isso.
                                       #   03/12: pegava outro trecho da pista e cortava caminho

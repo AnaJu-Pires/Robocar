@@ -797,3 +797,15 @@ longe; com o alinhamento da câmera, ~0).
   dentro do box, parado ou no giro (onde o controle ignora); pistas sem box, nenhuma.
 **Consequências:** 2 testes novos (173), um deles reproduz a foto (sem a regra: +0,65; com: +0,14).
 
+### D-060 — Volta sem erros; box mais firme no meio; bateria
+*04/12/2026 · aceita*
+**Contexto:** câmera mais inclinada, `make alinhar` e `make calibrar-auto` refeitos (`20261203_230623.csv`). A equipe:
+"impecável na tomada de decisões, o trajeto foi devidamente seguido e não fez nada de proibido", mas "extremamente
+lento". Parou no box com 4 cm atrás e 6 na frente; roda direita 0,5 cm fora, 3 cm de sobra à esquerda.
+* **Lento:** nas retas a velocidade foi a de sempre (~23 cm/s); a diferença foi ~5 s travado em curvas. Bateria a
+  **10,9 V (~25 %)**; na sessão mais rápida (21:19 de 03/12), 11,8 V. Com a bateria baixa falta força para sair do
+  lugar nas curvas. Conduta: bateria carregada para correr.
+* **Box:** chegou logo depois de uma curva fechada à direita; o meio entre as laterais ficou em −0,22 o trecho todo e
+  a correção (`box_kp` 0,3, no máximo 0,08) não o trouxe de volta.
+**Decisão:** `box_kp` 0,3 → **0,6** e `box_giro_max` 0,08 → **0,15**; `box_cm` 29,5 → **30,5** (`config.json`).
+

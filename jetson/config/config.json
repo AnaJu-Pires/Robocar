@@ -18,8 +18,8 @@
     "v_max": 0.40,
     "v_min": 0.22,
     "avanco_cm": 24.8,
-    "box_cm": 29.5,
-    "_distancias": "Chassi novo (03/12/2026, D-051; camera mais inclinada 04/12: a fita atravessada some com a borda de tras a 14 cm e a da frente a 12 cm): distancia cega 14 cm; robo 16,5 x 13,5 cm, eixo a 5,5 cm da traseira; box 27 cm -> eixo 10,75 cm dentro (5,25 cm de folga na frente e atras; so 1,75 cm nos lados). avanco_cm = 14 + 10,75 = 24,8. box_cm 31 -> 29,5 (o reconhecimento do box tambem chegou mais perto): acertar na pista"
+    "box_cm": 30.5,
+    "_distancias": "Chassi novo (03/12/2026, D-051; camera mais inclinada 04/12: a fita atravessada some com a borda de tras a 14 cm e a da frente a 12 cm): distancia cega 14 cm; robo 16,5 x 13,5 cm, eixo a 5,5 cm da traseira; box 27 cm -> eixo 10,75 cm dentro (5,25 cm de folga na frente e atras; so 1,75 cm nos lados). avanco_cm = 14 + 10,75 = 24,8. box_cm 31 -> 29,5 -> 30,5 (04/12: sobrou 4 cm atras e 6 na frente)"
   },
   "parada": {
     "usar_marca": false
