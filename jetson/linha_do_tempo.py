@@ -102,18 +102,21 @@ def resumo_volta(volta, termino="nao parou (desarmado ou log cortado)"):
 
 def _tempo_imagem_parada(volta, tol=0.02, minimo=0.5):
     """D-074: tempo seguindo e virando forte (rodas diferentes em >= 0,3) com o erro de perto parado (ate tol) por
-    trechos de >= minimo s: o robo travado na curva (05/12 16:05: 15 s assim, fotos iguais)."""
+    trechos de >= minimo s: o robo travado na curva (05/12 16:05: 15 s assim, fotos iguais). D-075: numa curva de raio
+    constante o erro de perto tambem fica parado; exige o de longe parado tambem (13:58: andando, ele variou 0,03)."""
     total, ini, ref, ult = 0.0, None, None, None
     for x in volta:
         e, t = _f(x.get("erro")), _f(x["t"])
+        el = _f(x.get("erro_longe"))
+        el = e if el is None else el
         virando = (x["estado"] == "SEGUINDO" and e is not None
                    and abs((_f(x.get("esq")) or 0) - (_f(x.get("dir")) or 0)) >= 0.3)
-        if virando and ref is not None and abs(e - ref) <= tol:
+        if virando and ref is not None and abs(e - ref[0]) <= tol and abs(el - ref[1]) <= tol:
             ult = t
             continue
         if ini is not None and ult is not None and ult - ini >= minimo:
             total += ult - ini
-        ini, ref, ult = (t, e, None) if virando else (None, None, None)
+        ini, ref, ult = (t, (e, el), None) if virando else (None, None, None)
     if ini is not None and ult is not None and ult - ini >= minimo:
         total += ult - ini
     return total

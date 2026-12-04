@@ -170,6 +170,8 @@ PADRAO = {
         "destravar_taxa": 1.5,        #   (por s) ate destravar_max, ate o robo se mexer (29/11: ficou 8 s parado
         "destravar_max": 0.5,         #   na largada ate um empurrao). Sem resposta por destravar_desiste_s com a
         "destravar_desiste_s": 1.5,   #   forca maxima, desiste ate a proxima largada. destravar_max 0 = desliga
+        "destravar_roda_min": 0.0,    # destravar so com as duas rodas acima disso (D-075: roda de dentro a 0,15 numa
+                                      #   curva quase nao mexe o encoder esquerdo e nao e trava; 0 = so roda em 0)
         "box_janela": 4,              # ... em N dos ultimos box_janela quadros (03/12: chegando torto, piscou
                                       #   sim/nao/sim/nao e nunca deu 2 seguidos)
         "box_quadros": 2,             # entrada do box vista em N quadros seguidos -> AVANCANDO ate parar, sem

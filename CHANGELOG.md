@@ -3,6 +3,8 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Corrigido (05/12/2026, D-075: "o carrinho enlouqueceu")
+- A D-074 levava uma roda a 1,0 nas curvas e na busca: o "travado pela câmera" disparava em curva de raio constante, o destravar agia com a roda de dentro devagar (o encoder esquerdo quase não conta) e a roda de dentro da busca acompanhava a rampa (arcos largos e rápidos). `trava_visao_s` 0 no `config.json`, novo `controle.destravar_roda_min` (competição 0,25), roda de dentro da busca fixa em `busca_roda_dentro` × `v_busca`, `v_min` 0,26 e `severidade_max` 0,4 de volta. "TRAVADO virando" do resumo exige o erro de longe parado também. 1 teste novo (228).
 ### Corrigido (05/12/2026, D-074: robô travado nas curvas)
 - Com a roda de dentro em 0 (D-067) o robô travava nas curvas (15 s parado no log das 16:05). `roda_dentro_min` volta a 0,15 e a busca roda a roda de dentro devagar (`busca_roda_dentro` 0,4). Novo "travado pela câmera" (`trava_visao_s` 0,5): virando forte com a imagem parada, soma força. Força extra agora multiplica as duas rodas (não desfaz a curva). `v_min` 0,30, `severidade_max` 0,5. Resumo do `make decisoes` mostra o tempo travado. 3 testes novos (227).
 ### Corrigido (05/12/2026, D-073: curvas fechadas)

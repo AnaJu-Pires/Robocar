@@ -327,13 +327,21 @@ class TestPistaOficial(unittest.TestCase):
         self.assertLess(esq, 0.5 * dir_)
         self.assertGreater(dir_, 0.3)
 
-    def test_busca_travada_ganha_forca_do_destravar(self):
-        # D-074: com as duas rodas comandadas, encoder parado na busca = robo travado
+    def test_busca_sem_arco_largo_nem_forca_extra(self):
+        # D-075: o carrinho "enlouqueceu" com a D-074: a roda de dentro acompanhava a rampa (ate 0,30) e o destravar
+        # (encoder esquerdo quase parado com ela devagar) levava a de fora a 1,0. A de dentro fica em
+        # busca_roda_dentro x v_busca e a de fora nunca passa de busca_v_max
         for k in range(5):
             self.c.atualizar(det(-0.6, -0.8), 1.0 + 0.017 * k, 100.0)
-        for k in range(40):
+        dentro = self.cfg["controle"]["busca_roda_dentro"] * self.cfg["controle"]["v_busca"]
+        for k in range(55):
             esq, dir_, info = self.c.atualizar(det(None), 1.2 + 0.02 * k, 100.0)
-        self.assertGreater(info["destravar"], 0.0)
+            self.assertEqual(self.c.estado, controle.BUSCANDO)
+            self.assertEqual(info["destravar"], 0.0)
+            lento, rapido = (esq, dir_) if self.c.ultimo_lado < 0 else (dir_, esq)
+            self.assertAlmostEqual(lento, dentro)
+            self.assertLessEqual(rapido, self.cfg["controle"]["busca_v_max"] + 1e-9)
+        self.assertAlmostEqual(rapido, self.cfg["controle"]["busca_v_max"], msg="a rampa ainda chega ao maximo")
 
     def test_box_falso_logo_depois_da_busca_com_a_linha_na_borda(self):
         for k in range(150):
@@ -832,7 +840,9 @@ class TestCurvaSemTravar(unittest.TestCase):
             self.assertGreaterEqual(min(esq, dir_), self.cc["roda_dentro_min"] - 1e-9)
 
     def test_imagem_parada_virando_forte_ganha_forca(self):
-        # a situacao do log: erro -0,081 / longe -0,572 parados, encoder parado (roda de dentro)
+        # a situacao do log: erro -0,081 / longe -0,572 parados, encoder parado (roda de dentro). Desligado na pista
+        # de teste desde a D-075 (confunde curva constante com trava); continua valendo se ligado
+        self.cc["trava_visao_s"] = 0.5
         t, primeiro = 1.0, None
         for k in range(90):
             esq, dir_, info = self.c.atualizar(det(-0.081, -0.572), t + 0.017 * k, 583.2)
@@ -842,6 +852,15 @@ class TestCurvaSemTravar(unittest.TestCase):
         self.assertGreater(dir_, primeiro[1] + 0.2)
         self.assertGreater(esq, primeiro[0])
         self.assertAlmostEqual(esq / dir_, primeiro[0] / primeiro[1], delta=0.02, msg="continua virando igual")
+
+    def test_curva_constante_nao_acelera(self):
+        # D-075: numa curva de raio constante o erro de perto tambem fica parado (13:58, 13,6-14,5 s, andando ~6 cm/s)
+        # e o encoder esquerdo quase nao conta com a roda de dentro a 0,15. Com a config da pista nada soma forca e a
+        # roda de fora nao passa de roda_fora_max
+        for k in range(120):
+            esq, dir_, info = self.c.atualizar(det(-0.05, -0.42), 1.0 + 0.017 * k, 400.0 + 0.01 * k)
+            self.assertEqual(info["destravar"], 0.0)
+            self.assertLessEqual(max(esq, dir_), self.cc["roda_fora_max"] + 1e-9)
 
     def test_curva_andando_nao_ganha_forca(self):
         # a linha andando na imagem (robo se mexendo): nada a mais

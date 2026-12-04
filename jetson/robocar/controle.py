@@ -190,8 +190,10 @@ class Controlador(object):
         c = self.c
         ativo = (self.dist is not None and c["destravar_max"] > 0 and not self.destravar_desistiu
                  and self.estado in (SEGUINDO, AVANCANDO, BUSCANDO) and max(abs(esq), abs(dir_)) >= 0.05
-                 and esq != 0 and dir_ != 0)       # roda em 0 = freada de proposito (pivo da busca): o
-                                                   #   encoder dela parado nao e trava
+                 and min(abs(esq), abs(dir_)) > c.get("destravar_roda_min", 0.0))
+        # roda em 0 = freada de proposito (pivo da busca): o encoder dela parado nao e trava. D-075: idem para a roda
+        # de dentro devagar (0,15) numa curva ou na busca: o unico encoder (esquerdo) quase nao anda virando para a
+        # esquerda e o destravar levava a roda de fora a 1,0 no meio da curva
         if self.destravar_desistiu and self.dist is not None and self.dist - self.d_desistiu >= 0.5:
             self.destravar_desistiu = False     # o encoder voltou a contar: vale de novo na proxima trava
         if not ativo or self.d_mov is None or self.dist - self.d_mov >= 0.5:
@@ -558,5 +560,8 @@ class Controlador(object):
             vb = min(max(vb, self.c.get("busca_v_max", vb)), vb + extra)
         # 05/12 (pista oficial): a roda esquerda nao dava re (encoder parado ate com -0,90) e o giro para a
         # esquerda nao girava. busca_roda_dentro 0: a roda de dentro fica freada e o robo gira em volta dela
-        dentro = self.c.get("busca_roda_dentro", -1.0) * vb
+        # D-075: a fracao e de v_busca (como diz a configuracao), nao da rampa: com a rampa a roda de dentro ia a 0,30
+        # e o robo saia em arcos largos e rapidos. Negativo (girar no lugar) acompanha a de fora
+        frac = self.c.get("busca_roda_dentro", -1.0)
+        dentro = frac * (vb if frac < 0 else self.c["v_busca"])
         return (vb, dentro, info) if self.ultimo_lado > 0 else (dentro, vb, info)

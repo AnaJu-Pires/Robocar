@@ -1058,3 +1058,31 @@ deixaria de virar).
 **Consequências:** repetindo o controle novo sobre a volta 2 de 16:05, a força extra entra em 0,5 s no trecho travado e
 mantém a proporção das rodas. 3 testes novos, 3 atualizados (227). Se nas curvas ele abrir demais (sair por fora):
 `--ajuste controle.roda_dentro_min=0.1`; se ainda travar: `--ajuste controle.trava_visao_max=0.5`.
+
+### D-075 — Desfaz a força extra da D-074 nas curvas e na busca ("o carrinho enlouqueceu")
+*05/12/2026 · aceita (desfaz parte da D-074)*
+**Contexto:** com a D-074 o robô "saiu andando que nem um louco, sem seguir linha nenhuma" (sem log da volta ainda).
+Repetindo o controle da D-074 sobre os logs de 05/12 (13:32, 13:58, 16:05), ele mandaria uma roda a **1,0** em
+centenas de quadros onde o log tinha no máximo 0,70–0,75: 1154 quadros seguindo e 46 buscando na volta 2 de 16:05;
+na busca, até 94 quadros por volta (os logs nunca passaram de 0,75). Três causas, todas da D-074:
+- **Travado pela câmera dispara em curva normal:** numa curva de raio constante o erro de perto também fica parado. Em
+  13:58 (13,6–14,5 s) o robô andava (~6 cm/s, encoder contando) com o erro entre −0,04 e −0,06 e ele somaria força.
+  O mesmo em 16:05 aos 5,0 s.
+- **Destravar com a roda de dentro devagar:** com a roda de dentro a 0,15 (curva) ou 0,16 (busca) o único encoder
+  (esquerdo) quase não conta virando para a esquerda. A D-066 o desligava só com uma roda em **0**; com 0,15 ele passou
+  a valer e a multiplicação proporcional levava a roda de fora a 1,0.
+- **Busca em arcos largos:** a roda de dentro era `busca_roda_dentro` × a velocidade **da rampa** (até 0,30 com 0,75
+  fora), e não × `v_busca` como diz a configuração: arcos rápidos por até 3 s, pegando outros trechos da pista.
+**Decisão:**
+- `trava_visao_s` 0,5 → 0 no `config.json` (o código fica, desligado; só serve onde curva constante e trava se
+  distinguem).
+- `controle.destravar_roda_min` (novo; padrão 0 = como antes, competição 0,25): o destravar só age com as duas rodas
+  acima disso (largada, reta); roda de dentro devagar não é trava.
+- Busca: roda de dentro = `busca_roda_dentro` × `v_busca` (0,16 fixo); a rampa só mexe na de fora (até 0,75), como no
+  giro testado em 16:05, mas sem a roda freada.
+- `v_min` 0,30 → 0,26 e `severidade_max` 0,5 → 0,4 de volta (valores testados em 16:05): uma mudança por vez; o ganho
+  de velocidade nas curvas vem de não travar.
+- Resumo do `make decisoes`: "TRAVADO virando" exige o erro de longe parado também (16:05: 19,8 s; 13:58: 0).
+**Consequências:** o controle novo sobre os mesmos logs nunca passa de 0,76 em nenhuma roda (seguindo, buscando ou
+seguindo reto) e não soma força nenhuma; a roda de dentro continua ≥ 0,15. 1 teste novo, 2 atualizados (228). Fica
+a conferir na pista se ainda trava em alguma curva com a roda de dentro a 0,15 (13:02/13:32 andavam).
