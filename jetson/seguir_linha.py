@@ -137,7 +137,11 @@ def main():
         leds.apagar()
         raise
     print("Fonte:", cam.descricao)
-    detector = DetectorLinha(cfg["visao"], calib)
+    alinhamento = configuracao.carregar_alinhamento()
+    if alinhamento:
+        print("Camera alinhada (make alinhar, %s): centro das faixas %s" % (
+            alinhamento.get("data", "?"), ", ".join("%.3f" % c for c in alinhamento["centro_faixas_frac"])))
+    detector = DetectorLinha(cfg["visao"], calib, alinhamento)
     if detector.razao != detector.razao_calibrada:
         print("AVISO: calibracao com contraste baixo (razao %.2f); usando %.2f. Melhore a pista/luz e recalibre."
               % (detector.razao_calibrada, detector.razao))
@@ -303,7 +307,7 @@ def main():
                              vbat=tel["vbat"] if tel else None, enc_e=tel["enc_e"] if tel else None,
                              enc_d=tel["enc_d"] if tel else None,
                              estado_esp32=tel["estado"] if tel else None, box=det["box"], dist_cm=dist_cm,
-                             destravar=info.get("destravar"))
+                             destravar=info.get("destravar"), box_centro=det.get("box_centro"))
 
             if janela and n % a_cada == 0:
                 textos = textos_debug(direcao, erro, det, ctrl, info, esq, dir_, fps, proc_ms)

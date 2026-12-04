@@ -114,6 +114,7 @@ class Controlador(object):
         self.hist_erros = []    # |erro| e |erro_longe| dos ultimos quadros seguindo (cruzamento x curva)
         self.quadros_linha = 0  # quadros seguidos com a linha confirmada, enquanto perdida
         self.cont_box = 0       # quadros seguidos vendo a entrada do box
+        self.hist_box = []      # entrada do box vista nos ultimos quadros (janela)
         self.cont_cancelar = 0  # quadros seguidos vendo a linha no centro depois de "entrar no box"
         self.box_cancelados = 0
         self.no_box = False     # entrou no box: segue reto ate parar, sem olhar a linha
@@ -187,8 +188,10 @@ class Controlador(object):
 
         # entrada do box (29/11): dentro dele o contorno virava "linha" e o robo seguia a borda ate a parede
         if not self.no_box:
-            perto = det.get("box") and t - self.t_inicio >= self.c["box_tempo_minimo_s"]
-            self.cont_box = self.cont_box + 1 if perto and self.estado in (SEGUINDO, AVANCANDO) else 0
+            perto = bool(det.get("box") and t - self.t_inicio >= self.c["box_tempo_minimo_s"]
+                         and self.estado in (SEGUINDO, AVANCANDO))
+            self.hist_box = (self.hist_box + [perto])[-int(self.c.get("box_janela", 1)):]
+            self.cont_box = sum(self.hist_box)
             if self.cont_box >= self.c["box_quadros"]:
                 self.no_box = True
                 self.cont_cancelar = 0
@@ -210,6 +213,7 @@ class Controlador(object):
                 return esq, dir_, info
             self.no_box = False
             self.cont_box = 0
+            self.hist_box = []
             self.box_cancelados += 1
             self.estado = SEGUINDO
 

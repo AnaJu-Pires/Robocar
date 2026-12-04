@@ -46,6 +46,8 @@ jetson/
    * segmento **largo demais** (linha perpendicular ou marca) não é usado → `cruzamento`;
    * segmento **longe demais** da previsão (outra linha, ruído) não é usado.
    * **entrada do box** (`box`): a linha termina numa borda perpendicular que sai para os dois lados, perto (faixa 0 ou 1), sem nada continuando acima ([D-047](decisoes.md));
+   * **X em ângulo** ([D-054](decisoes.md)): trecho entre 1,5 e 2,5 × a largura da linha é linha + braço juntos; a linha fica na parte mais perto da previsão. A previsão de cada faixa é a posição dela no quadro anterior;
+   * **câmera torta:** com `config/alinhamento.json` (`make alinhar`), o erro é medido a partir de onde a linha aparece com o robô centrado e reto;
    * segmento **fino demais** (espessura média < `largura_min_rel` × largura típica da linha: rejunte, veio, risco) nem é candidato ([D-045](decisoes.md)).
 5. Saídas:
    * `erro` (faixa mais próxima, −1 = esquerda … +1 = direita);

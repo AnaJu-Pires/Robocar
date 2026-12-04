@@ -43,8 +43,12 @@ def _centro(seg):
 
 class DetectorLinha(object):
 
-    def __init__(self, cfg_visao, calibracao=None):
+    def __init__(self, cfg_visao, calibracao=None, alinhamento=None):
         self.cfg = cfg_visao
+        # camera um pouco torta (03/12): onde a linha aparece em cada faixa com o robo centrado e reto sobre
+        # ela (make alinhar). Sem alinhamento, o centro da imagem.
+        cf = (alinhamento or {}).get("centro_faixas_frac")
+        self.centros_frac = list(cf) if cf and len(cf) == int(cfg_visao["n_faixas"]) else None
         self.n = int(cfg_visao["n_faixas"])
         self.razao = float(cfg_visao["razao_limiar_padrao"])
         self.limiar_fixo = float(cfg_visao["limiar_fixo"])
@@ -100,6 +104,10 @@ class DetectorLinha(object):
 
     # ---------------------------------------------------------------- previsao
     def _prever(self, i, validos, largura):
+        # 03/12: a posicao desta faixa no quadro anterior vem primeiro (a 60 fps a linha anda poucos pixels). A
+        # extrapolacao das faixas de baixo, entortada pelo X, levava a faixa de cima para o braco do X.
+        if self.cfg.get("prever_pelo_quadro_anterior", True) and self.x_ant[i] is not None:
+            return self.x_ant[i]
         if len(validos) >= 2:
             (i0, x0), (i1, x1) = validos[-2], validos[-1]
             return x1 + (x1 - x0) * float(i - i1) / float(i1 - i0)
@@ -113,6 +121,9 @@ class DetectorLinha(object):
         if perto:
             return min(perto)[1]
         return largura / 2.0
+
+    def centro_faixa(self, i, largura):
+        return largura * self.centros_frac[i] if self.centros_frac else largura / 2.0
 
     def _escolher(self, segs, previsto, salto_max):
         melhor = min(segs, key=lambda s: abs(_centro(s) - previsto))
@@ -173,6 +184,7 @@ class DetectorLinha(object):
             previsto = self._prever(i, validos, W)
             tem_referencia = bool(validos) or any(x is not None for x in self.x_ant)
             estado, x, larg = AUSENTE, None, 0
+            fundido = False
 
             if segs:
                 melhor = self._escolher(segs, previsto, salto_max)
@@ -181,6 +193,13 @@ class DetectorLinha(object):
                 ref_l = self.largura_ref[i]
                 if ref_l is not None:       # piso: ruido fino (fio, borda de sombra) nao vicia a referencia
                     ref_l = max(ref_l, cfg["largura_ref_min_frac"] * W)
+                fundido = False
+                if (tem_referencia and ref_l is not None and larg > cfg["fator_fundido"] * ref_l
+                        and larg <= cfg["fator_largo"] * ref_l):
+                    # 03/12: num X em angulo, a linha e o braco do X se juntam num trecho so, mais largo; o centro
+                    # dele puxava o robo para o braco. A linha fica onde o trecho mais encosta na previsao.
+                    x = min(max(previsto, melhor[0] + 0.5 * ref_l), melhor[1] - 0.5 * ref_l)
+                    fundido = True
                 if tem_referencia and abs(x - previsto) > salto_max:
                     estado = AUSENTE        # salto grande: outra linha ou ruido
                 elif larg > largura_larga or (ref_l is not None and larg > cfg["fator_largo"] * ref_l):
@@ -195,7 +214,7 @@ class DetectorLinha(object):
             if esq_b and dir_b:
                 xe, xd = max(_centro(s) for s in esq_b), min(_centro(s) for s in dir_b)
                 if xd - xe >= cfg["box_par_min_frac"] * W:
-                    meios_box.append(0.5 * (xe + xd))
+                    meios_box.append(0.5 * (xe + xd) - self.centro_faixa(i, W))
             # entrada do box (29/11): a linha termina numa borda perpendicular que sai para OS DOIS lados e,
             # acima do miolo dela, nada estreito continua a linha. Cruzamento, X e marca "|": a linha continua.
             # A borda inclinada (robo torto, lente) passa para a faixa de cima: os trechos largos encostados nela
@@ -217,15 +236,16 @@ class DetectorLinha(object):
 
             if estado == OK:
                 # so a linha seguida ensina a largura (29/11: o que ficava alem do X/box viciava a referencia)
-                self.largura_ref[i] = larg if ref_l is None else 0.8 * ref_l + 0.2 * larg
+                if not fundido:
+                    self.largura_ref[i] = larg if ref_l is None else 0.8 * ref_l + 0.2 * larg
                 validos.append((i, x))
                 self.x_ant[i] = x
             pontos.append((x, y0 + (ya + yb) // 2, larg, estado))
 
         cx = W / 2.0
         if validos:
-            erro = (validos[0][1] - cx) / cx
-            erro_longe = (validos[-1][1] - cx) / cx
+            erro = (validos[0][1] - self.centro_faixa(validos[0][0], W)) / cx
+            erro_longe = (validos[-1][1] - self.centro_faixa(validos[-1][0], W)) / cx
             inclinacao = 0.0
             if len(validos) >= 2:
                 ii = np.array([v[0] for v in validos], dtype=np.float64)
@@ -258,7 +278,7 @@ class DetectorLinha(object):
             "inclinacao": inclinacao,      # variacao de x por faixa (normalizada)
             "n_validos": len(validos),
             "cruzamento": any(p[3] == LARGO for p in pontos),
-            "box_centro": ((float(np.mean(meios_box)) - cx) / cx) if meios_box else None,   # meio entre as laterais
+            "box_centro": (float(np.mean(meios_box)) / cx) if meios_box else None,   # meio entre as laterais
             "box": box,                    # a linha termina numa borda perpendicular perto (entrada do box)
             "varias_linhas": varias_linhas,
             "marca": frac_escura >= cfg["marca_frac_escura"],

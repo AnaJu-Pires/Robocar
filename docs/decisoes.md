@@ -690,3 +690,27 @@ qualquer pista. Nos logs:
   para ele (`box_kp` 0,3, no máximo `box_giro_max` 0,08 de cada lado).
 **Consequências:** 6 testes novos (159).
 
+### D-054 — X em ângulo, box que piscava e câmera torta
+*04/12/2026 · aceita*
+**Contexto:** robô de 697 g. Pista nova da equipe (`20261203_204658.csv`, fotos). Volta 2: chegou **torto** ao box; a
+entrada piscou (sim, não, sim, não) e nunca deu 2 quadros seguidos, então não entrou no modo box; voltou a seguir a
+**lateral** do box (|erro_longe| 0,34, abaixo do limite de 0,35) e saiu da pista. Volta 3: num **X em ângulo**, a
+linha e o braço do X se juntaram num trecho só, mais largo que a linha mas não o bastante para ser "cruzamento"; o
+centro desse trecho puxou o robô para o braço (o erro perto foi de −0,07 a +0,35 num quadro) e ele seguiu o outro
+caminho. A equipe acreditou que "agora ele faz 90° nos cruzamentos" e mudou a pista; o regulamento exige seguir
+reto em cruzamentos e interseções com ângulos ≠ 90°, então o X em ângulo precisa continuar nos testes. A câmera
+está levemente virada para um lado: o "meio" medido não é o meio do robô (no box ele parava com a roda direita
+na lateral).
+**Decisão:**
+* Visão: trecho entre `fator_fundido` (1,5) e `fator_largo` (2,5) × a largura da linha = linha + braço juntos; a
+  linha fica na parte dele mais perto da previsão, e esse trecho não ensina a largura. A previsão de cada faixa
+  passa a ser **onde ela estava no quadro anterior** (`prever_pelo_quadro_anterior`); a extrapolação das faixas de
+  baixo, entortada pelo X, só vale para faixa sem histórico. Teste novo: X a 35° vindo de longe até passar por baixo
+  do robô, erro ≤ 0,12 o tempo todo (antes: 0,37 e seguia o braço).
+* Box: entrada vista em `box_quadros` (2) dos últimos `box_janela` (4) quadros. `readquirir_centro` 0,35 → 0,30.
+* **`make alinhar`** (`alinhar_camera.py`, sem motores): robô centrado e reto sobre uma fita reta; mede onde a linha
+  aparece em cada faixa e grava `config/alinhamento.json` (fora do git, como a calibração). O erro passa a ser medido
+  a partir desse "meio" (perto, longe e o meio entre as laterais do box). `--desfazer` apaga.
+* Log ganha `box_centro`.
+**Consequências:** 6 testes novos (165).
+

@@ -11,7 +11,7 @@ JETSON := cd jetson &&
 TELA = 2>&1 | tee -i ../dados/logs/$@_$$(date +%Y%m%d_%H%M%S).txt
 MKLOGS := $(shell mkdir -p dados/logs)
 
-.PHONY: distancias metricas chassi chassi-verificar chassi-cortar chassi-negativos sim-esp32 ajuda testes benchmark calibrar visao fotos gravar video carro bancada movimento bateria servico preparar-jetson diagnostico calibrar-auto config placa drc limpar
+.PHONY: alinhar distancias metricas chassi chassi-verificar chassi-cortar chassi-negativos sim-esp32 ajuda testes benchmark calibrar visao fotos gravar video carro bancada movimento bateria servico preparar-jetson diagnostico calibrar-auto config placa drc limpar
 
 ajuda:  ## lista os alvos
 	@echo "Alvos (make <alvo>):"
@@ -31,6 +31,9 @@ calibrar-auto:  ## calibracao sem janela (via SSH): linha e chao visiveis embaix
 
 distancias:  ## chassi novo: fita atravessada a distancias medidas do eixo -> distancia cega, faixas, avanco_cm e box_cm (nao move motores)
 	$(JETSON) $(PYTHON) -u calibrar_distancias.py $(OPCOES) $(TELA)
+
+alinhar:  ## camera torta: robo centrado e reto sobre uma fita reta -> config/alinhamento.json (nao move motores)
+	$(JETSON) $(PYTHON) -u alinhar_camera.py $(OPCOES) $(TELA)
 
 visao:  ## camera ao vivo, so visualizacao (nao move motores)
 	$(JETSON) $(PYTHON) seguir_linha.py $(OPCOES)

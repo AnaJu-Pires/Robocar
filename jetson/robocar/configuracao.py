@@ -16,6 +16,7 @@ PASTA_CONFIG = os.path.join(PASTA_JETSON, "config")
 PASTA_DADOS = os.path.join(PASTA_REPO, "dados")
 ARQ_CONFIG = os.path.join(PASTA_CONFIG, "config.json")
 ARQ_CALIBRACAO = os.path.join(PASTA_CONFIG, "calibracao.json")
+ARQ_ALINHAMENTO = os.path.join(PASTA_CONFIG, "alinhamento.json")   # make alinhar (camera torta, D-054)
 
 PADRAO = {
     "camera": {
@@ -61,6 +62,10 @@ PADRAO = {
         "gap_max_px": 2,              # une trechos separados por reflexo
         "largura_ref_min_frac": 0.04, # piso da largura tipica (~13 px): esperando a largada, maos e sombras
                                       #   deixavam a referencia fina e a linha normal virava "larga" (28/11)
+        "prever_pelo_quadro_anterior": True,  # previsao de cada faixa: onde ela estava no quadro anterior (D-054);
+                                      #   false = extrapolar das faixas de baixo primeiro (como ate 03/12)
+        "fator_fundido": 1.5,         # trecho entre fundido e largo x a largura tipica: linha + braco de um X em
+                                      #   angulo juntos; a linha e a parte mais perto da previsao (D-054)
         "fator_largo": 2.5,           # largura > fator x largura tipica = faixa "larga" (cruzamento)
         "largura_larga_frac": 0.3,    # ou largura > fracao da imagem
         "ignorar_acima_cruzamento": True,  # faixas alem de uma faixa "larga" (cruzamento/X) nao contam: no
@@ -120,12 +125,14 @@ PADRAO = {
         "destravar_taxa": 1.5,        #   (por s) ate destravar_max, ate o robo se mexer (29/11: ficou 8 s parado
         "destravar_max": 0.5,         #   na largada ate um empurrao). Sem resposta por destravar_desiste_s com a
         "destravar_desiste_s": 1.5,   #   forca maxima, desiste ate a proxima largada. destravar_max 0 = desliga
+        "box_janela": 4,              # ... em N dos ultimos box_janela quadros (03/12: chegando torto, piscou
+                                      #   sim/nao/sim/nao e nunca deu 2 seguidos)
         "box_quadros": 2,             # entrada do box vista em N quadros seguidos -> AVANCANDO ate parar, sem
                                       #   voltar a seguir a linha (o contorno do box virava "linha", 29/11, D-047)
         "box_tempo_minimo_s": 2.0,    # entrada do box so conta depois disso desde a largada
         "box_kp": 0.3,                # dentro do box: corrige para o meio entre as laterais (03/12: parou torto,
         "box_giro_max": 0.08,         #   roda direita em cima da lateral); |correcao| <= box_giro_max
-        "readquirir_centro": 0.35,    # linha perdida: girando para um lado, so aceita linha desse lado ou perto do
+        "readquirir_centro": 0.30,    # linha perdida: girando para um lado, so aceita linha desse lado ou perto do
                                       #   centro; seguindo reto (cruzamento), so com |erro| ou |erro_longe| <= isso.
                                       #   03/12: pegava outro trecho da pista e cortava caminho
         "box_cancelar_erro": 0.3,     # box falso: depois de "entrar", linha no centro (|erro| <= isso) em >=
@@ -208,6 +215,23 @@ def carregar_calibracao(caminho=None):
         return None
     with open(caminho, "r") as f:
         return json.load(f)
+
+
+def carregar_alinhamento(caminho=None):
+    """Onde a linha aparece em cada faixa com o robo centrado e reto (make alinhar), ou None."""
+    caminho = caminho or ARQ_ALINHAMENTO
+    if not os.path.exists(caminho):
+        return None
+    with open(caminho, "r") as f:
+        return json.load(f)
+
+
+def salvar_alinhamento(centros_frac, caminho=None):
+    dados = {"centro_faixas_frac": [round(float(c), 4) for c in centros_frac],
+             "data": time.strftime("%Y-%m-%d %H:%M:%S")}
+    with open(caminho or ARQ_ALINHAMENTO, "w") as f:
+        json.dump(dados, f, indent=2)
+    return dados
 
 
 def camera_com_calibracao(cfg_camera, calib):

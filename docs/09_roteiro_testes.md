@@ -62,6 +62,11 @@ pista, nesta ordem:
    certa tem de girar em cada etapa; se trocar, ajuste `esp32.trocar_motores` no `config.json` (etapa 5a).
 2. **Calibração de preto e branco** (a câmera mudou de lugar e a luz também): `make calibrar` (com monitor) ou
    `make calibrar-auto` (pelo SSH, com a linha e o chão visíveis embaixo).
+2b. **Câmera torta** (não mexe nos motores): ponha o robô **sobre uma fita reta** de ~50 cm, com a fita exatamente no
+   meio entre as rodas e o robô reto (encoste uma régua nas duas rodas de cada lado), e rode `make alinhar`. Ele
+   mostra o desvio de cada faixa e grava `jetson/config/alinhamento.json`; o `make carro` passa a usar
+   ("Camera alinhada" no início). Desvio acima de 0,15: endireite a câmera na mão e rode de novo.
+   `make alinhar OPCOES="--desfazer"` volta ao meio da imagem.
 3. **Distâncias do eixo** (não mexe nos motores):
    ```bash
    make distancias

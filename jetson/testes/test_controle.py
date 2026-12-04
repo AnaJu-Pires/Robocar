@@ -276,9 +276,17 @@ class TestBox(unittest.TestCase):
 
     def test_um_quadro_so_nao_conta(self):
         self.c.atualizar(det(0.0, box=True), 3.0, 100.0)
-        self.c.atualizar(det(0.0), 3.02, 101.0)
-        self.c.atualizar(det(0.0, box=True), 3.04, 102.0)
+        for k in range(4):
+            self.c.atualizar(det(0.0), 3.02 + 0.02 * k, 101.0 + k)
+        self.c.atualizar(det(0.0, box=True), 3.12, 106.0)
         self.assertEqual(self.c.estado, controle.SEGUINDO)
+
+    def test_box_piscando_conta(self):
+        # 03/12: chegando torto, o box piscou sim/nao/sim/nao e nunca deu 2 quadros seguidos
+        for k, b in enumerate((True, False, True)):
+            self.c.atualizar(det(-0.26, cruzamento=True, box=b), 3.0 + 0.02 * k, 100.0 + k)
+        self.assertTrue(self.c.no_box)
+        self.assertEqual(self.c.estado, controle.AVANCANDO)
 
     def test_sem_encoder_para_pelo_tempo(self):
         self.c.atualizar(det(0.0), 3.0)

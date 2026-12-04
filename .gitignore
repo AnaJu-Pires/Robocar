@@ -10,6 +10,7 @@ dados/*
 
 # Calibracao depende do local/iluminacao (exemplo versionado: calibracao.exemplo.json)
 jetson/config/calibracao.json
+jetson/config/alinhamento.json
 
 # Arduino / editores / sistema
 firmware/**/build/

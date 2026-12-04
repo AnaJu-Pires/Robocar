@@ -3,6 +3,9 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Corrigido (04/12/2026, D-054: X em ângulo, box piscando, câmera torta)
+- Visão: linha + braço de um X em ângulo juntos num trecho só (1,5–2,5 × a largura) não puxam mais o robô para o braço; previsão de cada faixa pela posição no quadro anterior. Box: 2 dos últimos 4 quadros. `readquirir_centro` 0,30.
+- `make alinhar` (`alinhar_camera.py`): mede o "meio" de cada faixa com o robô centrado e reto e grava `config/alinhamento.json`; o erro passa a ser medido a partir dele. Log com `box_centro`. 6 testes novos (165).
 ### Corrigido (03/12/2026, D-053: cortava caminho e parava torto no box)
 - Visão: faixa sem histórico usa a faixa mais perto como previsão (não pula para outro trecho). Controle: ao voltar a seguir, girando só vale linha do lado do giro (ou perto do centro) e, depois de seguir reto, só linha à frente (`readquirir_centro` 0,35). Box: corrige para o meio entre as laterais (`box_centro`, `box_kp`, `box_giro_max`). 6 testes novos (159).
 ### Corrigido (03/12/2026, D-052: travava nas curvas)

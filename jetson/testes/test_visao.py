@@ -199,6 +199,33 @@ class TestOutroTrecho(unittest.TestCase):
         self.assertIsNone(r["box_centro"])
 
 
+class TestXEmAngulo(unittest.TestCase):
+    """03/12: num X em angulo, a linha e o braco se juntaram num trecho so e o centro dele puxou o robo para o
+    braco (ele virou e voltou ao inicio da pista). Tem de seguir reto pela linha."""
+
+    def test_passa_reto_pelo_x_chegando(self):
+        d = detector(limiar_modo="local")
+        for _ in range(4):
+            d.processar(Cena(brilho=160).linha(vertical(160), cor=56, espessura=20).imagem())
+        piores = []
+        for yc in range(0, 200, 6):          # o cruzamento vem de longe ate passar por baixo do robo
+            braco = [(160 - 0.7 * 220, yc + 220), (160 + 0.7 * 220, yc - 220)]
+            cena = Cena(brilho=160).linha(vertical(160), cor=56, espessura=20).linha(
+                [(int(x), int(y)) for x, y in braco], cor=56, espessura=20)
+            r = d.processar(cena.imagem())
+            if r["erro"] is not None:
+                piores.append(max(abs(r["erro"]), abs(r["erro_longe"])))
+        self.assertTrue(piores)
+        self.assertLess(max(piores), 0.12, "seguiu o braco do X")
+
+    def test_alinhamento_muda_o_centro(self):
+        d = DetectorLinha(config(limiar_modo="local")["visao"], CALIBRACAO,
+                          {"centro_faixas_frac": [0.55, 0.56, 0.57, 0.58]})
+        r = d.processar(Cena(brilho=160).linha([(176, 180), (186, 80)], cor=56, espessura=20).imagem())
+        self.assertAlmostEqual(r["erro"], 0.0, delta=0.04)
+        self.assertAlmostEqual(r["erro_longe"], 0.0, delta=0.04)
+
+
 class TestRejunte(unittest.TestCase):
     """29/11/2026: piso de ceramica - rejunte e veios sao riscos finos; nao podem virar "a linha"."""
 

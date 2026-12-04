@@ -20,7 +20,7 @@ dmesg 2>/dev/null | grep -i -E "voltage|current|OC ALARM|soctherm|throttl|mmc|ex
   journalctl -b -1 -n 60 --no-pager; } > "$D/boot_anterior.txt" 2>&1
 { nvpmodel -q 2>&1 | head -2; echo; systemctl is-enabled gpsd.socket ModemManager.service 2>&1; \
   echo; fuser -v /dev/ttyUSB0 2>&1; } > "$D/jetson.txt"
-cp "$REPO"/jetson/config/*.json "$D/" 2>/dev/null
+cp "$REPO"/jetson/config/*.json "$D/" 2>/dev/null   # inclui alinhamento.json (make alinhar)
 cp ~/carro.log ~/movimento.log "$D/" 2>/dev/null
 ls -t "$REPO"/dados/logs/*.csv 2>/dev/null | head -3 | while read -r f; do cp "$f" "$D/"; done
 # saida de tela do make carro / bancada / movimento (as 6 mais recentes)
