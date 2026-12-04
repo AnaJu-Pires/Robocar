@@ -78,6 +78,11 @@ PADRAO = {
                                       #   angulo juntos; a linha e a parte mais perto da previsao (D-054)
         "fator_largo": 2.5,           # largura > fator x largura tipica = faixa "larga" (cruzamento)
         "largura_larga_frac": 0.3,    # ou largura > fracao da imagem
+        "curva_deitada": False,       # pista SEM cruzamentos: trecho largo que sai da linha para UM lado so e a linha
+                                      #   inclinada no apice da curva (vale o centro dele), nao cruzamento (D-079)
+        "curva_deitada_curto_rel": 1.5,  #   lado curto <= isso x largura da linha, a partir da faixa de baixo
+        "curva_deitada_max_frac": 0.6,   #   trecho ate essa fracao da imagem (box cheio/borda larga nao)
+        "curva_deitada_cheio_max": 0.85, #   e nao macico: linha inclinada 0,53-0,81 do retangulo; placa do logo e mao 0,86+
         "ignorar_acima_cruzamento": True,  # faixas alem de uma faixa "larga" (cruzamento/X) nao contam: no
                                       #   cruzamento o robo segue pelo trecho de baixo e, sem ele, reto
         "salto_max_frac": 0.35,       # deslocamento maximo aceito em relacao a posicao prevista (0,25 na D-056 piorou:

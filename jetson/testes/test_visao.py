@@ -151,6 +151,42 @@ class TestLimiarLocal(unittest.TestCase):
         self.assertFalse(ver(box)["cruzamento_continua"])
 
 
+class TestCurvaDeitada(unittest.TestCase):
+    """D-079 (05/12, fotos 0052-0053 das 16:05): no apice do grampo a linha inclinada vira um trecho largo na faixa de
+    longe; tratada como cruzamento, o erro de longe caia de 0,64 para 0,04 e o robo saia pela tangente."""
+
+    @staticmethod
+    def _grampo(k):                     # k: 0 = quase reta .. 1 = deitada, virando para a direita
+        return [(165, 180), (170, 150), (170 + 25 * k, 125), (175 + 60 * k, 110 - 8 * k), (175 + 145 * k, 100 - 10 * k)]
+
+    def _entrar_no_grampo(self, ligado):
+        d = detector(curva_deitada=ligado)
+        for k in (0, 0.25, 0.5, 0.75):
+            d.processar(Cena().linha(self._grampo(k), espessura=14).imagem())
+        return d.processar(Cena().linha(self._grampo(1), espessura=14).imagem())
+
+    def test_linha_deitada_no_grampo_e_a_curva(self):
+        antes, depois = self._entrar_no_grampo(False), self._entrar_no_grampo(True)
+        self.assertTrue(antes["cruzamento"])
+        self.assertLess(antes["erro_longe"], 0.3)
+        self.assertFalse(depois["cruzamento"])
+        self.assertGreater(depois["erro_longe"], 0.6)       # a curva continua a vista
+        self.assertAlmostEqual(depois["erro"], antes["erro"], delta=0.02)
+
+    def test_cruzamento_e_placa_macica_continuam_largos(self):
+        for ligado in (False, True):
+            d = detector(curva_deitada=ligado)
+            aquecer(d, 170)
+            r = d.processar(Cena().linha(vertical(170)).linha([(0, 120), (W, 120)]).imagem())
+            self.assertTrue(r["cruzamento"])                 # sai para os dois lados
+            self.assertAlmostEqual(r["erro_longe"], r["erro"], delta=0.02)
+            d = detector(curva_deitada=ligado)
+            aquecer(d, 160)
+            r = d.processar(Cena().linha(vertical(160)).retangulo((152, 84), (270, 132)).imagem())
+            self.assertTrue(r["cruzamento"])                 # placa do logo: de um lado so, mas macica
+            self.assertAlmostEqual(r["erro_longe"], r["erro"], delta=0.02)
+
+
 class TestEntradaDoBox(unittest.TestCase):
     """29/11/2026: a linha termina na borda de um box desenhado com fita; dentro dele o contorno virava
     "linha" e o robo seguia a lateral ate a parede. A entrada do box tem de ser reconhecida."""

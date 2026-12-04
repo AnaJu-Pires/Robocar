@@ -44,6 +44,7 @@ jetson/
 4. O segmento escolhido é o **mais próximo da posição prevista**, extrapolada das faixas de baixo ou do quadro anterior. Assim:
    * em cruzamentos e interseções em X o robô continua na linha que seguia;
    * segmento **largo demais** (linha perpendicular ou marca) não é usado → `cruzamento`;
+   * pista sem cruzamentos (`curva_deitada`, competição true): trecho largo que sai da linha para **um lado só** e não é maciço é a linha inclinada no ápice da curva e vale como linha, pelo centro dele ([D-079](decisoes.md));
    * segmento **longe demais** da previsão (outra linha, ruído) não é usado.
    * **entrada do box** (`box`): a linha termina numa borda perpendicular que sai para os dois lados, perto (faixa 0 ou 1), sem nada continuando acima ([D-047](decisoes.md));
    * **X em ângulo** ([D-054](decisoes.md)): trecho entre 1,5 e 2,5 × a largura da linha é linha + braço juntos; a linha fica na parte mais perto da previsão. A previsão de cada faixa é a posição dela no quadro anterior;

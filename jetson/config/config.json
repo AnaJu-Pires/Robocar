@@ -13,7 +13,9 @@
     "_competicao": "05/12: PISTA DE TESTE do evento = linha BRANCA em fundo PRETO, box branco preenchido (linha_clara, box_cheio_area_frac, box_preenchido_frac). A OFICIAL segue o regulamento: linha PRETA de 20 mm em fundo claro, sem cruzamentos -> linha_clara false, limiar_modo local, box_cheio_area_frac 0, box_preenchido_frac 0 (conferir o box dela)",
     "preferencia_bifurcacao": "reto",
     "box_cheio_area_frac": 0.3,
-    "box_preenchido_frac": 0.6
+    "box_preenchido_frac": 0.6,
+    "curva_deitada": true,
+    "_curva_deitada": "05/12 (D-079): no apice do grampo a linha inclinada fica larga na faixa de longe e era descartada como cruzamento; pista sem cruzamentos: vale como curva"
   },
   "controle": {
     "cruzamentos": false,

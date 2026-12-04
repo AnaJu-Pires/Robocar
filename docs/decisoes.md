@@ -1041,3 +1041,24 @@ de salto de linha, destravar pela roda do encoder) e do `make guiado`, a equipe 
 16:19 e 16:36 continuam registradas em [06_testes.md](06_testes.md). A análise foi refeita do zero a partir do log
 das 16:05 (D-079 e D-080).
 **Consequências:** 224 testes, como na D-073.
+
+### D-079 — Linha deitada no ápice do grampo é curva, não cruzamento
+*05/12/2026 · aceita*
+**Contexto:** refazendo a análise das perdas de linha de 04/12 (13:32, 13:58, 16:05, 16:19 e 16:36): 38 das 51
+perdas tinham uma faixa "larga" (cruzamento) nos 0,6 s antes, e quase todas aconteceram com a velocidade já no mínimo
+(`v` 0,26), ou seja, não por excesso de velocidade. Nas fotos 0051–0054 das 16:05: no grampo para a direita a faixa de
+longe vê a linha inclinada, que numa faixa de ~24 px de altura vira um trecho largo saindo da linha para um lado só.
+Como "cruzamento" ela e as de cima eram descartadas; o erro de longe caía de 0,64 para 0,08 e depois 0,04 (= o de
+perto), o controle endireitava (u de 0,25 para −0,02, "RETO" na tela) e o robô saía pela tangente. A pista (oficial e de
+teste) não tem cruzamentos.
+**Decisão:** `visao.curva_deitada` (competição true; padrão false): numa faixa larga, se o trecho sai da linha (vinda
+da faixa de baixo) para um lado só (lado curto ≤ `curva_deitada_curto_rel` 1,5 × largura da linha), tem até
+`curva_deitada_max_frac` 0,6 da imagem e não é maciço (preenche ≤ `curva_deitada_cheio_max` 0,85 do retângulo dele: a
+linha inclinada preenche 0,53–0,81 nas fotos; a placa do logo e mãos, 0,86–0,99), ele vale como linha, pelo centro
+(posição média da linha naquela faixa). As faixas acima continuam ignoradas (podem ser o outro braço do grampo). A
+continuidade entre faixas mede a ponta do trecho mais perto da faixa de baixo. Borda de box e cruzamento saem para os
+dois lados e não mudam; a borda continua sendo vista pelo reconhecimento do box.
+**Verificação:** reconstruindo os quadros pelas máscaras das 542 fotos de 04/12: 78 mudam; nos grampos o erro de longe
+fica em 0,57–0,77 para o lado da curva (antes 0,04–0,34); box e box cheio não mudam em nenhuma foto; as mudanças fora da
+pista (letras, mão, placa) ficam no mesmo lado ou com o robô já perdido.
+**Consequências:** 2 testes novos (226).

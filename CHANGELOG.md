@@ -3,6 +3,8 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Corrigido (05/12/2026, D-079: grampos)
+- No ápice do grampo a linha inclinada ficava larga na faixa de longe e era descartada como cruzamento: o erro de longe caía para ~0 e o robô endireitava e saía pela tangente (38 das 51 perdas de 04/12). Com `visao.curva_deitada` (competição true), trecho largo de um lado só e não maciço vale como linha. 2 testes novos (226).
 ### Alterado (05/12/2026, D-078)
 - Volta ao código da D-073, a pedido da equipe: D-074 a D-077 e o `make guiado` desfeitos (commit de revert; o histórico fica). 224 testes.
 ### Corrigido (05/12/2026, D-073: curvas fechadas)
