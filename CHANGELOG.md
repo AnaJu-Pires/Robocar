@@ -4,7 +4,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões n
 
 ## [Não lançado]
 ### Alterado (04/12/2026)
-- Câmera inclinada mais para baixo: distância cega medida 14 cm (borda de trás da fita) → `config.json` `avanco_cm` 24,5. O alinhamento (`make alinhar`) precisa ser refeito.
+- Câmera inclinada mais para baixo: a imagem começa a 14 cm do eixo (borda de trás da fita; antes ~15,3 cm: a medida de 03/12 era até o meio da fita) → `config.json` `avanco_cm` 24,8 e `box_cm` 29,5 (a confirmar na pista). O alinhamento (`make alinhar`) precisa ser refeito.
 ### Corrigido (04/12/2026, D-059)
 - Visão: as faixas aceitas têm de formar uma linha contínua (no máximo `passo_max_faixas` 2,5 × a altura da faixa para o lado entre vizinhas); senão fica o maior trecho contínuo. Na foto da equipe, o pedaço da fita curva na faixa de baixo deixou de mandar virar (perto +0,71 → +0,14). 2 testes novos (173).
 ### Adicionado (04/12/2026, D-058)
