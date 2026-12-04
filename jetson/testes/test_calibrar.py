@@ -54,3 +54,27 @@ class TestExposicaoNaCalibracao(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestCalibrarNoBotao(unittest.TestCase):
+    """05/12 (competicao): make calibrar-auto espera o botao de largada (robo na pista, sem cabo) e nao anda."""
+
+    def test_espera_o_botao_desarma_e_nao_manda_movimento(self):
+        import calibrar
+        from robocar import protocolo
+        from robocar.esp32 import LinkESP32
+        from testes.test_manobra import ESP32Falsa, Relogio
+        esp = ESP32Falsa()
+        rel = Relogio()
+
+        def dormir(s):
+            rel.dormir(s)
+            if rel.t > 1002.0 and esp.estado == protocolo.PRONTO and "S" not in esp.comandos:
+                esp.estado = protocolo.ARMADO          # apertaram o botao depois de 2 s
+
+        cfg = configuracao.carregar_config()
+        codigo = calibrar.esperar_botao(cfg, "falsa", relogio=rel.agora, dormir=dormir, link=LinkESP32(esp))
+        self.assertEqual(codigo, 0)
+        self.assertNotIn("A", esp.comandos, "nao arma pela Jetson")
+        self.assertIn("S", esp.comandos, "desarma logo depois do botao")
+        self.assertTrue(all(e == 0 and d == 0 for _, e, d in esp.recebidos), "nenhum comando de movimento")

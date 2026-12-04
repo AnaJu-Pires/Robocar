@@ -837,3 +837,13 @@ menos metade dos quadros, o detector passa a usar essa calibração (`DetectorLi
 fora da pista), mantém a anterior. Ao largar, fica a última. `robocar/autocal.py`.
 **Consequências:** 2 testes novos (179).
 
+### D-063 — `make calibrar-auto` espera o botão de largada
+*05/12/2026 · aceita*
+**Contexto:** a equipe quer rodar `make calibrar-auto` pelo SSH, tirar o cabo e o teclado, pôr o robô na pista e só
+então, apertando o botão, calibrar ali (com a luz e a pista da competição).
+**Decisão:** `calibrar.py --auto --esp32 PORTA` (o que o `make calibrar-auto` roda agora) abre a ESP32, manda zero aos
+motores e espera o botão de largada (como o `make movimento`); ao armar, manda parar (desarma: o robô não anda), abre a
+câmera, calibra e salva (a saída vai para `dados/logs/calibrar-auto_*.txt`). `make calibrar-agora` = o comportamento
+antigo (calibra na hora). A calibração parada da D-062 continua no `make carro`.
+**Consequências:** 1 teste novo (180): espera o botão, desarma e não manda movimento.
+

@@ -11,7 +11,7 @@ JETSON := cd jetson &&
 TELA = 2>&1 | tee -i ../dados/logs/$@_$$(date +%Y%m%d_%H%M%S).txt
 MKLOGS := $(shell mkdir -p dados/logs)
 
-.PHONY: decisoes alinhar distancias metricas chassi chassi-verificar chassi-cortar chassi-negativos sim-esp32 ajuda testes benchmark calibrar visao fotos gravar video carro bancada movimento bateria servico preparar-jetson diagnostico calibrar-auto config placa drc limpar
+.PHONY: calibrar-agora decisoes alinhar distancias metricas chassi chassi-verificar chassi-cortar chassi-negativos sim-esp32 ajuda testes benchmark calibrar visao fotos gravar video carro bancada movimento bateria servico preparar-jetson diagnostico calibrar-auto config placa drc limpar
 
 ajuda:  ## lista os alvos
 	@echo "Alvos (make <alvo>):"
@@ -26,8 +26,11 @@ benchmark:  ## tempo do algoritmo atual x original nesta maquina
 calibrar:  ## calibracao preto/branco -> jetson/config/calibracao.json
 	$(JETSON) $(PYTHON) calibrar.py $(OPCOES)
 
-calibrar-auto:  ## calibracao sem janela (via SSH): linha e chao visiveis embaixo; salva e grava uma foto
-	$(JETSON) $(PYTHON) calibrar.py --auto $(OPCOES)
+calibrar-auto:  ## calibracao sem janela: ESPERA O BOTAO DE LARGADA (robo na pista, sem cabo), calibra e salva; nao anda
+	$(JETSON) $(PYTHON) -u calibrar.py --auto --esp32 $(PORTA) $(OPCOES) $(TELA)
+
+calibrar-agora:  ## calibracao sem janela na hora, sem esperar o botao (linha e chao visiveis embaixo)
+	$(JETSON) $(PYTHON) -u calibrar.py --auto $(OPCOES) $(TELA)
 
 distancias:  ## chassi novo: fita atravessada a distancias medidas do eixo -> distancia cega, faixas, avanco_cm e box_cm (nao move motores)
 	$(JETSON) $(PYTHON) -u calibrar_distancias.py $(OPCOES) $(TELA)

@@ -149,15 +149,46 @@ def main():
     ap.add_argument("--fonte")
     ap.add_argument("--auto", action="store_true",
                     help="sem janela: calibra sozinho (linha e chao visiveis embaixo) e salva")
+    ap.add_argument("--esp32", help="com --auto: espera o BOTAO DE LARGADA da ESP32 nesta porta antes de calibrar "
+                                    "(o robo nao anda): da tempo de tirar o cabo e por o robo na pista")
     args = ap.parse_args()
 
     cfg = configuracao.carregar_config()
+    if args.auto and args.esp32:
+        codigo = esperar_botao(cfg, args.esp32)
+        if codigo:
+            return codigo
     leds = LedsRobo()
     leds.luz(True)          # calibrar com a mesma luz da corrida (D-033)
     try:
         return calibrar(cfg, args)
     finally:
         leds.apagar()
+
+
+def esperar_botao(cfg, porta, relogio=time.time, dormir=time.sleep, link=None):
+    """05/12 (competicao): o cabo e o teclado saem antes de por o robo na pista. Espera o botao de largada da ESP32
+    (mandando zero aos motores, como o make movimento) e DESARMA na hora: o robo nao anda. Retorna 0 ou um codigo."""
+    import teste_movimento
+    from robocar.esp32 import LinkESP32, abrir_porta
+    if link is None:
+        try:
+            link = LinkESP32(abrir_porta(porta, cfg["esp32"]["baud"]), cfg["esp32"]["trocar_motores"])
+        except Exception as e:
+            print("ERRO ao abrir %s: %s" % (porta, e))
+            return 2
+    try:
+        print(">>> Pode tirar o cabo. Ponha o robo NA PISTA, com a linha e o fundo embaixo da camera, tire as maos e "
+              "APERTE O BOTAO DE LARGADA: ele NAO anda; calibra em ~3 s (deixe parado).")
+        tel = teste_movimento._esperar_largada(link, False, relogio, dormir, print, espera_max_s=10.0)
+        link.enviar_motores(0.0, 0.0)
+        link.parar()                    # desarma: roda solta, nada se mexe
+        if not isinstance(tel, dict):
+            return tel
+        print(">>> Botao! Calibrando (deixe o robo parado)...")
+        return 0
+    finally:
+        link.fechar()
 
 
 def calibrar(cfg, args):

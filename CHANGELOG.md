@@ -3,6 +3,8 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Alterado (05/12/2026, D-063)
+- `make calibrar-auto` espera o botão de largada da ESP32 (robô na pista, sem cabo), desarma na hora (não anda), calibra e salva. `make calibrar-agora` calibra na hora, como antes. 1 teste novo (180).
 ### Adicionado (05/12/2026, D-062)
 - Calibração automática esperando a largada (`visao.calibrar_parado`): parado no ponto de largada, o robô recalibra branco e preto a cada 1 s com o que a câmera vê; não precisa de teclado nem do `make calibrar-auto`. 2 testes novos (179).
 ### Adicionado (05/12/2026, D-061: pista da competição)

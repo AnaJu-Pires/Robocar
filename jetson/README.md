@@ -26,7 +26,7 @@ Os comandos rodam na raiz do repositório (ver `make ajuda`):
 |---|---|
 | `make testes` | testes automáticos |
 | `make calibrar` | calibração preto/branco → `config/calibracao.json` (com janela) |
-| `make calibrar-auto` | a mesma calibração **sem janela** (pelo SSH): linha e chão visíveis embaixo; salva e grava uma foto em `dados/capturas/` |
+| `make calibrar-auto` | espera o **botão de largada** (robô na pista, sem cabo), não anda, calibra e salva em `config/calibracao.json`; `make calibrar-agora` calibra na hora |
 | `make diagnostico` | junta logs, configuração e fotos em `~/diagnostico_<data>.tar.gz` para análise |
 | `make visao` | câmera ao vivo com janelas (não move motores) |
 | `make fotos` | **pelo SSH**: câmera ao vivo sem janela; salva imagem + máscara a cada `SEG` s (padrão 2) e nos eventos em `dados/capturas/<data>/` (Ctrl+C para). `make carro OPCOES="--fotos 1"` faz o mesmo andando |
