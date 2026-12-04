@@ -72,22 +72,3 @@ class TestLinhaDoTempo(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-
-
-class TestLadoDaBusca(unittest.TestCase):
-    def test_busca_com_as_duas_rodas_para_frente(self):
-        # D-076: 16:19, girando para a esquerda com E 0,16 / D 0,40 o resumo dizia "direita"
-        ant = {"estado": "SEGUINDO", "t": "1.0", "esq": "0.15", "dir": "0.70", "erro": "-0.9", "erro_longe": "-1.0",
-               "n_validos": "1", "cruzamento": "0", "box": "0", "dist_cm": "100"}
-        x = dict(ant, estado="BUSCANDO", esq="0.16", dir="0.40", erro="", erro_longe="", n_validos="0")
-        self.assertIn("GIRA para a esquerda", linha_do_tempo.explicar(ant, x))
-        x = dict(x, esq="0.40", dir="0.16")
-        self.assertIn("GIRA para a direita", linha_do_tempo.explicar(ant, x))
-
-
-class TestLinhaVizinha(unittest.TestCase):
-    def test_salto_explicado(self):
-        ant = {"estado": "SEGUINDO", "t": "1.0", "esq": "0.70", "dir": "0.15", "erro": "0.83", "erro_longe": "0.66",
-               "n_validos": "2", "cruzamento": "0", "box": "0", "dist_cm": "100"}
-        x = dict(ant, estado="BUSCANDO", esq="0.40", dir="0.16", erro="-0.05", erro_longe="-0.15")
-        self.assertIn("LINHA VIZINHA", linha_do_tempo.explicar(ant, x))

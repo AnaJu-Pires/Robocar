@@ -317,31 +317,22 @@ class TestPistaOficial(unittest.TestCase):
             esq, dir_, _ = self.c.atualizar(det(0.0, 0.0), 1.0 + 0.017 * k)
         self.assertAlmostEqual(esq, dir_, delta=0.02)
 
-    def test_busca_com_a_roda_de_dentro_rodando_devagar(self):
-        # a roda esquerda nao dava re (D-066); freada, o robo travava (D-074): ela roda devagar, para a frente
+    def test_busca_gira_em_volta_da_roda_de_dentro(self):
+        # a roda esquerda nao dava re: o giro para a esquerda nao girava
         for k in range(5):
             self.c.atualizar(det(-0.6, -0.8), 1.0 + 0.017 * k)
         esq, dir_, _ = self.c.atualizar(det(None), 1.2)
         self.assertEqual(self.c.estado, controle.BUSCANDO)
-        self.assertGreater(esq, 0.1)
-        self.assertLess(esq, 0.5 * dir_)
+        self.assertEqual(esq, 0.0)
         self.assertGreater(dir_, 0.3)
 
-    def test_busca_sem_arco_largo_nem_forca_extra(self):
-        # D-075: o carrinho "enlouqueceu" com a D-074: a roda de dentro acompanhava a rampa (ate 0,30) e o destravar
-        # (encoder esquerdo quase parado com ela devagar) levava a de fora a 1,0. A de dentro fica em
-        # busca_roda_dentro x v_busca e a de fora nunca passa de busca_v_max
+    def test_pivo_da_busca_nao_aciona_o_destravar(self):
         for k in range(5):
             self.c.atualizar(det(-0.6, -0.8), 1.0 + 0.017 * k, 100.0)
-        dentro = self.cfg["controle"]["busca_roda_dentro"] * self.cfg["controle"]["v_busca"]
-        for k in range(55):
-            esq, dir_, info = self.c.atualizar(det(None), 1.2 + 0.02 * k, 100.0)
-            self.assertEqual(self.c.estado, controle.BUSCANDO)
-            self.assertEqual(info["destravar"], 0.0)
-            lento, rapido = (esq, dir_) if self.c.ultimo_lado < 0 else (dir_, esq)
-            self.assertAlmostEqual(lento, dentro)
-            self.assertLessEqual(rapido, self.cfg["controle"]["busca_v_max"] + 1e-9)
-        self.assertAlmostEqual(rapido, self.cfg["controle"]["busca_v_max"], msg="a rampa ainda chega ao maximo")
+        for k in range(40):
+            esq, dir_, info = self.c.atualizar(det(None), 1.2 + 0.02 * k, 100.0)   # encoder (roda freada) parado
+        self.assertEqual(info["destravar"], 0.0)
+        self.assertLessEqual(dir_, self.cfg["controle"]["busca_v_max"] + 1e-9)   # so a rampa da busca (D-070)
 
     def test_box_falso_logo_depois_da_busca_com_a_linha_na_borda(self):
         for k in range(150):
@@ -680,7 +671,7 @@ class TestVelocidadePelaPista(unittest.TestCase):
         self.assertEqual(self.c.estado, controle.BUSCANDO)
         self.assertAlmostEqual(dir_, self.cc["v_busca"], delta=0.02)
         esq, dir_, _ = self.passo(det(None), 50)             # ~0,85 s sem achar
-        self.assertLess(esq, dir_)
+        self.assertEqual(esq, 0.0)
         self.assertGreater(dir_, self.cc["v_busca"] + 0.2)
         self.assertLessEqual(dir_, self.cc["busca_v_max"] + 1e-9)
 
@@ -823,150 +814,3 @@ class TestBuscaInverte(unittest.TestCase):
         for k in range(3):
             self.c.atualizar(det(0.7, 0.8, n_validos=3), t + 0.017 * k)
         self.assertEqual(self.c.estado, controle.SEGUINDO)
-
-
-class TestCurvaSemTravar(unittest.TestCase):
-    """D-074: 05/12 16:05, roda de dentro em 0 = robo travado na curva (15 s parado)."""
-
-    def setUp(self):
-        self.cfg = configuracao.carregar_config()
-        self.cc = self.cfg["controle"]
-        self.c = controle.Controlador(self.cc, self.cfg["parada"])
-        self.c.iniciar(0.0)
-
-    def test_roda_de_dentro_nunca_para_na_curva(self):
-        for k in range(30):
-            esq, dir_, _ = self.c.atualizar(det(-0.081, -0.572), 1.0 + 0.017 * k)
-            self.assertGreaterEqual(min(esq, dir_), self.cc["roda_dentro_min"] - 1e-9)
-
-    def test_imagem_parada_virando_forte_ganha_forca(self):
-        # a situacao do log: erro -0,081 / longe -0,572 parados, encoder parado (roda de dentro). Desligado na pista
-        # de teste desde a D-075 (confunde curva constante com trava); continua valendo se ligado
-        self.cc["trava_visao_s"] = 0.5
-        t, primeiro = 1.0, None
-        for k in range(90):
-            esq, dir_, info = self.c.atualizar(det(-0.081, -0.572), t + 0.017 * k, 583.2)
-            if primeiro is None:
-                primeiro = (esq, dir_)
-        self.assertGreater(info["destravar"], 0.2)
-        self.assertGreater(dir_, primeiro[1] + 0.2)
-        self.assertGreater(esq, primeiro[0])
-        self.assertAlmostEqual(esq / dir_, primeiro[0] / primeiro[1], delta=0.02, msg="continua virando igual")
-
-    def test_curva_constante_nao_acelera(self):
-        # D-075: numa curva de raio constante o erro de perto tambem fica parado (13:58, 13,6-14,5 s, andando ~6 cm/s)
-        # e o encoder esquerdo quase nao conta com a roda de dentro a 0,15. Com a config da pista nada soma forca e a
-        # roda de fora nao passa de roda_fora_max
-        for k in range(120):
-            esq, dir_, info = self.c.atualizar(det(-0.05, -0.42), 1.0 + 0.017 * k, 400.0 + 0.01 * k)
-            self.assertEqual(info["destravar"], 0.0)
-            self.assertLessEqual(max(esq, dir_), self.cc["roda_fora_max"] + 1e-9)
-
-    def test_curva_andando_nao_ganha_forca(self):
-        # a linha andando na imagem (robo se mexendo): nada a mais
-        for k in range(90):
-            e = -0.3 + 0.25 * ((k % 30) / 30.0)
-            esq, dir_, info = self.c.atualizar(det(e, -0.6), 1.0 + 0.017 * k, 100.0 + 0.5 * k)
-        self.assertEqual(self.c.trava_visao, 0.0)
-
-
-class TestFreioDeEntrada(unittest.TestCase):
-    """D-076: 05/12 16:19, saindo da reta a ~85 cm/s com a roda de dentro a 0,15 ele passou direto em todos os
-    grampos; em 16:05, com ela em 0 (= freio), caiu para ~10 cm/s em 0,3 s e fez a curva."""
-
-    def setUp(self):
-        self.cfg = configuracao.carregar_config()
-        self.cc = self.cfg["controle"]
-        self.c = controle.Controlador(self.cc, self.cfg["parada"])
-        self.c.iniciar(0.0)
-
-    def _reta_e_grampo(self):
-        t = 0.0
-        for k in range(120):                      # 2 s de reta: chega a v_reta
-            t = 0.017 * k
-            self.c.atualizar(det(0.0, 0.0), t)
-        self.assertTrue(self.c.reta)
-        cmds = []
-        for k in range(60):                       # grampo para a esquerda
-            t += 0.017
-            e = max(-0.5, -0.03 * k)
-            cmds.append((t,) + self.c.atualizar(det(e, -0.9), t)[:2])
-        return cmds
-
-    def test_saindo_rapido_da_reta_a_roda_de_dentro_freia(self):
-        cmds = self._reta_e_grampo()
-        self.assertEqual(self.c.freios, 1)
-        self.assertTrue(any(esq == 0.0 for _, esq, _ in cmds), "roda de dentro em 0 = freio")
-
-    def test_freio_so_dura_freio_entrada_s(self):
-        cmds = self._reta_e_grampo()
-        t_ini = next(t for t, esq, _ in cmds if esq == 0.0)
-        for t, esq, dir_ in cmds:
-            if t > t_ini + self.cc["freio_entrada_s"] + 0.02:
-                self.assertGreaterEqual(esq, self.cc["roda_dentro_min"] - 1e-9, "depois volta a 0,15: nao trava")
-
-    def test_curva_sem_vir_rapido_nao_freia(self):
-        for k in range(120):
-            esq, dir_, _ = self.c.atualizar(det(-0.3, -0.8), 0.017 * k)
-            self.assertGreaterEqual(min(esq, dir_), self.cc["roda_dentro_min"] - 1e-9)
-        self.assertEqual(self.c.freios, 0)
-
-
-class TestSaltoDeLinha(unittest.TestCase):
-    """D-077: 16:36, virando para a direita com a linha em +0,83, ela 'apareceu' em -0,05 e -0,98 (trecho vizinho da
-    serpentina); o robo virou atras dela e morreu."""
-
-    def setUp(self):
-        self.cfg = configuracao.carregar_config()
-        self.cc = self.cfg["controle"]
-        self.c = controle.Controlador(self.cc, self.cfg["parada"])
-        self.c.iniciar(0.0)
-
-    def _curva_direita(self):
-        t = 0.0
-        for k in range(60):
-            t = 0.017 * k
-            self.c.atualizar(det(min(0.83, 0.02 * k), 0.8), t)
-        return t
-
-    def test_linha_vizinha_e_ignorada_e_busca_continua_do_lado_da_curva(self):
-        t = self._curva_direita()
-        self.c.atualizar(det(-0.05, -0.15), t + 0.017)
-        self.assertEqual(self.c.estado, controle.BUSCANDO)
-        self.assertEqual(self.c.ultimo_lado, 1.0)
-        self.assertEqual(self.c.saltos, 1)
-        for k in range(10):                               # a vizinha do outro lado, longe do centro: nao pega
-            esq, dir_, _ = self.c.atualizar(det(-0.98, -0.98), t + 0.034 + 0.017 * k)
-        self.assertEqual(self.c.estado, controle.BUSCANDO)
-        self.assertGreater(esq, dir_, "continua girando para a direita")
-
-    def test_linha_andando_normal_nao_e_salto(self):
-        t = 0.0
-        for k in range(80):                               # de +0,6 a -0,6 aos poucos (S)
-            t = 0.017 * k
-            self.c.atualizar(det(0.6 - 0.015 * k, 0.0), t)
-        self.assertEqual(self.c.saltos, 0)
-        self.assertEqual(self.c.estado, controle.SEGUINDO)
-
-
-class TestDestravarPeloEncoder(unittest.TestCase):
-    """D-077: 16:36, 6,4 s parado com E 0,59 / D 0,18 e o encoder (esquerdo) parado: o destravar nao agia."""
-
-    def setUp(self):
-        self.cfg = configuracao.carregar_config()
-        self.cc = self.cfg["controle"]
-        self.c = controle.Controlador(self.cc, self.cfg["parada"])
-        self.c.iniciar(0.0)
-
-    def test_roda_do_encoder_forte_e_parada_ganha_forca(self):
-        for k in range(60):
-            esq, dir_, info = self.c.atualizar(det(0.19, 0.19), 1.0 + 0.017 * k, 306.8)
-        self.assertGreater(esq, dir_)
-        self.assertGreater(info["destravar"], 0.2)
-
-    def test_roda_do_encoder_por_dentro_devagar_nao(self):
-        # curva para a esquerda: a esquerda (encoder) e a de dentro, a 0,15, quase nao conta: nao e trava
-        for k in range(60):
-            esq, dir_, info = self.c.atualizar(det(-0.3, -0.6), 1.0 + 0.017 * k, 100.0)
-        self.assertLess(esq, dir_)
-        self.assertEqual(info["destravar"], 0.0)

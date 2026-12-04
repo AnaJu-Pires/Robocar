@@ -163,21 +163,10 @@ PADRAO = {
                                       #   ~1 cm em cima da borda numa de 3 voltas -> 37,5 (D-048)
         "avanco_max_s": 8.0,          # com encoder: seguranca, AVANCANDO nunca passa disso (a v_avanco 0,10 ele
                                       #   andou ~7,5 cm/s em 29/11: 36 cm ~ 5 s)
-        "salto_max": 0.0,             # D-077: seguindo, a linha pula de um lado (>= salto_lado_min) para o outro em
-        "salto_lado_min": 0.35,       #   um quadro, mais que salto_max = linha vizinha: ignora e busca do lado de antes
-        "freio_entrada_s": 0.0,       # D-076: depois de a velocidade comandada cair freio_entrada_queda abaixo do
-        "freio_entrada_v": 0.55,      #   maximo dos ultimos 0,3 s (se ele era >= freio_entrada_v: saindo rapido de
-        "freio_entrada_queda": 0.15,  #   uma reta), a roda de dentro pode ir a 0 (= freio) por freio_entrada_s. 0 = nao
-        "trava_visao_s": 0.0,         # travado pela camera (D-074): virando forte e o erro de perto parado (ate
-        "trava_visao_tol": 0.02,      #   trava_visao_tol) por trava_visao_s -> soma forca as rodas (destravar_taxa
-        "trava_visao_max": 0.3,       #   por s, ate trava_visao_max). 0 = desligado
         "destravar_apos_s": 0.3,      # rodas comandadas e encoder parado por isso: soma forca aos poucos
         "destravar_taxa": 1.5,        #   (por s) ate destravar_max, ate o robo se mexer (29/11: ficou 8 s parado
         "destravar_max": 0.5,         #   na largada ate um empurrao). Sem resposta por destravar_desiste_s com a
         "destravar_desiste_s": 1.5,   #   forca maxima, desiste ate a proxima largada. destravar_max 0 = desliga
-        "destravar_encoder": "ambas", # "esquerda"/"direita": o destravar olha so a roda cujo encoder conta (D-077)
-        "destravar_roda_min": 0.0,    # destravar so com as duas rodas acima disso (D-075: roda de dentro a 0,15 numa
-                                      #   curva quase nao mexe o encoder esquerdo e nao e trava; 0 = so roda em 0)
         "box_janela": 4,              # ... em N dos ultimos box_janela quadros (03/12: chegando torto, piscou
                                       #   sim/nao/sim/nao e nunca deu 2 seguidos)
         "box_quadros": 2,             # entrada do box vista em N quadros seguidos -> AVANCANDO ate parar, sem

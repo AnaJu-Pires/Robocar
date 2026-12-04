@@ -46,9 +46,6 @@ def argumentos(argv=None):
     ap.add_argument("--fotos", nargs="?", type=float, const=2.0, metavar="SEG",
                     help="sem janela (SSH): salva imagem+mascara a cada SEG s (padrao 2) e nos eventos "
                          "(largada, linha sumiu, parou) em dados/capturas/<data>/")
-    ap.add_argument("--guiado", action="store_true",
-                    help="reconhecimento guiado (empurrando com a mao): com --esp32, cada aperto da largada comeca ou "
-                         "termina uma gravacao (video + log); motores SEMPRE em 0 e a ESP32 desarmada na hora")
     ap.add_argument("--armar", action="store_true",
                     help="arma a ESP32 sem o botao (SOMENTE bancada, com as rodas suspensas)")
     ap.add_argument("--mostrar-config", action="store_true", help="mostra os parametros efetivos e sai")
@@ -83,21 +80,6 @@ def carregar(args):
         print("Ajuste so nesta execucao:", item)
     calib = None if args.limiar_fixo is not None else configuracao.carregar_calibracao()
     return cfg, calib
-
-
-def iniciar_guiado(cfg):
-    """Reconhecimento guiado: comeca um trecho (video + log novos)."""
-    video = configuracao.arquivo_de_dados("gravacoes", "avi")
-    csv = configuracao.arquivo_de_dados("logs", "csv")
-    print(">>> GRAVANDO: %s e %s - empurre o robo pela pista; aperte a largada de novo para terminar" % (video, csv))
-    return GravadorVideo(video, cfg["camera"]["fps"]), LogCSV(csv)
-
-
-def terminar_guiado(gravador, log):
-    gravador.fechar()
-    log.fechar()
-    print(">>> GRAVACAO TERMINADA e salva. Aperte a largada para gravar outro trecho, ou Ctrl+C para sair.")
-    return None, None
 
 
 def fmt(x):
@@ -155,10 +137,6 @@ def main():
     if args.mostrar_config:
         print(json.dumps(cfg, indent=2, ensure_ascii=False))
         return 0
-    if args.guiado and (not cfg["esp32"]["porta"] or args.armar or args.gravar or args.log):
-        print("ERRO: --guiado precisa de --esp32 (o botao de largada) e nao combina com --armar, --gravar ou --log "
-              "(ele grava sozinho entre os apertos do botao)")
-        return 2
     if calib:
         print("Calibracao: branco=%.1f preto=%.1f limiar=%.1f (%s)" % (
             calib["branco"], calib["preto"], calib["limiar"], calib.get("data", "")))
@@ -199,12 +177,7 @@ def main():
         link.pedir_versao()
         if link.trocar_lados:
             print("esp32.trocar_motores = true: esquerda e direita trocadas pela Jetson (D-045).")
-        if args.guiado:
-            print("RECONHECIMENTO GUIADO: os motores NAO vao andar (sempre 0; a ESP32 e desarmada na hora).\n"
-                  "Leve o robo para a pista e aperte a LARGADA para COMECAR a gravar; empurre-o com a mao pela pista;"
-                  " aperte de novo para TERMINAR (pode gravar varios trechos). Ctrl+C sai.")
-        else:
-            print("ESP32 em %s - aperte o botao de largada para armar." % cfg["esp32"]["porta"])
+        print("ESP32 em %s - aperte o botao de largada para armar." % cfg["esp32"]["porta"])
         if not pode_desligar_sem_senha():
             print("AVISO: segurar a largada 3 s NAO vai desligar a Jetson (falta a regra do sudo). "
                   "Rode uma vez: make preparar-jetson")
@@ -301,45 +274,30 @@ def main():
                     link.armar()
                     armar_pendente = False
                 armado = bool(tel and tel["armado"])
-                if args.guiado:
-                    if armado and not armado_ant:
-                        link.parar()        # desarma ja: driver dormindo, rodas soltas para empurrar com a mao
-                        if gravador is None:
-                            gravador, log = iniciar_guiado(cfg)
-                            odometro.zerar(tel)
-                            detector.resetar()
-                            ctrl.iniciar(t)
-                        else:
-                            gravador, log = terminar_guiado(gravador, log)
-                            ctrl.aguardar()
-                elif armado and not armado_ant:
+                if armado and not armado_ant:
                     odometro.zerar(tel)
                     box_cancelados_ant = 0
                     freio.cancelar()
                     detector.resetar()
                     ctrl.iniciar(t)
                     print(">>> LARGADA")
-                elif armado_ant and not armado and not args.guiado:
+                elif armado_ant and not armado:
                     ctrl.aguardar()
                     print(">>> DESARMADO (%s)" % protocolo.NOMES_ESTADO.get(tel["estado"] if tel else -1, "?"))
                 armado_ant = armado
 
             dist_cm = odometro.atualizar(tel)
             esq, dir_, info = ctrl.atualizar(det, t, dist_cm)
-            if args.guiado:
-                if gravador is not None and ctrl.estado == controle.PARADO:
-                    ctrl.iniciar(t)     # guiado: o log continua mostrando o que ele decidiria no resto do trecho
-                link.enviar_motores(0.0, 0.0)   # so mantem o link vivo (sem isso o botao nao arma): NUNCA anda
-            elif link:   # enviado sempre: mantem o link "vivo" na ESP32; PWM com a zona morta compensada
+            if link:   # enviado sempre: mantem o link "vivo" na ESP32; PWM com a zona morta compensada
                 link.enviar_motores(*controle.compensar_zona_morta(esq, dir_, cfg["controle"]["zona_morta"],
                                                                    cfg["controle"]["trim"]))
             if ctrl.box_cancelados != box_cancelados_ant:
                 box_cancelados_ant = ctrl.box_cancelados
                 print(">>> BOX FALSO: a linha continuou no centro; voltando a seguir")
-            if ctrl.estado == controle.PARADO and estado_ant != controle.PARADO and not args.guiado:
+            if ctrl.estado == controle.PARADO and estado_ant != controle.PARADO:
                 print(">>> PARADO: %s%s" % (ctrl.motivo, "" if dist_cm is None else " (%.0f cm desde a largada)" % dist_cm))
                 freio.parou(t)          # zero armado = freio; desarma (roda solta) so depois de freio_s
-            if link and freio.hora_de_desarmar(t) and not args.guiado:
+            if link and freio.hora_de_desarmar(t):
                 link.parar()
             estado_ant = ctrl.estado
             leds.vivo(t, ctrl.estado in (controle.SEGUINDO, controle.AVANCANDO, controle.BUSCANDO))

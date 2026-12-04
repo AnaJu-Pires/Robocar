@@ -88,16 +88,6 @@ def _limitar(x, lo, hi):
     return lo if x < lo else hi if x > hi else x
 
 
-def _reforcar(esq, dir_, b):
-    """Forca extra b (destravar) sem desfazer a curva: a roda mais rapida ganha b e a outra na mesma proporcao
-    (em reta = somar b as duas). D-074: somar b as duas tirava a diferenca entre elas e o robo deixava de virar."""
-    m = max(abs(esq), abs(dir_))
-    if m < 1e-6 or b <= 0:
-        return esq, dir_
-    k = min(1.0, m + b) / m
-    return esq * k, dir_ * k
-
-
 class Controlador(object):
 
     def __init__(self, cfg_controle, cfg_parada):
@@ -135,13 +125,6 @@ class Controlador(object):
         self.sev_pico = 0.0     # severidade que vale para a velocidade (segura o pico e cai aos poucos)
         self.t_sev = None
         self.reta = False       # reta confirmada no ultimo quadro (log/testes)
-        self.hist_v = []        # (t, v comandada) seguindo, ultimos 0,3 s (freio de entrada, D-076)
-        self.t_freio = None     # inicio do ultimo freio de entrada
-        self.freios = 0
-        self.saltos = 0         # saltos de linha ignorados (D-077)
-        self.e_trava = None     # D-074: erro de perto de referencia e desde quando nao muda (robo travado na curva)
-        self.t_trava = None
-        self.trava_visao = 0.0  # forca extra que o "travado pela camera" esta somando agora
         self.t_cruz = None      # ultimo instante em que viu um cruzamento com a linha continuando acima (D-071)
         self.avanco_cruz = False   # o AVANCANDO atual comecou logo depois de ver esse cruzamento
         self.hist_erros = []    # |erro| e |erro_longe| dos ultimos quadros seguindo (cruzamento x curva)
@@ -181,8 +164,10 @@ class Controlador(object):
         esq, dir_, info = self._atualizar(det, t)
         b = self._destravar(t, esq, dir_)
         if b > 0:
-            esq, dir_ = _reforcar(esq, dir_, b)
-        info["destravar"] = max(b, self.trava_visao)
+            def somar(w):
+                return w if w == 0 else (1.0 if w > 0 else -1.0) * min(1.0, abs(w) + b)
+            esq, dir_ = somar(esq), somar(dir_)
+        info["destravar"] = b
         return esq, dir_, info
 
     def _destravar(self, t, esq, dir_):
@@ -194,10 +179,8 @@ class Controlador(object):
         c = self.c
         ativo = (self.dist is not None and c["destravar_max"] > 0 and not self.destravar_desistiu
                  and self.estado in (SEGUINDO, AVANCANDO, BUSCANDO) and max(abs(esq), abs(dir_)) >= 0.05
-                 and self._roda_do_encoder(esq, dir_) > c.get("destravar_roda_min", 0.0))
-        # roda em 0 = freada de proposito (pivo da busca): o encoder dela parado nao e trava. D-075: idem para a roda
-        # de dentro devagar (0,15) numa curva ou na busca: o unico encoder (esquerdo) quase nao anda virando para a
-        # esquerda e o destravar levava a roda de fora a 1,0 no meio da curva
+                 and esq != 0 and dir_ != 0)       # roda em 0 = freada de proposito (pivo da busca): o
+                                                   #   encoder dela parado nao e trava
         if self.destravar_desistiu and self.dist is not None and self.dist - self.d_desistiu >= 0.5:
             self.destravar_desistiu = False     # o encoder voltou a contar: vale de novo na proxima trava
         if not ativo or self.d_mov is None or self.dist - self.d_mov >= 0.5:
@@ -213,36 +196,6 @@ class Controlador(object):
                   "motor sem forca? confira a tensao dos motores)")
             return 0.0
         return min(c["destravar_max"], c["destravar_taxa"] * parado)
-
-    def _roda_do_encoder(self, esq, dir_):
-        """Comando que o destravar olha: o da roda cujo encoder conta (esp32: so o esquerdo funciona; D-077) ou o
-        menor das duas. 16:36: 6,4 s parado com E 0,59 / D 0,18 e o encoder esquerdo parado; com o menor das duas
-        (D-075) o destravar nao agiu."""
-        enc = self.c.get("destravar_encoder", "ambas")
-        if enc == "esquerda":
-            return abs(esq)
-        if enc == "direita":
-            return abs(dir_)
-        return min(abs(esq), abs(dir_))
-
-    def _salto_de_linha(self, det, t):
-        """D-077 (memoria do lado da curva): 16:36, virando para a direita com a linha na borda (+0,83), no quadro
-        seguinte ela 'apareceu' em -0,05 e depois -0,98: era o trecho vizinho da serpentina. O controle virou atras dela
-        e a busca foi para o lado errado. A linha de verdade nao atravessa a imagem em um quadro: com o erro anterior
-        de um lado (>= salto_lado_min) e o novo do outro, a mais de salto_max, ignora e continua girando para o lado
-        em que estava (BUSCANDO), onde a regra de lado coerente ja rejeita a linha do outro lado."""
-        c = self.c
-        lim = c.get("salto_max", 0.0)
-        e = det.get("erro")
-        if (lim <= 0 or self.estado != SEGUINDO or e is None or self.e_ant is None or self.t_ant is None
-                or t - self.t_ant > 0.15):
-            return False
-        ant = self.e_ant
-        if abs(ant) >= c.get("salto_lado_min", 0.35) and ant * e < 0 and abs(e - ant) >= lim:
-            self.ultimo_lado = 1.0 if ant > 0 else -1.0
-            self.saltos += 1
-            return True
-        return False
 
     def _atualizar(self, det, t):
         info = {"v": 0.0, "u": 0.0}
@@ -298,7 +251,7 @@ class Controlador(object):
             self.box_cancelados += 1
             self.estado = SEGUINDO
 
-        if self._linha_ao_lado(det, t) or self._salto_de_linha(det, t):
+        if self._linha_ao_lado(det, t):
             return self._buscar(t, info)
         erro = self._linha_confirmada(det)
         if erro is None:
@@ -336,7 +289,6 @@ class Controlador(object):
         if a > 0 and self.t_v is not None and v > self.v_ant:
             v = min(v, self.v_ant + a * max(0.0, t - self.t_v))
         self.v_ant, self.t_v = v, t
-        dentro_min = c["roda_dentro_min"] if not self._freio_de_entrada(v, t) else 0.0
 
         self.ult_erro, self.ult_erro_longe = erro, erro_longe
         self.hist_erros = (self.hist_erros + [max(abs(erro), abs(erro_longe))])[-self.c["reto_historico_quadros"]:]
@@ -357,8 +309,8 @@ class Controlador(object):
         # o que faltar a ela vai para a de FORA, mantendo a diferenca 2u. 29/11: limitar |u| a 0,7 x v deixava
         # o robo sem forca para virar depois de frear para a curva (v_min 0,10 -> u <= 0,07) e ele saia da linha
         dentro = min(esq, dir_)
-        if dentro < dentro_min:
-            extra = dentro_min - dentro
+        if dentro < c["roda_dentro_min"]:
+            extra = c["roda_dentro_min"] - dentro
             esq, dir_ = esq + extra, dir_ + extra
         # 05/12 (pista oficial): o que faltava a roda de dentro ia para a de fora, que chegava a 0,86 nas curvas
         # fechadas contra 0,49 na reta: "acelera na curva e desacelera na reta". A de fora nunca passa disso
@@ -368,52 +320,11 @@ class Controlador(object):
             esq = fora_max
         if dir_ > fora_max:
             dir_ = fora_max
-        esq, dir_ = self._travado_pela_camera(erro, esq, dir_, t)
         m = max(abs(esq), abs(dir_))
         if m > 1.0:
             esq, dir_ = esq / m, dir_ / m
         info["v"], info["u"] = v, u
         return esq, dir_, info
-
-    def _freio_de_entrada(self, v, t):
-        """D-076: saindo rapido de uma reta para uma curva, a roda de dentro pode ir a 0, que na ESP32 armada e FREIO.
-        05/12 16:05 (roda de dentro em 0): saiu da reta a ~78 cm/s e o encoder caiu para ~10 cm/s em 0,3 s; fez o
-        grampo. 16:19 (roda de dentro >= 0,15, so menos PWM, sem frear): seguiu a 60-70 cm/s e perdeu a linha nas 4
-        saidas de reta. Freada o tempo todo, o robo travava nas curvas lentas (D-074): vale so por freio_entrada_s
-        depois de a velocidade comandada cair freio_entrada_queda abaixo do maximo recente (>= freio_entrada_v)."""
-        c = self.c
-        dur = c.get("freio_entrada_s", 0.0)
-        if dur <= 0:
-            return False
-        self.hist_v = [(tt, vv) for tt, vv in self.hist_v if t - tt <= 0.3] + [(t, v)]
-        alto = max(vv for _, vv in self.hist_v)
-        if (alto >= c.get("freio_entrada_v", 0.55) and v <= alto - c.get("freio_entrada_queda", 0.15)
-                and (self.t_freio is None or t - self.t_freio > dur)):
-            self.t_freio = t
-            self.freios += 1
-            self.hist_v = [(t, v)]       # so volta a disparar depois de acelerar de novo
-        return self.t_freio is not None and t - self.t_freio <= dur
-
-    def _travado_pela_camera(self, erro, esq, dir_, t):
-        """D-074: 05/12 16:05, numa curva com a roda de dentro em 0 o robo ficou 15 s parado (fotos 0133-0160 iguais,
-        erro -0,081 o tempo todo); noutra, a roda esquerda patinava (encoder a 180 cm/s) com a imagem parada. O
-        encoder nao serve para isso (so ha o da esquerda, e ele conta patinando). Virando forte (rodas diferentes em
-        >= 0,3) e o erro de perto sem mudar mais que trava_visao_tol por trava_visao_s, soma forca as duas rodas aos
-        poucos (destravar_taxa por s, ate trava_visao_max) ate a imagem mudar."""
-        c = self.c
-        tv = c.get("trava_visao_s", 0.0)
-        if tv <= 0:
-            return esq, dir_
-        if (self.e_trava is None or abs(erro - self.e_trava) > c.get("trava_visao_tol", 0.02)
-                or abs(esq - dir_) < 0.3):
-            self.e_trava, self.t_trava = erro, t
-            self.trava_visao = 0.0
-            return esq, dir_
-        parado = t - self.t_trava - tv
-        if parado <= 0:
-            return esq, dir_
-        self.trava_visao = min(c.get("trava_visao_max", 0.3), c["destravar_taxa"] * parado)
-        return _reforcar(esq, dir_, self.trava_visao)
 
     def _longe_previsto(self, erro_longe, t):
         """D-070 (previsao pelos quadros anteriores): |erro_longe| daqui a prever_s pela tendencia dos ultimos
@@ -576,13 +487,10 @@ class Controlador(object):
     def _esquecer_linha(self):
         """Linha perdida: derivadas, tendencia e reta confirmada recomecam do zero quando ela voltar."""
         self.e_ant = None
-        self.e_trava = None
-        self.trava_visao = 0.0
         self.el_ant = None
         self.d_longe = 0.0
         self.hist_reta = []
         self.reta = False
-        self.hist_v = []
 
     def _buscar(self, t, info):
         if self.estado != BUSCANDO:
@@ -615,8 +523,5 @@ class Controlador(object):
             vb = min(max(vb, self.c.get("busca_v_max", vb)), vb + extra)
         # 05/12 (pista oficial): a roda esquerda nao dava re (encoder parado ate com -0,90) e o giro para a
         # esquerda nao girava. busca_roda_dentro 0: a roda de dentro fica freada e o robo gira em volta dela
-        # D-075: a fracao e de v_busca (como diz a configuracao), nao da rampa: com a rampa a roda de dentro ia a 0,30
-        # e o robo saia em arcos largos e rapidos. Negativo (girar no lugar) acompanha a de fora
-        frac = self.c.get("busca_roda_dentro", -1.0)
-        dentro = frac * (vb if frac < 0 else self.c["v_busca"])
+        dentro = self.c.get("busca_roda_dentro", -1.0) * vb
         return (vb, dentro, info) if self.ultimo_lado > 0 else (dentro, vb, info)

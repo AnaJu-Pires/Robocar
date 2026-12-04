@@ -3,16 +3,6 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
-### Corrigido (05/12/2026, D-077: serpentinas)
-- Linha vizinha: seguindo, se a linha pula de um lado para o outro num quadro (`controle.salto_max` 0,6), é o trecho vizinho da serpentina; ignora e continua girando para o lado em que estava (log 16:36: as 2 voltas morreram assim). Destravar olha a roda do encoder (`controle.destravar_encoder` "esquerda"): no mesmo log ficou 6,4 s travado sem ajuda. `busca_inverter_s` 2,0. `make decisoes` mostra "LINHA VIZINHA ignorada". 5 testes novos (240).
-### Adicionado (05/12/2026: reconhecimento guiado pelo botão)
-- `make guiado` (`seguir_linha.py --guiado`): cada aperto da largada começa ou termina uma gravação (vídeo + log), para levar o robô até a pista e só então começar. Os motores recebem sempre 0 e a ESP32 é desarmada assim que arma (no simulador do firmware: 2–6 ms de freio por aperto, nenhum PWM de andar). Sem mudança no protocolo nem na ESP32. 3 testes novos (235).
-### Adicionado (05/12/2026, D-076: freio de entrada)
-- Saindo rápido de uma reta para uma curva, a roda de dentro pode ir a 0 (= freio) por `controle.freio_entrada_s` (competição 0,5 s): no log de 16:19 o robô passou direto no grampo a 60–70 cm/s com a roda de dentro a 0,15; em 16:05, freando com ela, caiu de ~78 para ~10 cm/s em 0,3 s e fez a curva. Depois do freio volta a 0,15 (não trava). `make decisoes` mostra o lado certo do giro de busca. 4 testes novos (232).
-### Corrigido (05/12/2026, D-075: "o carrinho enlouqueceu")
-- A D-074 levava uma roda a 1,0 nas curvas e na busca: o "travado pela câmera" disparava em curva de raio constante, o destravar agia com a roda de dentro devagar (o encoder esquerdo quase não conta) e a roda de dentro da busca acompanhava a rampa (arcos largos e rápidos). `trava_visao_s` 0 no `config.json`, novo `controle.destravar_roda_min` (competição 0,25), roda de dentro da busca fixa em `busca_roda_dentro` × `v_busca`, `v_min` 0,26 e `severidade_max` 0,4 de volta. "TRAVADO virando" do resumo exige o erro de longe parado também. 1 teste novo (228).
-### Corrigido (05/12/2026, D-074: robô travado nas curvas)
-- Com a roda de dentro em 0 (D-067) o robô travava nas curvas (15 s parado no log das 16:05). `roda_dentro_min` volta a 0,15 e a busca roda a roda de dentro devagar (`busca_roda_dentro` 0,4). Novo "travado pela câmera" (`trava_visao_s` 0,5): virando forte com a imagem parada, soma força. Força extra agora multiplica as duas rodas (não desfaz a curva). `v_min` 0,30, `severidade_max` 0,5. Resumo do `make decisoes` mostra o tempo travado. 3 testes novos (227).
 ### Corrigido (05/12/2026, D-073: curvas fechadas)
 - Busca da linha: até 3 s (`tempo_busca_s`), inverte o lado uma vez em 1,2 s (`busca_inverter_s`) e ganha força mais cedo (`busca_rampa` 1,0/s a partir de 0,15 s). As 6 mortes por "linha perdida" de 05/12 foram buscas esgotando 1,5 s, 5 delas girando para a esquerda. 2 testes novos (224).
 ### Adicionado (05/12/2026, D-072: física da curva)
