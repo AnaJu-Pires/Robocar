@@ -3,6 +3,8 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Adicionado (05/12/2026, D-064)
+- `make carro OPCOES="--ajuste controle.v_max=0.5"`: muda parâmetros só naquela execução (repetível). `make decisoes` termina cada volta com um resumo (tempo, distância, velocidade média, perdas de linha, roda travando, como terminou). 4 testes novos (183).
 ### Alterado (05/12/2026, D-063)
 - `make calibrar-auto` espera o botão de largada da ESP32 (robô na pista, sem cabo), desarma na hora (não anda), calibra e salva. `make calibrar-agora` calibra na hora, como antes. 1 teste novo (180).
 ### Adicionado (05/12/2026, D-062)

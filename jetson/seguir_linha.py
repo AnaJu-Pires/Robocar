@@ -33,7 +33,7 @@ from robocar.visao import DetectorLinha
 AUTO = "auto"
 
 
-def argumentos():
+def argumentos(argv=None):
     ap = argparse.ArgumentParser(description="Seguidor de linha - Robocar Blitz (Jetson Nano)")
     ap.add_argument("--config", help="arquivo de configuracao (padrao: config/config.json)")
     ap.add_argument("--fonte", help="csi | indice da webcam | arquivo de video")
@@ -49,7 +49,9 @@ def argumentos():
     ap.add_argument("--armar", action="store_true",
                     help="arma a ESP32 sem o botao (SOMENTE bancada, com as rodas suspensas)")
     ap.add_argument("--mostrar-config", action="store_true", help="mostra os parametros efetivos e sai")
-    return ap.parse_args()
+    ap.add_argument("--ajuste", action="append", default=[], metavar="SECAO.CHAVE=VALOR",
+                    help="muda um parametro so nesta execucao, ex.: --ajuste controle.v_max=0.5 (pode repetir)")
+    return ap.parse_args(argv)
 
 
 def carregar(args):
@@ -60,7 +62,22 @@ def carregar(args):
         ajustes["esp32"] = {"porta": args.esp32}
     if args.sem_janela:
         ajustes["exibicao"] = {"janela": False}
-    cfg = configuracao.carregar_config(args.config, ajustes)
+    for item in args.ajuste:
+        secao_chave, _, valor = item.partition("=")
+        secao, _, chave = secao_chave.partition(".")
+        if not (secao and chave and valor):
+            raise SystemExit("ERRO: --ajuste espera SECAO.CHAVE=VALOR, ex.: --ajuste controle.v_max=0.5")
+        try:
+            valor = json.loads(valor)
+        except ValueError:
+            pass                                    # texto (ex.: limiar_modo=local)
+        ajustes.setdefault(secao, {})[chave] = valor
+    try:
+        cfg = configuracao.carregar_config(args.config, ajustes)
+    except configuracao.ErroConfiguracao as e:
+        raise SystemExit("ERRO de configuracao: %s" % e)
+    for item in args.ajuste:
+        print("Ajuste so nesta execucao:", item)
     calib = None if args.limiar_fixo is not None else configuracao.carregar_calibracao()
     return cfg, calib
 

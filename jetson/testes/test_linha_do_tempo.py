@@ -37,6 +37,11 @@ class TestLinhaDoTempo(unittest.TestCase):
             self.assertIn("DISCORDAM", texto)
             self.assertIn("GIRA para a direita", texto)
             self.assertIn("PAROU NO BOX", texto)
+            resumo = [l for l in saida if l.startswith("--- RESUMO")]
+            self.assertEqual(len(resumo), 1)
+            self.assertIn("5.0 s, 130 cm, velocidade media 26 cm/s", resumo[0])
+            self.assertIn("perdeu a linha 1 vez(es) (0.1 s girando)", resumo[0])
+            self.assertIn("terminou: PAROU NO BOX", resumo[0])
         finally:
             shutil.rmtree(pasta)
 

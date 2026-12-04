@@ -68,6 +68,26 @@ def explicar(ant, x):
     return ""
 
 
+def resumo_volta(volta, termino="nao parou (desarmado ou log cortado)"):
+    """Uma linha por volta, para comparar ajustes: tempo, distancia, velocidade media, buscas e como terminou."""
+    t0 = _f(volta[1]["t"])
+    fim = next((x for x in volta[1:] if x["estado"] in ("PARADO", "AGUARDANDO")), volta[-1])
+    dur = _f(fim["t"]) - t0
+    dist = _f(fim.get("dist_cm"))
+    buscas = sum(1 for a, b in zip(volta, volta[1:]) if b["estado"] == "BUSCANDO" and a["estado"] != "BUSCANDO")
+    t_busca = sum(_f(b["t"]) - _f(a["t"]) for a, b in zip(volta, volta[1:]) if a["estado"] == "BUSCANDO")
+    t_trav = 0.0
+    for a, b in zip(volta, volta[1:]):
+        if (_f(a.get("destravar")) or 0) > 0:
+            t_trav += _f(b["t"]) - _f(a["t"])
+    vels = [_f(x["v"]) for x in volta if x["estado"] == "SEGUINDO" and _f(x["v"]) is not None]
+    return ("--- RESUMO: %.1f s, %s, velocidade media %s, perdeu a linha %d vez(es) (%.1f s girando), %.1f s "
+            "com roda travando, v comandada media %.2f, terminou: %s" % (
+                dur, "?" if dist is None else "%.0f cm" % dist,
+                "?" if not dist or dur <= 0 else "%.0f cm/s" % (dist / dur), buscas, t_busca, t_trav,
+                sum(vels) / len(vels) if vels else 0.0, termino))
+
+
 def voltas(linhas):
     atual = None
     for ant, x in zip(linhas, linhas[1:]):
@@ -95,6 +115,7 @@ def resumir(arquivo, saida=print):
             continue
         n += 1
         saida("\n=== VOLTA %d ===" % n)
+        termino = "nao parou (desarmado ou log cortado)"
         avanco = None                        # motivo do AVANCANDO em curso: "box", "cruzamento" ou "reto"
         for ant, x in zip(volta, volta[1:]):
             if x["estado"] == ant["estado"]:
@@ -110,11 +131,13 @@ def resumir(arquivo, saida=print):
                          "reto": "PAROU: fim da linha (andou avanco_cm)"}.get(avanco, "PAROU")
                 if ant["estado"] == "BUSCANDO":
                     frase = "PAROU: linha perdida (girou tempo_busca_s sem achar)"
+                termino = frase
             if x["estado"] != "AVANCANDO" and ant["estado"] != "AVANCANDO":
                 avanco = None
             dist = _f(x.get("dist_cm"))
             saida("%6.2f s %6s  %-10s -> %-10s %s" % (
                 _f(x["t"]) - t0, "" if dist is None else "%.0fcm" % dist, ant["estado"], x["estado"], frase))
+        saida(resumo_volta(volta, termino))
     if n == 0:
         saida("Nenhuma volta neste log.")
     return 0

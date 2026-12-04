@@ -261,6 +261,24 @@ nas curvas fechadas ([D-032](decisoes.md)). Meta: 20 voltas seguidas sem falha (
 
 **Mandar:** `make metricas` de cada velocidade.
 
+### Na pista oficial (D-064), sem mexer no `config.json`
+
+Bateria carregada (> 11,5 V: com 10,9 V ele fica lento e o ajuste não vale). Uma ou duas voltas por valor:
+```bash
+make carro PORTA=/dev/ttyUSB0 OPCOES="--ajuste controle.v_max=0.45"
+```
+Depois, sem o robô andar:
+```bash
+make decisoes
+```
+Compare o `--- RESUMO` de cada volta (velocidade média, "perdeu a linha N vez(es)"). Suba `v_max` de 0,05 em 0,05
+enquanto ele completar a volta. Quando começar a perder a linha nas curvas fechadas, antes de desistir da velocidade:
+1. Frear mais cedo: `--ajuste controle.severidade_max=0.45` (padrão 0,6; menor = freia com a curva menos fechada).
+2. Virar mais forte: `--ajuste controle.kp=0.4` (padrão 0,30). Se ele começar a ziguezaguear na reta, volte.
+3. Olhar mais à frente: `--ajuste controle.k_frente=0.3` (padrão 0,2).
+Vários de uma vez: `OPCOES="--ajuste controle.v_max=0.5 --ajuste controle.severidade_max=0.45"`. O valor que der
+certo vai para o `config.json`. Não ajuste para uma curva específica: o mesmo código tem de servir em qualquer pista.
+
 ## Entender as decisões de uma volta (D-058)
 
 Depois das voltas, na Jetson (não precisa do robô na pista):

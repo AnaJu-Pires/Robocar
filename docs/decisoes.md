@@ -847,3 +847,15 @@ câmera, calibra e salva (a saída vai para `dados/logs/calibrar-auto_*.txt`). `
 antigo (calibra na hora). A calibração parada da D-062 continua no `make carro`.
 **Consequências:** 1 teste novo (180): espera o botão, desarma e não manda movimento.
 
+### D-064 — Ajustes pela linha de comando e resumo de cada volta (subir a velocidade na pista oficial)
+*05/12/2026 · aceita*
+**Contexto:** com a pista oficial, a equipe quer chegar à maior velocidade que ainda completa a volta, sem decorar a
+pista (D-061). Mudar o `config.json` a cada tentativa é lento e fácil de esquecer de desfazer.
+**Decisão:** `seguir_linha.py --ajuste SECAO.CHAVE=VALOR` (repetível; `make carro OPCOES="--ajuste controle.v_max=0.5"`)
+muda um parâmetro só naquela execução; o valor é lido como JSON (número, `true`/`false`) ou texto; chave
+desconhecida para o programa antes de abrir a câmera. O `make decisoes` termina cada volta com uma linha
+`--- RESUMO`: tempo, distância (encoder), velocidade média, quantas vezes perdeu a linha e quanto tempo girou
+procurando, tempo com roda travando (destravar), v comandada média e como terminou. Com isso cada ajuste é comparado
+pelo número, não pela impressão. Nenhum parâmetro depende do formato da pista.
+**Consequências:** 4 testes novos (183). O `config.json` não muda: o valor que der certo é copiado para ele.
+
