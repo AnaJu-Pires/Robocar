@@ -1134,6 +1134,63 @@ class TestAntecipaCurva(unittest.TestCase):
         self.assertEqual(self.rodar(0.6, antecipa_peso=0.0), self.rodar(None, antecipa_peso=0.0))
 
 
+class TestAntecipaVelocidade(unittest.TestCase):
+    """D-099 (12:20): quanto mais rapido, mais alto ele olha. Acima de antecipa_v_de, o maior desvio das sub-faixas acima
+    da ROI (ate a fracao (v - de) / (ate - de) delas) entra na severidade: so freia, o rumo continua o da ROI."""
+
+    LONGE = [0.0, 0.0, 0.05, 0.1, 0.6, 1.0]          # grampo: a linha so vira la em cima
+    PERTO = [0.5, 0.6, 0.7, 0.8, 1.0, 1.0]
+
+    def rodar(self, perfil, dist=None, quadros=90, erro=0.02, **aj):
+        a = dict({"quadro_ref_s": 0.0, "v_reta": 0.9, "antecipa_v_de": 0.66, "antecipa_v_ate": 0.85}, **aj)
+        cfg = configuracao.carregar_config(ajustes={"controle": a})
+        c = controle.Controlador(cfg["controle"], cfg["parada"])
+        c.iniciar(0.0)
+        t = 0.0
+        for i in range(quadros):                      # reta confirmada, v_reta; o perfil so no ultimo quadro
+            t += 1 / 60.0
+            d = det(erro, erro)
+            d["antecipa_perfil"] = perfil if i == quadros - 1 else [0.0] * 6
+            esq, dir_, info = c.atualizar(d, t, dist)
+        return esq, dir_, info
+
+    def test_rapido_ve_o_grampo_la_em_cima_e_freia(self):
+        e0, d0, i0 = self.rodar([0.0] * 6)
+        e1, d1, i1 = self.rodar(self.LONGE)
+        self.assertGreater(i0["v"], 0.85)
+        self.assertLess(i1["v"], 0.4)                                # severidade 1,0: ate v_min
+        self.assertAlmostEqual(i1["antecipa_v"], 1.0)
+        self.assertAlmostEqual(e1 - d1, e0 - d0, delta=0.05)         # o rumo nao muda
+
+    def test_devagar_nao_olha(self):
+        e0, d0, i0 = self.rodar([0.0] * 6, v_reta=0.6)
+        e1, d1, i1 = self.rodar(self.PERTO, v_reta=0.6)
+        self.assertEqual((e1, d1), (e0, d0))
+        self.assertNotIn("antecipa_v", i1)
+
+    def test_mais_rapido_olha_mais_alto(self):
+        # a 0,75: (0,75 - 0,66) / (0,85 - 0,66) = 47 % -> 3 das 6 sub-faixas: o grampo la em cima ainda nao conta
+        _, _, i = self.rodar(self.LONGE, v_reta=0.75)
+        self.assertAlmostEqual(i["antecipa_v"], 0.05)
+        self.assertGreater(i["v"], 0.6)
+        _, _, i = self.rodar(self.PERTO, v_reta=0.75)                # curva ja perto: conta
+        self.assertLess(i["v"], 0.4)
+
+    def test_so_na_zona(self):
+        z = dict(antecipa_v_zona=[1250, 1480])
+        self.assertLess(self.rodar(self.LONGE, dist=1400, **z)[2]["v"], 0.4)
+        self.assertGreater(self.rodar(self.LONGE, dist=1000, **z)[2]["v"], 0.85)
+        self.assertGreater(self.rodar(self.LONGE, dist=None, **z)[2]["v"], 0.85)   # sem encoder: nada muda
+        self.assertLess(self.rodar(self.LONGE, dist=1000)[2]["v"], 0.4)           # sem zona: a volta toda
+
+    def test_desligado_por_padrao(self):
+        cfg = configuracao.carregar_config()
+        self.assertEqual(cfg["controle"]["antecipa_v_de"], 0.0)
+        e0, d0, _ = self.rodar([0.0] * 6, antecipa_v_de=0.0)
+        e1, d1, _ = self.rodar(self.LONGE, antecipa_v_de=0.0)
+        self.assertEqual((e1, d1), (e0, d0))
+
+
 class TestReSoNaDireita(unittest.TestCase):
     """D-094 (tudo ou nada): curva fechada mais fechada com a roda de dentro dando re, so a direita (a esquerda nao
     da re, D-066)."""

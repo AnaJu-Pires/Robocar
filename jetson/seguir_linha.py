@@ -395,7 +395,8 @@ def main():
                              estado_esp32=tel["estado"] if tel else None, box=det["box"], dist_cm=dist_cm,
                              destravar=info.get("destravar"), box_centro=det.get("box_centro"),
                              box_cheio=det.get("box_cheio"), reta=ctrl.reta,
-                             cruz_continua=det.get("cruzamento_continua"), antecipa=det.get("antecipa"))
+                             cruz_continua=det.get("cruzamento_continua"), antecipa=det.get("antecipa"),
+                             antecipa_v=info.get("antecipa_v"))
 
             if janela and n % a_cada == 0:
                 textos = textos_debug(direcao, erro, det, ctrl, info, esq, dir_, fps, proc_ms)

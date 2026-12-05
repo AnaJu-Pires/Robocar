@@ -203,6 +203,11 @@ PADRAO = {
         "zona_lenta_ate": 0.0,        #   0 = desligado
         "re_so_direita": False,       # D-094: roda_dentro_min/busca_roda_dentro < 0 (re) so na roda direita
         "antecipa_peso": 0.0,         # D-093: |antecipa| da visao x isso entra na severidade (so freia; 0 = nao)
+        "antecipa_v_de": 0.0,         # D-099: quanto mais rapido, mais alto ele olha: com a velocidade comum acima
+        "antecipa_v_ate": 0.0,        #   de antecipa_v_de, vale o maior |desvio| das sub-faixas acima da ROI
+        "antecipa_v_peso": 1.0,       #   (visao.antecipa_*) ate a fracao (v - de) / (ate - de) delas (de ate em
+        "antecipa_v_zona": [],        #   diante, todas), x antecipa_v_peso, na severidade (so freia). Zona [de, ate]
+                                      #   em cm desde a largada: so nela ([] = a volta toda). 0 = desligado
         "fora_saida_cm_s": 0.0,       # D-092: tambem depois de andar quase reto acima disso pelo encoder (cm/s). 0 = nao
         "quadro_ref_s": 0.0,          # D-088: intervalo entre quadros normal (60 fps = 0,0167 s). Mais lento que isso
         "quadro_fator_min": 0.5,      #   (Jetson ocupada), correcao e velocidade acima de v_min x ref/intervalo, ate o

@@ -355,6 +355,20 @@ class Controlador(object):
         # D-093: a linha mais longe (acima da ROI) ja fora do meio = curva chegando: so freia (o rumo nao muda)
         if c.get("antecipa_peso", 0.0) > 0 and det.get("antecipa") is not None:
             severidade = max(severidade, c["antecipa_peso"] * abs(det["antecipa"]))
+        # D-099 (12:20, fotos 0054-0060): a ~120 cm/s no fim da reta 1330-1430 cm, o grampo para a direita entrou na
+        # ROI 0,2 s antes de a linha sair e ele freou em cima dela (a linha sumiu em 1424-1467 cm em todas as voltas de
+        # hoje, 0,45-0,67 s de busca). Acima da ROI a linha ja vira antes. Quanto mais rapido, mais alto ele olha: com a
+        # velocidade comum acima de antecipa_v_de, vale o maior |desvio| das sub-faixas acima da ROI ate a fracao
+        # (v - de) / (ate - de) delas, de perto para longe (so freia: o rumo continua so pela ROI). Opcional: so entre
+        # antecipa_v_zona [de, ate] cm desde a largada (encoder)
+        vd, va = c.get("antecipa_v_de", 0.0), c.get("antecipa_v_ate", 0.0)
+        desvios = det.get("antecipa_perfil")
+        zona = c.get("antecipa_v_zona") or []
+        na_zona = not zona or (self.dist is not None and zona[0] <= self.dist <= zona[1])
+        if va > vd > 0 and desvios and self.v_ant > vd and na_zona:
+            k = max(1, min(len(desvios), int(min(1.0, (self.v_ant - vd) / (va - vd)) * len(desvios) + 0.999)))
+            info["antecipa_v"] = max(abs(d) for d in desvios[:k])
+            severidade = max(severidade, c.get("antecipa_v_peso", 1.0) * info["antecipa_v"])
         # D-070: segura o pico (num S, nao acelera entre uma curva e a outra) e so libera v_reta numa reta confirmada
         decai = c.get("sev_decai", 0.0)
         if decai > 0 and self.t_sev is not None:
