@@ -1179,3 +1179,21 @@ class TestZonaLenta(unittest.TestCase):
         self.assertGreater(self.v_em(1100, **z), 0.85)
         self.assertGreater(self.v_em(900), 0.85)                 # desligada: nada muda
         self.assertGreater(self.v_em(None, **z), 0.85)           # sem encoder: nada muda
+
+    def test_zona_rapida_curva_moderada_mais_rapida(self):
+        def v(dist, **aj):
+            cfg = configuracao.carregar_config(ajustes={"controle": dict({"quadro_ref_s": 0.0}, **aj)})
+            c = controle.Controlador(cfg["controle"], cfg["parada"])
+            c.iniciar(0.0)
+            t = 0.0
+            for _ in range(30):
+                t += 1 / 60.0
+                esq, dir_, info = c.atualizar(det(0.35, 0.35), t, dist)
+            return info["v"], esq, dir_
+        z = dict(zonas_rapidas=[[0, 280], [1600, 2100]], zona_rapida_v_min=0.32, zona_rapida_sev_max=0.85)
+        self.assertGreater(v(100, **z)[0], v(100)[0] + 0.03)
+        self.assertEqual(v(500, **z), v(500))                        # fora das zonas: igual
+        self.assertEqual(v(100, zona_rapida_v_min=0.32), v(100))       # sem zonas: igual
+        forte = dict(zonas_rapidas=[[0, 280, 0.32, 0.85], [1600, 2100, 0.35, 0.95]])
+        self.assertEqual(v(100, **forte), v(100, **z))                 # valores da propria zona
+        self.assertGreater(v(1800, **forte)[0], v(1800, **z)[0])

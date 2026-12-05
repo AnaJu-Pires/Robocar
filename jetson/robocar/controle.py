@@ -371,13 +371,24 @@ class Controlador(object):
         # D-096 (tomada 1, pista conhecida): de zona_lenta_de a zona_lenta_ate cm desde a largada (encoder), no maximo
         # zona_lenta_v. No U do fim da reta longa (907-973 cm em 12 voltas) a busca acertou 6 de 6 ate ~83 cm/s e errou 6
         # de 7 acima de ~89: so ali o robo chega devagar, e o resto da volta fica como a de 35,0 s
+        v_min, sev_max = c["v_min"], c["severidade_max"]
+        # D-097 (tomada 1, pista conhecida): nos trechos de curvas onde a linha nunca sumiu nas voltas boas, curva mais
+        # rapida: v_min e severidade_max maiores (na curva no limite nada muda: a roda de fora ja esta em roda_fora_max)
+        # Cada zona: [de, ate] (valores zona_rapida_*) ou [de, ate, v_min, severidade_max] (valores dela)
+        for z in (c.get("zonas_rapidas", []) if self.dist is not None else []):
+            if z[0] <= self.dist <= z[1]:
+                v_min = max(v_min, z[2] if len(z) > 2 else c.get("zona_rapida_v_min", 0.0))
+                sev_max = max(sev_max, z[3] if len(z) > 3 else c.get("zona_rapida_sev_max", 0.0))
+                info["zona_rapida"] = True
+                break
         zv = c.get("zona_lenta_v", 0.0)
         if zv > 0 and self.dist is not None and c.get("zona_lenta_de", 0.0) <= self.dist <= c.get("zona_lenta_ate", 0.0):
-            topo = min(topo, max(zv, c["v_min"]))
+            topo = min(topo, max(zv, v_min))
             info["zona_lenta"] = True
+        topo = max(topo, v_min)
         fq = self.fator_quadro()
-        topo = c["v_min"] + (topo - c["v_min"]) * fq     # D-088: Jetson lenta, menos velocidade acima de v_min
-        v = topo - (topo - c["v_min"]) * min(1.0, self.sev_pico / c["severidade_max"])
+        topo = v_min + (topo - v_min) * fq               # D-088: Jetson lenta, menos velocidade acima de v_min
+        v = topo - (topo - v_min) * min(1.0, self.sev_pico / sev_max)
         # so a SUBIDA da velocidade comum e limitada (o chassi v3 empina acima de ~0,47 g); frear e virar nao
         a = c.get("acel_max", 0.0)
         if a > 0 and self.t_v is not None and v > self.v_ant:
