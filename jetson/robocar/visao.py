@@ -221,12 +221,13 @@ class DetectorLinha(object):
         antecipa_de x H e o topo da ROI, so para a velocidade (o rumo continua so pela ROI): segue a linha para cima a
         partir das duas faixas de cima (reta prevista, corrigida a cada sub-faixa pelo trecho achado) e devolve onde
         ela esta na sub-faixa mais alta, na escala do erro (-1..+1). Sem trecho perto da previsao (a linha sai para o
-        lado): +-1 para o lado da previsao. None quando nao mede (desligado, sem as 2 faixas de cima)."""
+        lado): +-1 para o lado da previsao. Devolve (esse desvio, lista do desvio em cada sub-faixa de perto para longe,
+        D-099); (None, None) quando nao mede (desligado, sem as 2 faixas de cima)."""
         cfg = self.cfg
         de = cfg.get("antecipa_de", 0.0)
         ya = int(cinza.shape[0] * de)
         if de <= 0 or y0 - ya < 4 or len(validos) < 2 or validos[-1][0] < self.n - 2:
-            return None
+            return None, None
         (i1, x1), (i2, x2) = validos[-2], validos[-1]
         yc = lambda i: y0 + h_roi - (i + 0.5) * hf
         dxdy = (x2 - x1) / (yc(i2) - yc(i1))
@@ -234,7 +235,9 @@ class DetectorLinha(object):
         nsub = max(1, int(cfg.get("antecipa_faixas", 3)))
         alt = (y0 - ya) // nsub
         cx = W / 2.0
+        centro = self.centro_faixa(self.n - 1, W)
         x_ant, y_ant = x2, yc(i2)
+        desvios = []          # D-099: por sub-faixa, de perto para longe
         for k in range(nsub):
             yb = (y0 - ya) - k * alt
             yt = max(0, yb - alt)
@@ -244,11 +247,13 @@ class DetectorLinha(object):
             segs = segmentos_1d(perfil, cfg["largura_min_px"], cfg["gap_max_px"])
             perto = [sg for sg in segs if abs(_centro(sg) - prev) <= cfg.get("antecipa_janela_frac", 0.15) * W]
             if not perto:
-                return 1.0 if prev >= cx else -1.0
+                lado = 1.0 if prev >= cx else -1.0
+                return lado, desvios + [lado] * (nsub - k)
             xc = _centro(min(perto, key=lambda q: abs(_centro(q) - prev)))
+            desvios.append(float(np.clip((xc - centro) / cx, -1.0, 1.0)))
             dxdy = (xc - x_ant) / (yy - y_ant)
             x_ant, y_ant = xc, yy
-        return float(np.clip((x_ant - self.centro_faixa(self.n - 1, W)) / cx, -1.0, 1.0))
+        return float(np.clip((x_ant - centro) / cx, -1.0, 1.0)), desvios
 
     def mascara_preto(self, roi):
         """D-085 (18:22, fotos 0133-0157): box PRETO preenchido numa pista de linha preta. O limiar local compara cada
@@ -502,7 +507,7 @@ class DetectorLinha(object):
             if self.frames_sem_linha > 3:
                 self.x_ant = [None] * self.n  # permite readquirir a linha em qualquer posicao
 
-        antecipa = self._antecipar(cinza, y0, h_roi, hf, validos, W)
+        antecipa, antecipa_perfil = self._antecipar(cinza, y0, h_roi, hf, validos, W)
 
         box = False
         continua = False
@@ -551,6 +556,7 @@ class DetectorLinha(object):
         return {
             "box_cheio": cheio,            # box preenchido visto de qualquer angulo: mancha grande e macica (D-068)
             "antecipa": antecipa,          # D-093: desvio da linha acima da ROI (0 = continua como vinha; None = nao mediu)
+            "antecipa_perfil": antecipa_perfil,  # D-099: desvio em cada sub-faixa acima da ROI, de perto para longe
             "erro": erro,                  # -1 (esquerda) .. +1 (direita), faixa mais proxima
             "erro_longe": erro_longe,      # mesma escala, faixa valida mais distante
             "inclinacao": inclinacao,      # variacao de x por faixa (normalizada)

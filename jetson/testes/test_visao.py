@@ -610,3 +610,19 @@ class TestAntecipaCurva(unittest.TestCase):
         self.assertLess(abs(grampo["erro"]), 0.1)                    # na ROI ainda e reta
         suave = d.processar(Cena().linha(curva(160, 200)).imagem())
         self.assertLess(suave["antecipa"], grampo["antecipa"] / 2)
+
+    def test_perfil_por_sub_faixa(self):
+        # D-099: o desvio em cada sub-faixa acima da ROI, de perto para longe (o controle olha mais alto quanto mais
+        # rapido): na reta todas no meio; no grampo cresce para longe
+        self.assertIsNone(detector().processar(Cena().linha(vertical(160)).imagem())["antecipa_perfil"])
+        d = detector(antecipa_de=0.02, antecipa_faixas=6)
+        reta = d.processar(Cena().linha(vertical(160)).imagem())["antecipa_perfil"]
+        self.assertEqual(len(reta), 6)
+        self.assertLess(max(abs(x) for x in reta), 0.1)
+        d = detector(antecipa_de=0.02, antecipa_faixas=6)
+        r = d.processar(Cena().linha([(160, H), (160, 50), (200, 30), (300, 15)]).imagem())
+        perfil = r["antecipa_perfil"]
+        self.assertLess(abs(r["erro"]), 0.1)                         # na ROI ainda e reta
+        self.assertLess(max(abs(x) for x in perfil[:2]), 0.1)        # logo acima da ROI tambem
+        self.assertGreater(perfil[-1], 0.4)                          # la em cima, o grampo
+        self.assertAlmostEqual(perfil[-1], r["antecipa"])
