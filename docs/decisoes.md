@@ -1640,3 +1640,19 @@ de 2,0/s (o chassi empina a ~0,47 g, D-030), motor acima de 7,2 V (N20 de 6 V) e
 −6,5 s (máximo) contra o 1º round; a busca pela memória deve tirar mais ~1,2 s (0,8) a ~1,5 s (1,0), e o grampo sem
 busca ~0,8 s. A simulação não sabe se a linha segura mais rápido: quanto mais rápido, mais perdas, e o máximo
 dificilmente chega aos ~26 s que essa soma daria.
+
+### D-107 — Ziguezague na saída das curvas: mais derivativo (compensa o atraso)
+*05/12/2026 · proposta (por `--ajuste`; não foi à pista)*
+**Contexto:** no 2º round o perfil máximo (D-106) baixou só ~2 s: a equipe viu o robô saindo das curvas em
+ziguezague (sem log dessa volta). Nos logs de hoje, o ziguezague é o robô passando do ponto: na saída do U (13:30a,
+1036–1115 cm) a linha foi de +0,63 a −0,38 e +0,24 com a virada no limite para os dois lados, com perto e longe juntos
+(é o robô que oscila, não a pista). Volta a volta isso se repete na saída do U, da serpentina (1280–1340) e nas curvas
+rápidas (1940–2020). Ali a pista vista de longe varia 0,3–0,48 entre voltas (em 0–900 cm, 0,05–0,15): virar pela
+memória nesses pontos viraria fora de hora. A causa é o atraso (câmera + processamento + motor, ~0,13 s): com
+kp + k_frente ≈ 0,85, compensar 0,13 s pede kd ≈ 0,11, mais o atraso do filtro da derivada; o kd era 0,05.
+**Decisão:** `controle.kd` 0,15 por `--ajuste` (máximo) e 0,12 (reserva). Sem código novo.
+**Consequências:** no simulador cinemático (U de raio 9 cm, atraso e quadros de um log real), o perfil máximo foi de
+19,4 s para 17,0–17,3 s com kd 0,15 (−11 %), com menos erro lateral (4,5–4,7 → 3,9–4,4 cm), e completou 3 de 3 (sem o
+kd, 2 de 3); o do 1º round, −8 %. Rodando o controle sobre as detecções reais de 2 voltas, a direção não trepida (0–1
+trocas bruscas de lado com kd 0,05 a 0,15; |Δu| médio por quadro 0,023 → 0,031). O simulador é grosseiro: o ganho
+real deve ser menor.
