@@ -201,6 +201,7 @@ PADRAO = {
         "zona_lenta_v": 0.0,          # D-096: de zona_lenta_de a zona_lenta_ate cm desde a largada (encoder), velocidade
         "zona_lenta_de": 0.0,         #   no maximo zona_lenta_v (pista conhecida: antes do U do fim da reta longa).
         "zona_lenta_ate": 0.0,        #   0 = desligado
+        "zona_lenta_fora_max": 0.0,   # D-100: nesse trecho, a roda de fora no maximo isso (0 = roda_fora_max)
         "re_so_direita": False,       # D-094: roda_dentro_min/busca_roda_dentro < 0 (re) so na roda direita
         "antecipa_peso": 0.0,         # D-093: |antecipa| da visao x isso entra na severidade (so freia; 0 = nao)
         "antecipa_v_de": 0.0,         # D-099: quanto mais rapido, mais alto ele olha: com a velocidade comum acima

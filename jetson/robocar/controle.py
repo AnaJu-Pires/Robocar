@@ -460,6 +460,12 @@ class Controlador(object):
                 and ((self.t_reta_ult is not None and t - self.t_reta_ult <= saida)
                      or (rapido is not None and t - rapido <= saida))):
             fora_max = min(fora_max, c.get("fora_saida_reta_max", fora_max))
+        # D-100 (12:49): na volta de 32,8 s o robo passou 12,3 dos 30,6 s seguindo na virada no limite (de fora no teto
+        # 0,8, de dentro em 0). Para a volta mais rapida o teto sobe no resto da volta; no trecho lento do U a de fora
+        # fica em zona_lenta_fora_max, como nas voltas em que a busca do U acertou
+        zf = c.get("zona_lenta_fora_max", 0.0)
+        if zf > 0 and info.get("zona_lenta"):
+            fora_max = min(fora_max, zf)
         if esq > fora_max:
             esq = fora_max
         if dir_ > fora_max:

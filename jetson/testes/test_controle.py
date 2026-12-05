@@ -1270,6 +1270,25 @@ class TestZonaLenta(unittest.TestCase):
         self.assertGreater(self.v_em(900), 0.85)                 # desligada: nada muda
         self.assertGreater(self.v_em(None, **z), 0.85)           # sem encoder: nada muda
 
+    def test_roda_de_fora_no_u(self):
+        # D-100: teto da roda de fora maior na volta, o de antes so no trecho lento do U
+        def rodas(dist, **aj):
+            a = dict({"quadro_ref_s": 0.0, "roda_fora_max": 1.0, "giro_max": 0.5, "roda_dentro_min": 0.0,
+                      "freio_dentro_max_s": 0.0, "zona_lenta_v": 0.4, "zona_lenta_de": 780, "zona_lenta_ate": 1060},
+                     **aj)
+            cfg = configuracao.carregar_config(ajustes={"controle": a})
+            c = controle.Controlador(cfg["controle"], cfg["parada"])
+            c.iniciar(0.0)
+            t = 0.0
+            for _ in range(30):                         # curva fechada para a direita: virada no limite
+                t += 1 / 60.0
+                esq, dir_, _ = c.atualizar(det(0.9, 0.9), t, dist)
+            return round(esq, 6), round(dir_, 6)
+        self.assertEqual(rodas(500, zona_lenta_fora_max=0.8), (1.0, 0.0))
+        self.assertEqual(rodas(900, zona_lenta_fora_max=0.8), (0.8, 0.0))
+        self.assertEqual(rodas(900), (1.0, 0.0))                 # desligado: o teto da volta
+        self.assertEqual(rodas(None, zona_lenta_fora_max=0.8), (1.0, 0.0))   # sem encoder: fora da zona
+
     def test_zona_rapida_curva_moderada_mais_rapida(self):
         def v(dist, **aj):
             cfg = configuracao.carregar_config(ajustes={"controle": dict({"quadro_ref_s": 0.0}, **aj)})
