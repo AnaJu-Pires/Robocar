@@ -190,6 +190,9 @@ PADRAO = {
         "destravar_tranco_periodo_s": 0.5,  #   pista), as duas rodas vao a 1,0 por isso a cada periodo, sem desistir.
         "destravar_imagem_s": 0.5,    #   Imagem parada: perto e longe variando <= destravar_imagem_var nessa janela.
         "destravar_imagem_var": 0.04, #   0 = desligado; pista de 18:22: 0,15 s
+        "quadro_ref_s": 0.0,          # D-088: intervalo entre quadros normal (60 fps = 0,0167 s). Mais lento que isso
+        "quadro_fator_min": 0.5,      #   (Jetson ocupada), correcao e velocidade acima de v_min x ref/intervalo, ate o
+                                      #   minimo quadro_fator_min. 0 = desligado
         "box_janela": 4,              # ... em N dos ultimos box_janela quadros (03/12: chegando torto, piscou
                                       #   sim/nao/sim/nao e nunca deu 2 seguidos)
         "box_quadros": 2,             # entrada do box vista em N quadros seguidos -> AVANCANDO ate parar, sem

@@ -101,6 +101,8 @@ class Controlador(object):
         self.p = cfg_parada
         self.estado = AGUARDANDO
         self.motivo = ""
+        self.t_quadro = None
+        self.dt_quadro = None     # D-088: intervalo medio entre quadros (nao zera na largada)
         self._zerar()
 
     def _zerar(self):
@@ -175,6 +177,7 @@ class Controlador(object):
         """Recebe o resultado da visao (e a distancia do encoder, se houver); retorna (esquerda, direita, info)."""
         self.dist = dist_cm
         self.t_agora = t
+        self._medir_quadro(t)
         esq, dir_, info = self._atualizar(det, t)
         self._lembrar_imagem(det, t)
         b = self._destravar(t, esq, dir_)
@@ -186,6 +189,24 @@ class Controlador(object):
             esq, dir_ = somar(esq), somar(dir_)
         info["destravar"] = b
         return esq, dir_, info
+
+    def _medir_quadro(self, t):
+        """D-088 (21:13 e 21:19 de 04/12): a Jetson processou a 34-38 fps (19 ms por quadro, buracos de ate 180 ms)
+        em vez de 57-60 fps (8 ms); ja no AGUARDANDO. Com o atraso maior a mesma correcao chega tarde: o robo
+        ziguezagueou de uma borda a outra da linha (u de +0,45 a -0,45 a cada ~0,3 s) e perdeu a linha. Media
+        movel do intervalo entre quadros; um buraco maior que 0,5 s (parado, pausa) nao entra."""
+        if self.t_quadro is not None and 0 < t - self.t_quadro < 0.5:
+            dt = t - self.t_quadro
+            self.dt_quadro = dt if self.dt_quadro is None else 0.9 * self.dt_quadro + 0.1 * dt
+        self.t_quadro = t
+
+    def fator_quadro(self):
+        """D-088: 1,0 com os quadros no ritmo normal (ate quadro_ref_s); mais devagar, a correcao e a velocidade acima
+        de v_min encolhem na proporcao (ate quadro_fator_min). 0 em quadro_ref_s desliga."""
+        ref = self.c.get("quadro_ref_s", 0.0)
+        if ref <= 0 or not self.dt_quadro:
+            return 1.0
+        return _limitar(ref / self.dt_quadro, self.c.get("quadro_fator_min", 0.5), 1.0)
 
     def _destravar(self, t, esq, dir_):
         """29/11: armado e mandando ~50 % de PWM, o robo ficou 8 s parado na largada ate um empurrao (atrito
@@ -337,6 +358,8 @@ class Controlador(object):
         self.reta = self._reta_confirmada(det, t, severidade)
         if self.reta and c.get("v_reta", 0.0) > topo:
             topo = c["v_reta"]
+        fq = self.fator_quadro()
+        topo = c["v_min"] + (topo - c["v_min"]) * fq     # D-088: Jetson lenta, menos velocidade acima de v_min
         v = topo - (topo - c["v_min"]) * min(1.0, self.sev_pico / c["severidade_max"])
         # so a SUBIDA da velocidade comum e limitada (o chassi v3 empina acima de ~0,47 g); frear e virar nao
         a = c.get("acel_max", 0.0)
@@ -354,6 +377,7 @@ class Controlador(object):
         # mesma correcao faria uma curva mais aberta: escala u (e o limite) por v / v_max
         escala = max(1.0, v / c["v_max"]) if c.get("giro_pela_velocidade") and c["v_max"] > 0 else 1.0
         u = _limitar(u * escala, -c["giro_max"] * escala, c["giro_max"] * escala)
+        u *= fq                                            # D-088: e correcao menor (o atraso maior a faz chegar tarde)
         lado = erro if abs(erro) > 0.02 else erro_longe
         if abs(lado) > 0.02:
             self.ultimo_lado = 1.0 if lado > 0 else -1.0
@@ -378,7 +402,7 @@ class Controlador(object):
         m = max(abs(esq), abs(dir_))
         if m > 1.0:
             esq, dir_ = esq / m, dir_ / m
-        info["v"], info["u"] = v, u
+        info["v"], info["u"], info["fator_quadro"] = v, u, fq
         return esq, dir_, info
 
     def _limitar_freio(self, t, esq, dir_):

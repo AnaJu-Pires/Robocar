@@ -10,7 +10,8 @@ D="$TMP/$NOME"
 mkdir -p "$D"
 
 git -C "$REPO" log --oneline -3 > "$D/versao_codigo.txt" 2>&1
-{ uptime; echo; df -h /; echo; free -h; } > "$D/sistema.txt" 2>&1
+# D-088: quem mais usa CPU (21:13/21:19 a Jetson processou a 34-38 fps em vez de 60)
+{ uptime; echo; df -h /; echo; free -h; echo; ps -eo pid,pcpu,pmem,etime,args --sort=-pcpu | head -20 | cut -c1-160; } > "$D/sistema.txt" 2>&1
 last -x 2>/dev/null | head -40 > "$D/reinicios.txt"
 journalctl -u robocar --no-pager -n 3000 > "$D/servico_robocar.txt" 2>&1
 dmesg 2>/dev/null | grep -i -E "voltage|current|OC ALARM|soctherm|throttl|mmc|ext4|i/o error|cp210x|ttyUSB|imx219|error -71" \

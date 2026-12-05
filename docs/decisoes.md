@@ -1229,3 +1229,30 @@ ficam para `--ajuste` na pista e só vão para o `config.json` depois de uma vol
 severidade 0,4 a velocidade sobe de 0,26 para 0,32 (passo 1). Se perder a linha na entrada das curvas, volte
 `severidade_max`; se sair na reta, volte `v_reta`/`reta_sev`. Testes em casa usam os mesmos valores (242 passam).
 
+### D-088 — Jetson lenta: menos correção e velocidade quando os quadros atrasam
+*05/12/2026 · aceita*
+**Contexto:** duas voltas com a D-087 (passo 1). `20261204_211339.csv`: perdeu a linha com 468 cm. `20261204_211906.csv`
+(Jetson ligada havia ~2 min): ziguezague de uma borda a outra da linha (u de +0,45 a −0,45 a cada ~0,3 s, de 6 a 19 s),
+o robô perdeu a linha e girou no próprio eixo; parou como "box" aos 23 s (899 cm). A equipe: "muito mais brusco nas
+curvas; nas retas vai para a esquerda e para a direita até perder a linha; estava melhor antes". Nas duas, a Jetson
+processou cada quadro em 19 ms (mediana; 8 ms às 20:58) e os quadros vinham a cada 24,6 ms (16,5 ms às 20:58), com
+buracos de 50–180 ms (p90 52 ms); já no AGUARDANDO, com o robô parado (fps caindo de 60 para 20–45). Não é o código
+(mesmo commit, mesma imagem) nem o modo de energia (5 W em todas as voltas). O ziguezague aconteceu com v em `v_min`
+(0,26), onde o passo 1 não muda nada: a causa é o atraso. Simulação (robô de duas rodas, câmera com 4 faixas e
+`controle.py` de verdade; intervalos e tempos de processamento tirados dos logs): com os quadros das 20:58 o robô segue
+liso com o código antigo e com o passo 1; com os quadros das 21:19 os dois ziguezagueiam (55–66 inversões de u) e saem
+da linha, como na pista.
+**Decisão:** o controlador mede o intervalo médio entre quadros (média móvel, inclusive esperando a largada; pausa
+maior que 0,5 s não conta). Acima de `controle.quadro_ref_s` (0,0185 s no `config.json`), a correção u e a velocidade
+acima de `v_min` são multiplicadas por `quadro_ref_s / intervalo`, no mínimo `quadro_fator_min` 0,5 (`v_min` não muda:
+precisa dela para os degraus). Na simulação com os quadros das 21:19: 66 → 5 inversões, 119 → 12 quadros fora da linha,
+desvio máximo 23 → 13 cm. Nas voltas boas (18:22, 20:40, 20:58) o fator fica em 1,0 (mínimo 0,84–0,93 por instantes);
+nas das 21:13 e 21:19 fica em 0,50–0,66. A tela mostra "LENTA ×0,66" e o terminal avisa a cada 5 s. O
+`make diagnostico` passa a gravar os processos que mais usam CPU em `sistema.txt`. O passo 1 da D-087 continua (não
+deu para avaliá-lo: a Jetson estava lenta). Cópia do código da volta boa de 20:58 (e7139f7) na branch
+`claude/backup-volta-2058`.
+**Consequências:** com a Jetson lenta o robô fica mais lento, mas não deve mais ziguezaguear. A causa da lentidão
+ainda não é conhecida (às 21:20 havia 3 sessões abertas e carga 4,7 com 3 min de ligada): o aviso aponta para fechar
+outros programas ou esperar a Jetson terminar de ligar. Testes em casa sem a D-088 (`quadro_ref_s` 0); 3 testes novos
+(245).
+

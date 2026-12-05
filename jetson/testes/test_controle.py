@@ -847,6 +847,47 @@ class TestVelocidadePelaPista(unittest.TestCase):
         self.assertAlmostEqual(info["v"], cfg["controle"]["v_max"], delta=1e-6)
 
 
+class TestRitmoDeQuadros(unittest.TestCase):
+    """D-088 (21:13/21:19): a Jetson rodou a 34-38 fps em vez de 60; com o atraso o robo ziguezagueava e perdia a
+    linha. Quadros lentos: correcao e velocidade acima de v_min encolhem (config.json da competicao)."""
+
+    def setUp(self):
+        self.cfg = configuracao.carregar_config()
+        self.cc = self.cfg["controle"]
+
+    def rodar(self, dt, d, n=60):
+        c = controle.Controlador(self.cc, self.cfg["parada"])
+        t = 0.0
+        for _ in range(20):                       # esperando a largada: o ritmo ja e medido
+            t += dt
+            c.atualizar(det(0.0, 0.0), t)
+        c.iniciar(t)
+        for _ in range(n):
+            t += dt
+            esq, dir_, info = c.atualizar(d, t)
+        return c, info
+
+    def test_60_fps_nao_muda_nada(self):
+        c, info = self.rodar(1 / 60.0, det(0.2, 0.3))
+        self.assertAlmostEqual(c.fator_quadro(), 1.0)
+        self.assertAlmostEqual(info["fator_quadro"], 1.0)
+
+    def test_jetson_lenta_corrige_e_anda_menos(self):
+        _, rapido = self.rodar(1 / 60.0, det(0.2, 0.3))
+        c, lento = self.rodar(0.025, det(0.2, 0.3), n=40)          # 40 fps (21:19)
+        self.assertAlmostEqual(c.fator_quadro(), 0.0185 / 0.025, places=2)
+        self.assertLess(abs(lento["u"]), abs(rapido["u"]) * 0.8)
+        self.assertLess(lento["v"], rapido["v"])
+        self.assertGreaterEqual(lento["v"], self.cc["v_min"] - 1e-9)    # nunca abaixo de v_min (degraus)
+        c, muito = self.rodar(0.08, det(0.2, 0.3), n=15)           # 12 fps: para no minimo
+        self.assertAlmostEqual(c.fator_quadro(), self.cc["quadro_fator_min"])
+
+    def test_pausa_longa_nao_conta(self):
+        c, _ = self.rodar(1 / 60.0, det(0.0, 0.0))
+        c.atualizar(det(0.0, 0.0), c.t_quadro + 2.0)              # parado 2 s (pausa): nao e quadro lento
+        self.assertAlmostEqual(c.fator_quadro(), 1.0)
+
+
 class TestCruzamentosComContinuacao(unittest.TestCase):
     """D-071: pista com cruzamentos e curvas de linha deitada (config.json da competicao + cruzamentos true, exigindo
     ver a linha continuar acima da faixa larga). A pista oficial nao tem cruzamentos: fica pronto caso precise."""

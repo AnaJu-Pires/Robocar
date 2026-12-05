@@ -105,8 +105,9 @@ def textos_debug(direcao, erro, det, ctrl, info, esq, dir_, fps, proc_ms):
         ("Direcao: %s" % direcao, desenho.VERMELHO if erro is None else desenho.VERDE),
         ("Erro: %s  longe: %s" % (fmt(erro), fmt(det["erro_longe"])), desenho.AMARELO),
         ("%s  v=%.2f  E=%+.2f D=%+.2f" % (ctrl.estado, info["v"], esq, dir_), desenho.BRANCO),
-        ("%.0f fps  proc %.1f ms  limiar %.0f%s" % (
-            fps, proc_ms, det["limiar"], "  CRUZAMENTO" if det["cruzamento"] else ""), desenho.AMARELO),
+        ("%.0f fps  proc %.1f ms  limiar %.0f%s%s" % (
+            fps, proc_ms, det["limiar"], "  CRUZAMENTO" if det["cruzamento"] else "",
+            "  LENTA x%.2f" % ctrl.fator_quadro() if ctrl.fator_quadro() < 0.95 else ""), desenho.AMARELO),
     ]
 
 
@@ -212,6 +213,7 @@ def main():
     estado_ant = estado_foto_ant = ctrl.estado
     n, fps, proc_ms, falhas = 0, 0.0, 0.0, 0
     t_ant = t_print = time.time()
+    t_aviso_lenta = 0.0
     desligar = False
     vigia = bateria.VigiaBateria(cfg["bateria"]["desligar_jetson_s"])
 
@@ -331,6 +333,12 @@ def main():
                 if salvo and motivo:
                     print("Foto (%s): %s" % (motivo, salvo))
 
+            if ctrl.fator_quadro() < 0.9 and t - t_aviso_lenta >= 5.0:
+                # D-088 (21:13/21:19): 34-38 fps em vez de 60 com o robo parado; o robo ziguezagueava e perdia a linha
+                t_aviso_lenta = t
+                print(">>> AVISO: JETSON LENTA (%.0f fps, proc %.1f ms; normal 60 fps, 8 ms): velocidade e correcao "
+                      "x%.2f. Feche outros programas (veja com top) ou reinicie a Jetson." % (
+                          fps, proc_ms, ctrl.fator_quadro()))
             if t - t_print >= periodo_print:
                 t_print = t
                 print("%-17s erro=%6s longe=%6s faixas=%d %s| %s v=%.2f E=%+.2f D=%+.2f | "
