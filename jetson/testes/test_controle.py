@@ -1138,3 +1138,22 @@ class TestReSoNaDireita(unittest.TestCase):
         self.assertEqual(c.estado, controle.BUSCANDO)
         self.assertGreaterEqual(esq, 0.0)                             # a de dentro (esquerda) fica em 0
         self.assertGreater(dir_, 0.0)
+
+    def test_saindo_da_reta_freia_virando(self):
+        # D-095 (tomada 1): logo depois da reta, na curva fechada para a direita, a de fora fica no freio da D-091
+        # (0,45) e a de dentro da re: o robo perde o embalo e gira (no U o que decidia era a velocidade de entrada)
+        cfg = configuracao.carregar_config(ajustes={"controle": {
+            "quadro_ref_s": 0.0, "v_reta": 0.75, "fora_saida_reta_s": 0.5, "giro_max": 0.75, "roda_fora_max": 1.0,
+            "roda_dentro_min": -0.3, "re_so_direita": True}})
+        c = controle.Controlador(cfg["controle"], cfg["parada"])
+        c.iniciar(0.0)
+        t = 0.0
+        for _ in range(90):
+            t += 1 / 60.0
+            c.atualizar(det(0.01, 0.0), t)
+        self.assertTrue(c.reta)
+        for _ in range(4):
+            t += 1 / 60.0
+            esq, dir_, _ = c.atualizar(det(0.45, 0.65), t)
+        self.assertLessEqual(esq, 0.45 + 1e-9)
+        self.assertLess(dir_, -0.1)
