@@ -1481,3 +1481,22 @@ estimado em ~0,1 s antes de hoje (a 120 cm/s, ~12 cm a mais de freio). Na largad
 cima já mostra a 1ª curva (+0,71), por isso a zona. Custo: +0,12 ms por quadro no PC. Coluna `antecipa_v` no log.
 6 testes novos (272). Se ainda perder a linha no grampo, a alternativa pela pista conhecida é um trecho lento antes
 dele, como a zona lenta do U.
+**Na pista (12:49):** as 6 sub-faixas custaram ~4 ms por quadro na Jetson (14,1 contra 10,0 ms), o robô rodou com
+velocidade e correção x0,86–0,90 (D-088) e ziguezagueou na reta depois de uma busca; a D-099 não chegou a agir. Volta de
+36,1 s. Fica desligada.
+
+### D-100 — Volta mais rápida: roda de fora até 1,0 fora do U
+*05/12/2026 · proposta (branch `claude/volta-rapida`; não foi à pista)*
+**Contexto:** a equipe quer baixar de 30 s (melhor volta: 32,8 s às 09:40). Nessa volta o robô passou 12,3 dos 30,6 s
+seguindo na virada no limite: roda de fora no teto `roda_fora_max` 0,8 e a de dentro em 0. Nessa virada a velocidade
+comum não importa (a de fora fica em 2 × `giro_max`, cortada no teto), só o teto e o `giro_max`. O motor não está no
+máximo em 0,8: na reta, com ~0,88, a roda esquerda faz ~120 cm/s, contra ~95 cm/s na virada. 76 % do tempo
+seguindo é com a velocidade comum abaixo de 0,5 (curvas). O U do fim da reta longa (zona lenta, D-096) é o ponto que
+invalida a volta e não pode mudar.
+**Decisão:** opção nova `controle.zona_lenta_fora_max` (0 = desligada): no trecho lento, a roda de fora fica no máximo
+nisso. Perfil otimista por `--ajuste`: `roda_fora_max` 1,0 e `giro_max` 0,5 (virada no limite em 1,0 / 0), com
+`zona_lenta_fora_max` 0,8 (o U como antes); `v_max` 0,75 e `severidade_max` 0,8 (curvas moderadas); `v_reta` 1,0;
+`box_cheio_cm` 13 (chega ao box mais rápido, saindo de uma curva). Sem a D-099.
+**Consequências:** rodando o controle sobre os logs de 09:40 e 12:20, a média das rodas sobe 14–16 % fora do U e
+1 % no U. Se a linha segurar como antes, a volta de 32,8 s iria a ~29 s; mais rápido, a câmera vê a curva mais tarde
+em distância e o robô pode perder a linha mais vezes. 1 teste novo (273).

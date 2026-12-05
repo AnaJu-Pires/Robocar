@@ -3,6 +3,8 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Adicionado (05/12/2026, D-100: volta mais rápida)
+- Opção `controle.zona_lenta_fora_max` (desligada; branch `claude/volta-rapida`): teto da roda de fora no trecho lento do U. Perfil otimista por `--ajuste`: roda de fora até 1,0 e `giro_max` 0,5 fora do U (na volta de 32,8 s o robô passou 12,3 s virando no limite com a de fora em 0,8), `v_max` 0,75, `severidade_max` 0,8, `v_reta` 1,0, `box_cheio_cm` 13. A D-099 testada às 12:49 custou ~4 ms por quadro na Jetson e fica desligada. 1 teste novo (273).
 ### Adicionado (05/12/2026, D-099: olha mais alto quanto mais rápido)
 - Opções `controle.antecipa_v_de`, `antecipa_v_ate`, `antecipa_v_peso` e `antecipa_v_zona` (desligadas; branch `claude/antecipa-velocidade`): acima de `antecipa_v_de`, o desvio da linha nas sub-faixas acima da área analisada (`visao.antecipa_*`) entra na severidade, olhando mais alto quanto mais rápido, só freando. Para frear antes do grampo do fim da reta de 1330–1430 cm, onde a linha some em todas as voltas. A visão devolve `antecipa_perfil`; coluna `antecipa_v` no log. Backup da volta de 33,7 s na branch `claude/backup-volta-3370`. 6 testes novos (272).
 ### Adicionado (05/12/2026, D-098: busca para onde a linha vai)
