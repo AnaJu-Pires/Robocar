@@ -1439,3 +1439,20 @@ ficam como na volta de 35,0 s. Pelo log da volta de 35,0 s, a média das rodas s
 volta): ~1,5 s a menos, menos ~0,5 s do trecho lento no U: ~34 s se nada mais mudar. 1 teste novo (263).
 **Consequências:** não foi à pista. Curva mais rápida pode abrir e tirar a linha do meio; se isso acontecer, a busca
 age como sempre. As zonas valem a partir da largada no mesmo lugar (±35 cm entre voltas).
+
+### D-098 — Busca para onde a linha vai quando ela some atravessada
+*05/12/2026 · proposta (branch `claude/tomada2-giro`; não foi à pista)*
+**Contexto:** volta das 11:54 (356112a com o perfil tudo ou nada, 38,3 s). Na curva depois da reta de 1300–1400 cm
+a linha some em todas as voltas: nas voltas boas, a 1ª busca é para a direita (acha a linha em +0,82 a +0,86) e,
+perdendo de novo 0,25–0,4 s depois, a 2ª é para a esquerda (acha em −0,96 a −1,02). Às 11:54, readquirida em +0,75,
+a linha atravessou a imagem e sumiu em 0,15 s com a faixa de perto em +0,14 e a de longe em −0,53 (inclinação
+−0,68): a busca foi pelo lado da de perto (direita), deu a volta inteira (0,8 s), achou a linha na borda direita do
+mesmo jeito e repetiu. Foram 6 ciclos, 6,5 s girando no mesmo lugar (fotos 0054–0083), até sair por acaso.
+**Decisão:** `controle.busca_lado_longe` (desligado no padrão): seguindo, se a faixa de longe está do lado oposto
+ao da de perto e mais longe do meio, com a de perto a até `busca_lado_longe_perto` (0,35) do meio, o lado da busca
+é o da de longe, para onde a linha vai. Com a de perto na borda, a de longe do outro lado é o outro braço do U
+(D-084) e vale a de perto, como antes.
+**Consequências:** rodando o controle sobre os logs de 04 e 05/12: das 251 perdas de linha, muda o lado de 4: a das
+11:54 (1542 cm) e 3 na pista de teste de 04/12 (uma delas achou a linha em 0,08 s, perto do meio). Nas voltas
+completas de 32,8, 35,0, 36,6 e 37,7 s nada muda. Não foi à pista: se a busca para a esquerda não achar a linha, a
+inversão da busca (D-073, 1,2 s) gira de volta. 3 testes novos (266).

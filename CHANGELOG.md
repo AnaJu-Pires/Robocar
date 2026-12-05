@@ -3,6 +3,8 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Adicionado (05/12/2026, D-098: busca para onde a linha vai)
+- Opção `controle.busca_lado_longe` (desligada; ligada por `--ajuste` na tomada 2, branch `claude/tomada2-giro`): com a linha sumindo atravessada (a de perto a até `busca_lado_longe_perto` 0,35 do meio, a de longe do outro lado e mais longe), a busca gira para o lado da de longe. Às 11:54 a busca foi pelo lado da de perto e o robô ficou 6,5 s girando no mesmo lugar.
 ### Alterado (05/12/2026, D-097: tomada 1 mais rápida)
 - Opção `controle.zonas_rapidas` (curvas moderadas mais rápidas por distância do encoder). Tomada 1 do `make competicao`: 0–280 e 420–680 cm com `v_min` 0,32 e `severidade_max` 0,85; 1600–2100 cm com 0,35 e 0,95 (os trechos onde a linha tem mais folga nas voltas boas). 1 teste novo (263).
 ### Alterado (05/12/2026, D-096: competição)
