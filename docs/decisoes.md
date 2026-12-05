@@ -1422,3 +1422,20 @@ tomadas na ordem; os parâmetros efetivos conferem (tomada 1 = 88ccb3e + zona le
 voltas; a zona cobre de 130 cm antes a 90 cm depois do U mais cedo/mais tarde). Uma busca para a direita antes do U
 soma ~60–80 cm ao encoder (a roda esquerda é a de fora) e pode empurrar o U para perto do fim da zona. Ctrl+C para
 tudo; reiniciar o `make competicao` volta para a tomada 1.
+
+### D-097 — Tomada 1: curvas mais rápidas onde a linha tem folga (pista conhecida)
+*05/12/2026 · aceita*
+**Contexto:** a equipe: "a primeira tomada pode tentar melhorar ainda mais se você vai usar a pista decorada; é tudo
+ou nada". Mapa de 4 voltas completas (35,0, 36,6, 37,7 e 39,2 s) por trechos de 100 cm do encoder: a pista é quase
+toda curva (giro no limite em quase todos os trechos; retas só em 1300–1400 e 1700–1800 cm). A linha some sempre nos
+mesmos pontos (1050–1100, 1130–1200, 1390–1430 e 1460–1510 cm) e a busca acerta sempre (0,2–0,6 s cada); o único
+ponto fatal é o U (D-096). Folga da linha por trecho (|erro| de perto, máx/p95): 0–300 até 0,59/0,46; 300–400
+0,99/0,80; 400–700 até 0,47/0,37; 700–800 0,98/0,71; 1600–2200 até 0,48/0,39.
+**Decisão:** `controle.zonas_rapidas` ([[de, ate] ou [de, ate, v_min, severidade_max], ...] em cm do encoder): dentro
+de uma zona, `v_min` e `severidade_max` ficam no mínimo esses valores. Na curva no limite nada muda (a roda de fora já
+está em `roda_fora_max`, a de dentro em 0); as curvas moderadas ficam mais rápidas. Tomada 1: [0, 280] e [420, 680]
+com 0,32/0,85 e [1600, 2100] (a maior folga) com 0,35/0,95; os trechos apertados (300–400, 700–800) e os das perdas
+ficam como na volta de 35,0 s. Pelo log da volta de 35,0 s, a média das rodas sobe 7–12 % nessas zonas (~16,6 s da
+volta): ~1,5 s a menos, menos ~0,5 s do trecho lento no U: ~34 s se nada mais mudar. 1 teste novo (263).
+**Consequências:** não foi à pista. Curva mais rápida pode abrir e tirar a linha do meio; se isso acontecer, a busca
+age como sempre. As zonas valem a partir da largada no mesmo lugar (±35 cm entre voltas).

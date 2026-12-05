@@ -1,6 +1,7 @@
 #!/bin/bash
 # D-096: as 2 tomadas da prova so pelo botao, sem mexer no codigo na hora.
-#   Tomada 1 (tudo ou nada): este codigo, volta de 35,0 s + trecho lento antes do U (zona_lenta_*); o programa sai
+#   Tomada 1 (tudo ou nada): este codigo, volta de 35,0 s + trecho lento antes do U (zona_lenta_*) + curvas mais
+#   rapidas onde a linha tem folga (zonas_rapidas, D-097); o programa sai
 #   quando a 1a largada acaba (parou no box, perdeu a linha ou o botao parou o robo).
 #   Tomada 2 (segura): o codigo EXATO da volta de 37,7 s de 05/12 (88ccb3e + v_reta 0,75 + roda_fora_max 0,7), numa
 #   copia separada (git worktree em ~/Robocar-segura), com a mesma calibracao e a mesma pasta dados/.
@@ -34,7 +35,8 @@ echo ">>> TOMADA 1 (tudo ou nada): aperte o botao para largar"
 echo "=================================================================="
 cd "$REPO/jetson" && python3 -u seguir_linha.py --esp32 "$PORTA" --sem-janela --log --fotos 0.5 --uma-largada \
   --ajuste controle.v_reta=0.9 --ajuste controle.roda_fora_max=0.8 \
-  --ajuste controle.zona_lenta_v=0.4 --ajuste controle.zona_lenta_de=780 --ajuste controle.zona_lenta_ate=1060
+  --ajuste controle.zona_lenta_v=0.4 --ajuste controle.zona_lenta_de=780 --ajuste controle.zona_lenta_ate=1060 \
+  --ajuste "controle.zonas_rapidas=[[0,280,0.32,0.85],[420,680,0.32,0.85],[1600,2100,0.35,0.95]]"
 echo
 echo "=================================================================="
 echo ">>> TOMADA 2 (segura, codigo $COMMIT_SEGURA da volta de 37,7 s): coloque o robo na largada e aperte o botao"

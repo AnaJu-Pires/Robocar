@@ -3,6 +3,8 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Alterado (05/12/2026, D-097: tomada 1 mais rápida)
+- Opção `controle.zonas_rapidas` (curvas moderadas mais rápidas por distância do encoder). Tomada 1 do `make competicao`: 0–280 e 420–680 cm com `v_min` 0,32 e `severidade_max` 0,85; 1600–2100 cm com 0,35 e 0,95 (os trechos onde a linha tem mais folga nas voltas boas). 1 teste novo (263).
 ### Alterado (05/12/2026, D-096: competição)
 - `make competicao` (`jetson/servico/competicao.sh`): tomada 1 = controle da volta de 35,0 s + trecho lento antes do U do fim da reta longa (`controle.zona_lenta_*`: 0,40 de 780 a 1060 cm do encoder), e o programa termina quando ela acaba (`--uma-largada`); tomada 2 = o código exato da volta de 37,7 s (88ccb3e + `v_reta` 0,75 + `roda_fora_max` 0,7) numa cópia em `~/Robocar-segura`. A tomada 1 da D-095 sai. 2 testes novos (262).
 ### Alterado (05/12/2026, D-095: tomada 1 pelos dados do U)
