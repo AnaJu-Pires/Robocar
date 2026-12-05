@@ -1271,3 +1271,15 @@ só vale depois de 120 quadros (ao abrir, a média ainda não tinha assentado e 
 **Consequências:** se ficar brusco nas curvas ou sair na entrada delas, volte `severidade_max` 0,5; se ziguezaguear na
 reta, volte `v_reta` 0,7. O código da volta de 21:30 é o cc03600.
 
+### D-090 — Velocidade, passo 3 (volta mais rápida de 04/12)
+*05/12/2026 · aceita*
+**Contexto:** três voltas com o código d1cc102 (passo 2 da D-089), todas até o box: "os 3 deram certo, o robô foi até o
+final da pista" (equipe). `20261204_213535.csv` (passo 2): box em 38,8 s, 2174 cm. `20261204_213808.csv` (passo 2 +
+`v_min` 0,30): 38,7 s, 2182 cm. `20261204_214002.csv` (passo 3: `v_max` 0,65, `severidade_max` 0,7, `reta_sev` 0,2,
+`v_reta` 0,9, `roda_fora_max` 0,8, por `--ajuste`): **35,0 s**, 2236 cm. As três a 60 fps (16,4–16,5 ms entre quadros), 5
+buscas cada, bateria 11,7–11,6 V. Evolução do dia: 49,5 s (20:58, código antigo) → 44,8 s (passo 1) → 38,8 s → 35,0 s.
+**Decisão:** o passo 3 vai para o `config.json` (`v_min` continua 0,26): é o código de partida dos testes de 05/12,
+salvo também na branch `claude/backup-volta-2140`. Dois testes antigos usavam um erro de 0,6 como "curva no máximo"
+(com `severidade_max` 0,7 já não é): premissas ajustadas, sem mudar o que verificam (245 testes).
+**Consequências:** a primeira volta de 05/12 é com este código, sem `--ajuste`, para comparar com os 35,0 s.
+

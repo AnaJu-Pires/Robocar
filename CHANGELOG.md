@@ -3,6 +3,8 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Alterado (05/12/2026, D-090: velocidade, passo 3)
+- `config.json`: `controle.v_max` 0,65, `severidade_max` 0,7, `reta_sev` 0,2, `v_reta` 0,9, `roda_fora_max` 0,8: a volta mais rápida de 04/12 (box em 35,0 s, contra 49,5 s às 20:58). Cópia na branch `claude/backup-volta-2140`. Premissas de 2 testes ajustadas (245).
 ### Alterado (05/12/2026, D-089: velocidade, passo 2)
 - `config.json`: `controle.v_max` 0,6, `severidade_max` 0,6, `reta_sev` 0,18, `v_reta` 0,8. A volta de 21:30 com o passo 1 foi boa (box em 44,8 s, contra 49,5 s às 20:58). O aviso de Jetson lenta não dispara mais ao abrir o programa.
 ### Corrigido (05/12/2026, D-088: Jetson lenta)

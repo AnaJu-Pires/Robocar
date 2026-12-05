@@ -53,7 +53,8 @@ class TestControlador(unittest.TestCase):
 
     def test_roda_quase_parada_tambem_e_freio(self):
         # D-082 (17:39): a roda de dentro oscilava 0,000-0,012 e cada valor > 0 zerava a conta: 1,2 s travado
-        c = self._controle(roda_dentro_min=0.0, freio_dentro_max_s=0.6, roda_dentro_apos_freio=0.10, destravar_max=0.0)
+        c = self._controle(roda_dentro_min=0.0, freio_dentro_max_s=0.6, roda_dentro_apos_freio=0.10, destravar_max=0.0,
+                           severidade_max=0.4)       # os valores de 17:39 (D-089/D-090 freiam menos)
         c.iniciar(0.0)
         for k in range(40):
             t = 0.5 + 0.033 * k
@@ -270,7 +271,7 @@ class TestControlador(unittest.TestCase):
         self.assertAlmostEqual(i1["v"], min(self.cfg["controle"]["v_max"], a * 0.05), places=6)
         _, _, i2 = self.c.atualizar(det(0.0, 0.0), 2.0)
         self.assertAlmostEqual(i2["v"], self.cfg["controle"]["v_max"], places=6)
-        _, _, i3 = self.c.atualizar(det(0.0, 0.6), 2.02)          # curva: cai direto para v_min
+        _, _, i3 = self.c.atualizar(det(0.0, 0.9), 2.02)          # curva: cai direto para v_min
         self.assertAlmostEqual(i3["v"], self.cfg["controle"]["v_min"], places=6)
 
     def test_sem_limite_de_aceleracao(self):
