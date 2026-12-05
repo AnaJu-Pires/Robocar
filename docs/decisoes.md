@@ -1625,6 +1625,12 @@ código novo: perfis por `--ajuste` sobre D-097–D-105, do mais seguro ao mais 
   0,40 / 1,05 / 0,9 onde a linha nunca sumiu, e busca para a direita girando quase no lugar (`busca_roda_dentro` −0,5
   com `re_so_direita`: E 1,0 / D −0,5; para a esquerda E 0 / D 1,0, a esquerda não dá ré). Se a roda direita não der
   ré (nunca medido, sem encoder, D-095), ela fica parada e a busca é a do teste 2.
+* **Tranquilo** (reserva, se o máximo falhar): o comando do 1º round + freio do grampo (D-103, 1355–1500 a 0,45, que
+  tira a perda mais cara e a sequência de perdas depois dela) + saída para a reta longa (D-102) + `giro_max` 0,5 e, só
+  nas zonas rápidas do 1º round (onde a linha nunca sumiu), `v_max` 0,8 e roda de fora até 1,0. U, serpentina,
+  `v_reta` 0,9 e o resto da volta como no 1º round; sem busca pela memória nem âncora (acrescentar só se funcionarem no
+  teste 1). Simulação: +1,5 s seguindo a linha (−0,45 s na reta antes do grampo) e ~0,8 s sem busca no grampo:
+  ~32–33 s numa volta como as do 1º round.
 **Ficou de fora:** virar antes do U pela memória: nas 8 voltas o robô já virava no limite 0,03–0,24 s antes de perder
 a linha, e ela some pelo alto da imagem (erro 0,27–0,53), não pela borda; virar antes seria sem ver a curva, com o
 risco de achar o outro braço do U (D-095), e a busca da D-104 já continua a virada na mesma força. Aceleração acima
