@@ -11,7 +11,7 @@ JETSON := cd jetson &&
 TELA = 2>&1 | tee -i ../dados/logs/$@_$$(date +%Y%m%d_%H%M%S).txt
 MKLOGS := $(shell mkdir -p dados/logs)
 
-.PHONY: calibrar-agora decisoes alinhar distancias metricas chassi chassi-verificar chassi-cortar chassi-negativos sim-esp32 ajuda testes benchmark calibrar visao fotos gravar video carro bancada movimento bateria servico preparar-jetson diagnostico calibrar-auto config placa drc limpar
+.PHONY: competicao calibrar-agora decisoes alinhar distancias metricas chassi chassi-verificar chassi-cortar chassi-negativos sim-esp32 ajuda testes benchmark calibrar visao fotos gravar video carro bancada movimento bateria servico preparar-jetson diagnostico calibrar-auto config placa drc limpar
 
 ajuda:  ## lista os alvos
 	@echo "Alvos (make <alvo>):"
@@ -53,6 +53,14 @@ video:  ## reprocessa um video: make video VIDEO=dados/gravacoes/arquivo.avi
 
 carro:  ## modo corrida: ESP32 + sem janela + log em dados/logs/ (PORTA=/dev/ttyUSB0)
 	$(JETSON) $(PYTHON) -u seguir_linha.py --esp32 $(PORTA) --sem-janela --log $(OPCOES) $(TELA)
+
+# D-094: tomada 1 (tudo ou nada) na 1a largada; da 2a em diante, o config.json (tomada 2, segura)
+TOMADA1 = --tomada1 controle.v_reta=0.9 --tomada1 controle.giro_max=0.75 --tomada1 controle.roda_fora_max=1.0 \
+	--tomada1 controle.roda_dentro_min=-0.3 --tomada1 controle.re_so_direita=true \
+	--tomada1 controle.v_busca=0.8 --tomada1 controle.busca_v_max=1.0
+
+competicao:  ## 2 tomadas: 1a largada tudo ou nada, 2a (pelo botao) a segura do config.json (PORTA=/dev/ttyUSB0)
+	$(JETSON) $(PYTHON) -u seguir_linha.py --esp32 $(PORTA) --sem-janela --log --fotos 0.5 $(TOMADA1) $(OPCOES) $(TELA)
 
 sim-esp32:  ## simula o firmware da ESP32 no PC e testa com o codigo da Jetson (g++)
 	bash firmware/simulacao/compilar.sh

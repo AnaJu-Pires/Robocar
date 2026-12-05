@@ -3,6 +3,8 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Adicionado (05/12/2026, D-094: duas tomadas)
+- `make competicao`: a 1ª largada é a tomada 1, "tudo ou nada" (`--tomada1`: velocidades da volta de 35,0 s, roda de fora até 1,0 e roda direita dando ré até −0,3 na curva fechada, busca forte); da 2ª largada em diante (botão de novo), a tomada 2, segura: o `config.json`, que volta à volta de 37,7 s (`v_reta` 0,75, `roda_fora_max` 0,7). Opção nova `controle.re_so_direita`. Backup do código da volta de 37,7 s na branch `claude/backup-volta-3770`. 6 testes novos (259).
 ### Alterado (05/12/2026, D-093: curva fechada vista antes)
 - `config.json` volta ao passo 3 de 04/12 (`v_reta` 0,9, `roda_fora_max` 0,8, freio da roda de fora desligado). Opção nova, desligada: `visao.antecipa_de` (testar com 0,25) segue a linha acima da área analisada e `controle.antecipa_peso` (testar com 1,0) freia quando ela já está fora do meio lá em cima; o rumo não muda. Coluna `antecipa` no log e na tela. 5 testes novos (253).
 ### Alterado (05/12/2026, D-092: freio da roda de fora)

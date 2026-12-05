@@ -1349,3 +1349,26 @@ novos (253).
 **Consequências:** curvas suaves também ficam um pouco mais lentas (a linha sai da faixa de cima pelo lado e vale ±1);
 se a volta ficar lenta demais, `antecipa_peso` menor (0,6) só freia de verdade quando a linha sai pelo lado. Se o robô
 frear em reta, olhar a coluna `antecipa` no log.
+
+### D-094 — Duas tomadas pelo botão: tudo ou nada, depois a segura
+*05/12/2026 · aceita*
+**Contexto:** na competição a equipe tem 2 tomadas e não pode mudar o código na hora. A volta segura de hoje é a de
+37,7 s (88ccb3e com `v_reta` 0,75 e `roda_fora_max` 0,7; o commit f55c1d2 tem esse config, cópia na branch
+`claude/backup-volta-3770`). O U fechado para a direita do fim da reta longa fez o robô perder a linha em todas as
+voltas (06_testes, competição 19–32): ele só entra na área analisada ~0,1 s antes de sair pela borda, com o comando já
+no giro máximo (E 0,80 / D 0,00). Nem 60 fps (medido: 59,6 fps, 8 ms), nem a antecipação (D-093), nem a busca só
+do lado do giro (`busca_borda_s` 1,0) resolveram. A equipe: "exagere nas curvas, desacelere a roda de dentro e
+acelere a de fora"; "a curva ainda tá passando, se fechar mais chega lá". O melhor tempo dos outros carros: 28 s.
+**Decisão:** `seguir_linha.py --tomada1 SECAO.CHAVE=VALOR` (repetível) vale só na 1ª largada; da 2ª em diante
+(botão de novo) vale o `config.json` (+ `--ajuste`), com controle e visão novos. `make competicao` liga isso com a
+tomada 1 "tudo ou nada": `v_reta` 0,9 (velocidades da volta de 35,0 s), `giro_max` 0,75, `roda_fora_max` 1,0 (a de
+fora vai a 1,0 na curva fechada), `roda_dentro_min` −0,3 com `re_so_direita` (opção nova: a roda de dentro dá ré
+até −0,3, só a direita; numa curva para a esquerda a esquerda continua em 0, freio, porque não dá ré: D-066), e a
+busca começa forte (`v_busca` 0,8, `busca_v_max` 1,0: antes a roda de fora caía de 0,8 para 0,40 bem quando a
+linha sumia no U). O `config.json` volta à tomada 2 (37,7 s). Retas e curvas leves não mudam na tomada 1: só o
+limite da curva fechada. Na simulação (simlat com um U de raio 9 cm depois de uma reta de 2,5 m): linha perdida por
+14 quadros contra 22, sem ziguezague. 6 testes novos (259).
+**Consequências:** a tomada 1 nunca foi à pista com a ré da roda direita (a direita não tem encoder: não se sabe se
+ela dá ré de verdade). Se o robô for dado à largada sem querer (teste antes da prova), a próxima largada já é a
+tomada 2: reinicie o programa para voltar à tomada 1. 28 s não é realista com este robô hoje: a volta mais rápida
+foi 35,0 s, com ~100 cm/s nas retas, e o U já se perde nessa velocidade.
