@@ -1500,3 +1500,21 @@ nisso. Perfil otimista por `--ajuste`: `roda_fora_max` 1,0 e `giro_max` 0,5 (vir
 **Consequências:** rodando o controle sobre os logs de 09:40 e 12:20, a média das rodas sobe 14–16 % fora do U e
 1 % no U. Se a linha segurar como antes, a volta de 32,8 s iria a ~29 s; mais rápido, a câmera vê a curva mais tarde
 em distância e o robô pode perder a linha mais vezes. 1 teste novo (273).
+
+### D-101 — 2º round: mais rápido onde a linha nunca sumiu (pista conhecida)
+*05/12/2026 · proposta (branch `claude/volta-rapida`; não foi à pista)*
+**Contexto:** 1º round da competição com 356112a: 34,7 e 35,3 s (D-097). A equipe quer baixar ~8 s no 2º round, com
+o código "enviesado" pela pista. Nas voltas boas de hoje a linha nunca sumiu de 0 a 780 cm nem de 1600 a 2280 cm; as
+perdas ficam no U (977–1009 cm, entrada a 63–74 cm/s com a zona lenta, busca de ~0,7 s), na serpentina (1095–1300), no
+grampo depois da reta (1424–1467) e logo depois dele (1526–1643). A virada no limite (de fora no teto, de dentro em 0)
+é ~40 % do tempo seguindo (D-100).
+**Decisão:** cada zona de `zonas_rapidas` aceita, opcionais, `v_max` e `roda_fora_max` da zona:
+`[de, ate, v_min, severidade_max, v_max, roda_fora_max]`. Perfil "acelere mesmo" por `--ajuste`: o da D-100 (de fora
+até 1,0 e `giro_max` 0,5 fora do U, `v_max` 0,75, `severidade_max` 0,8, `v_reta` 1,0, U com a de fora em 0,8 e a zona
+lenta a 0,40 como antes, `box_cheio_cm` 13) e, nos trechos sem perdas, `[0, 280, 0,36, 0,95, 0,85]`,
+`[420, 680, 0,36, 0,95, 0,85]`, `[1600, 2100, 0,40, 1,05, 0,9]`. Perfil do meio: tudo como no 1º round, mais
+`giro_max` 0,5 e as mesmas zonas com `roda_fora_max` 1,0 só nelas.
+**Consequências:** rodando o controle sobre o log do 1º round e da volta de 32,8 s, a média das rodas sobe 13–31 % fora
+do U (1 % no U): ~5 s a menos se a linha segurar como antes (~3 s no perfil do meio). 8 s pediria ~35 % mais rápido em
+todo lugar, inclusive no U e na serpentina, onde o robô já perde a linha: não é realista com este robô hoje. Mais
+rápido, ele vê cada curva mais tarde em distância e deve perder a linha mais vezes. 1 teste novo (274).

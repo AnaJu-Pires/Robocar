@@ -3,6 +3,8 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Adicionado (05/12/2026, D-101: 2º round)
+- `controle.zonas_rapidas` aceita, opcionais, `v_max` e `roda_fora_max` da zona (`[de, ate, v_min, severidade_max, v_max, roda_fora_max]`): mais rápido só nos trechos onde a linha nunca sumiu. Perfis "acelere mesmo" e "do meio" para o 2º round em `docs/decisoes.md`. 1º round: 34,7 e 35,3 s. 1 teste novo (274).
 ### Adicionado (05/12/2026, D-100: volta mais rápida)
 - Opção `controle.zona_lenta_fora_max` (desligada; branch `claude/volta-rapida`): teto da roda de fora no trecho lento do U. Perfil otimista por `--ajuste`: roda de fora até 1,0 e `giro_max` 0,5 fora do U (na volta de 32,8 s o robô passou 12,3 s virando no limite com a de fora em 0,8), `v_max` 0,75, `severidade_max` 0,8, `v_reta` 1,0, `box_cheio_cm` 13. A D-099 testada às 12:49 custou ~4 ms por quadro na Jetson e fica desligada. 1 teste novo (273).
 ### Adicionado (05/12/2026, D-099: olha mais alto quanto mais rápido)
