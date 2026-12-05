@@ -3,6 +3,8 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Adicionado (05/12/2026, D-104/D-105: busca pela memória e encoder acertado no U)
+- Opções `controle.buscas_memoria` / `busca_memoria_v` (desligadas): onde a linha sempre some, girando para o lado de sempre (com a imagem concordando), a roda de fora da busca fica na velocidade da virada desde o início, em vez de cair para `v_busca` 0,40 e subir na rampa. Opção `controle.ancora_busca` (desligada): na 1ª busca na janela do U, a distância passa a valer a posição medida (985 cm); coluna `dist_pista` no log. 4 testes novos (280).
 ### Adicionado (05/12/2026, D-103: trecho lento no grampo)
 - Opção `controle.zonas_lentas` (`[[de, ate, v], ...]`, desligada): outros trechos lentos pela distância do encoder, como a zona lenta do U. Perfil do 2º round: 0,45 de 1355 a 1500 cm, no grampo do fim da reta, onde a linha sumiu em 7 de 8 voltas chegando a ~90–130 cm/s e não sumiu a ~73 cm/s. Tabela do perfil por trechos em `docs/decisoes.md`. 1 teste novo (276).
 ### Adicionado (05/12/2026, D-102: saída de curva para reta)

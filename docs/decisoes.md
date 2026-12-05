@@ -1579,3 +1579,34 @@ detecções gravadas de 5 voltas de hoje (09:40, 12:12, 12:20 e 1º round) e com
 não sabe se a linha segura mais rápido.
 Também `giro_max` 0,5 (a virada no limite chega a 1,0 / 0 só onde a de fora vai a 1,0) e `box_cheio_cm` 14 como no
 1º round. De 34,7 s, ~30–31 s se tudo segurar.
+
+### D-104 — Busca pela memória: gira forte para o lado de sempre (pista conhecida)
+*05/12/2026 · proposta (branch `claude/volta-rapida`; não foi à pista)*
+**Contexto:** nas 8 voltas de hoje a linha sumiu sempre nos mesmos pontos e para o mesmo lado (distância acertada no U,
+D-105): U 985 (direita, 0,62–0,77 s), serpentina 1103–1133 (esquerda, 0,20–0,47 s) e 1206–1227 (direita, ~0,6 s),
+grampo 1432–1463 (direita, 0,45–0,68 s), depois dele 1526–1541 (esquerda), 1554–1598 (direita) e 1651–1691
+(esquerda), 0,45–1,0 s cada. Foram 3,2 e 5,0 s de busca nas voltas do 1º round. Nessas perdas o robô virava no limite
+(de fora 0,8, de dentro 0) e a busca *diminuía* o giro: a de fora caía para `v_busca` 0,40 e só voltava a ~0,75 em
+~0,5 s pela rampa. No U ele girou 45 cm de encoder em 0,65 s (~69 cm/s); virando no limite a de fora anda ~115 cm/s.
+**Decisão:** opções `controle.buscas_memoria` (`[[de, ate, lado], ...]`, lado 1 = direita, −1 = esquerda) e
+`busca_memoria_v` (0 = desligada). Se a busca começa num desses trechos e a imagem manda girar para o mesmo lado, a de
+fora fica em `busca_memoria_v` desde o início; se a imagem discordar, ou depois de inverter o lado
+(`busca_inverter_s`), é a busca de sempre. O resto da busca (lado da borda, readquirir) não muda. Trechos do 2º round:
+`[[950,1040,1],[1085,1160,-1],[1185,1290,1],[1415,1490,1],[1505,1547,-1],[1548,1610,1],[1630,1700,-1]]`, 0,8.
+**Consequências:** rodando o controle sobre os logs de hoje, todas as perdas depois do U caem num trecho, do lado
+certo; nas duas em que a imagem discordou (12:08) ficou a busca de sempre. O ângulo a girar é o mesmo; girando a 0,8
+desde o início, cada busca deve durar ~40 % menos: ~1–1,3 s por volta na 1ª volta do 1º round. Girando mais rápido, a
+linha pode passar da borda da imagem antes de ser vista (a ~115 cm/s são ~8° por quadro). 2 testes novos (278).
+
+### D-105 — Encoder acertado no U (pista conhecida)
+*05/12/2026 · proposta (branch `claude/volta-rapida`; não foi à pista)*
+**Contexto:** o encoder soma a roda que mais andou, inclusive girando no lugar: as buscas somam distância sem o robô
+andar. Até o U ele erra pouco (perda do U em 977–991 cm nas voltas boas de hoje; 1009 às 12:49); depois, ±30 cm no box.
+O pivô do grampo ficou entre 1406 e 1473 cm do encoder; contando a partir da perda do U (985), entre 1442 e 1449 em 7
+das 8 voltas (1414 às 12:12, com buscas curtas na serpentina).
+**Decisão:** opção `controle.ancora_busca` (`[de, ate, cm]`; [] = desligada): na 1ª busca com a distância nessa janela,
+ela passa a valer `cm` (as distâncias guardadas andam junto; uma vez por largada). Coluna `dist_pista` no log (a
+`dist_cm` continua a do encoder). 2º round: `[950, 1040, 985]`.
+**Consequências:** as zonas depois do U (grampo, saída para a reta longa, buscas da D-104) passam a errar ~±10 cm em vez
+de ~±30: dá para frear mais perto do grampo. Se a 1ª busca da janela não for o U (uma perda antes dele a partir de 950
+cm), a volta toda depois fica deslocada; hoje a 1ª perda nessa janela sempre foi o U. 2 testes novos (280).
