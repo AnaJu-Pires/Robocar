@@ -1283,3 +1283,27 @@ salvo também na branch `claude/backup-volta-2140`. Dois testes antigos usavam u
 (com `severidade_max` 0,7 já não é): premissas ajustadas, sem mudar o que verificam (245 testes).
 **Consequências:** a primeira volta de 05/12 é com este código, sem `--ajuste`, para comparar com os 35,0 s.
 
+### D-091 — Curva fechada no fim da reta longa: reta mais lenta e freio da roda de fora (opcional)
+*05/12/2026 · aceita*
+**Contexto:** 05/12 cedo, bateria cheia (12,2–12,4 V), código 88ccb3e/3528bee (passo 3). A Jetson ligou sem internet
+e o relógio voltou para 04/12 ~21:43: os logs de hoje têm nomes de 04/12 21:46–21:50 (o `puxar` e o `make decisoes`
+pegaram o arquivo errado até o relógio ser acertado). `20261204_215023.csv` (sem `--ajuste`, 2 largadas): no fim da
+reta longa (~930–970 cm, reta confirmada, encoder ~100 cm/s), a curva fechada para a direita aparece na faixa de longe
+~0,1 s antes de a linha sair pela borda (fotos 0035, 0094); a busca girou ~0,75 s em volta da roda direita freada
+(encoder +60 cm) e pegou outro trecho da pista, no sentido contrário (fotos 0038, 0097). `20261204_214604.csv`
+(`v_reta` 0,8): o mesmo, a 89 cm/s. `20261204_214747.csv` (`v_reta` 0,75 + `roda_fora_max` 0,7): volta completa,
+box em 37,7 s, 2219 cm; mas perdeu a linha na mesma curva (83 cm/s, 0,92 s de busca) e em mais 3 saídas de reta (até
+99 cm/s), e a busca acertou. A curva fazia o robô perder a linha em todas as voltas de 04/12, até com o código antigo
+(68–80 cm/s, buscas de ~0,5 s): o que muda com a velocidade é o embalo depois de perder a linha. Não é a bateria: a
+velocidade nessa curva foi a mesma de 04/12 (97–100 contra 99 cm/s). A roda esquerda não dá ré, então a busca não gira
+no lugar. Com a de dentro freada, a roda de fora a 0,7–0,8 continua empurrando o robô.
+**Decisão:** o `config.json` passa ao teste que completou: `v_reta` 0,75, `roda_fora_max` 0,7 (resto do passo 3).
+Opção nova, desligada (`controle.fora_saida_reta_s` 0; testar com 0,5 por `--ajuste`): até `fora_saida_reta_s`
+depois da última reta confirmada, virando forte (roda de dentro freada), a roda de fora fica em no máximo
+`fora_saida_reta_max` 0,45: as duas rodas abaixo da velocidade real freiam o robô. Repetindo os logs, ela age só nas
+saídas de reta com curva fechada (925–963, 1163–1186, 1403–1423 cm: onde o robô perdeu a linha) e mais 3–4 pontos,
+~100 quadros por volta (~1,7 s). 2 testes novos; premissa de 1 teste ajustada (`v_reta` 0,75 com `v_max` 0,65). 247 testes.
+**Consequências:** testar a opção na pista: se a busca nessas curvas ficar curta ou sumir, ela vai para o
+`config.json` e dá para voltar a `v_reta` 0,9. Depois de ligar a Jetson sem internet, acertar o relógio antes de
+rodar (senão os arquivos novos ficam com nome e data mais antigos que os de ontem).
+

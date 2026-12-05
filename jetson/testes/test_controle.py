@@ -787,7 +787,7 @@ class TestVelocidadePelaPista(unittest.TestCase):
         self.assertLessEqual(info["v"], self.cc["v_max"] + 1e-9)
         esq, dir_, info = self.passo(det(0.02, 0.03), 60)
         self.assertTrue(self.c.reta)
-        self.assertGreater(info["v"], self.cc["v_max"] + 0.1)
+        self.assertGreater(info["v"], self.cc["v_max"] + 0.05)   # D-091: v_reta 0,75 com v_max 0,65
         self.assertGreater(min(esq, dir_), self.cc["v_max"], "as duas rodas acima de v_max")
 
     def test_so_a_faixa_de_perto_nao_confirma_reta(self):
@@ -887,6 +887,39 @@ class TestRitmoDeQuadros(unittest.TestCase):
         c, _ = self.rodar(1 / 60.0, det(0.0, 0.0))
         c.atualizar(det(0.0, 0.0), c.t_quadro + 2.0)              # parado 2 s (pausa): nao e quadro lento
         self.assertAlmostEqual(c.fator_quadro(), 1.0)
+
+
+class TestFreioDaRodaDeFora(unittest.TestCase):
+    """D-091 (05/12 cedo): saindo rapido da reta longa para a curva fechada, a roda de fora a 0,7-0,8 mantinha o
+    embalo (~100 cm/s), o robo passava da curva e a busca pegava outro trecho da pista."""
+
+    def rodar(self, depois_s, **aj):
+        cfg = configuracao.carregar_config(ajustes={"controle": dict({"quadro_ref_s": 0.0}, **aj)})
+        c = controle.Controlador(cfg["controle"], cfg["parada"])
+        c.iniciar(0.0)
+        t = 0.0
+        for _ in range(90):                         # reta confirmada
+            t += 1 / 60.0
+            c.atualizar(det(0.01, 0.0), t)
+        self.assertTrue(c.reta)
+        for _ in range(int(depois_s * 60)):         # trecho sem reta, antes da curva
+            t += 1 / 60.0
+            c.atualizar(det(0.12, 0.25), t)
+        for _ in range(3):                          # a curva fechada para a direita aparece
+            t += 1 / 60.0
+            esq, dir_, info = c.atualizar(det(0.4, 0.66), t)
+        return esq, dir_
+
+    def test_logo_depois_da_reta_a_roda_de_fora_freia(self):
+        esq, dir_ = self.rodar(0.1)
+        self.assertGreater(esq, 0.6)                # sem a D-091: de fora a 0,7-0,8
+        esq, dir_ = self.rodar(0.1, fora_saida_reta_s=0.5, fora_saida_reta_max=0.45)
+        self.assertLessEqual(esq, 0.45 + 1e-9)
+        self.assertLessEqual(dir_, controle.FREADA)  # a de dentro continua freada: gira para a direita
+
+    def test_longe_da_reta_nao_muda(self):
+        esq, _ = self.rodar(1.0, fora_saida_reta_s=0.5, fora_saida_reta_max=0.45)
+        self.assertGreater(esq, 0.6)
 
 
 class TestCruzamentosComContinuacao(unittest.TestCase):

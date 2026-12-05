@@ -77,6 +77,7 @@ jetson/
 * **Box preto preenchido** (pista de linha preta, `visao.box_escuro_rel`): medido numa máscara de preto absoluto, porque o limiar local só vê a borda dele; ponto de linha junto da mancha é a borda do box ([D-085](decisoes.md)).
 * **Trava num degrau** (`controle.destravar_tranco_s`): mandando virar, com a força extra no máximo e a imagem parada, o destravar não desiste e dá trancos curtos com as duas rodas a 1,0 ([D-085](decisoes.md)).
 * **Jetson lenta** (`controle.quadro_ref_s`): com o intervalo médio entre quadros acima de 0,0185 s (menos de ~54 fps), a correção e a velocidade acima de `v_min` encolhem na proporção (até ×0,5); a tela mostra "LENTA ×…" e o terminal avisa a cada 5 s. O `make diagnostico` grava os processos que mais usam CPU ([D-088](decisoes.md)).
+* **Freio da roda de fora na saída da reta** (`controle.fora_saida_reta_s`, desligado no `config.json`): até 0,5 s depois da última reta confirmada, virando forte (roda de dentro freada), a roda de fora fica em no máximo `fora_saida_reta_max` 0,45, para o robô perder o embalo antes da curva fechada ([D-091](decisoes.md)).
 * A ESP32 recebe esquerda e direita trocadas quando `esp32.trocar_motores` = true (motores nos conectores trocados; conferir com `make movimento OPCOES="--armar --lados"`, [D-045](decisoes.md)).
 * Ao parar (PARADO), a Jetson ainda manda motores em zero por `parada.freio_s` (a ESP32 armada com zero = freio) e só então desarma; desarmada, a roda fica solta.
 * Marca do box (opcional): parada após `tempo_minimo_s` e `frames_confirmacao` quadros seguidos.

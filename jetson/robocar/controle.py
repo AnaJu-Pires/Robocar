@@ -135,6 +135,7 @@ class Controlador(object):
         self.sev_pico = 0.0     # severidade que vale para a velocidade (segura o pico e cai aos poucos)
         self.t_sev = None
         self.reta = False       # reta confirmada no ultimo quadro (log/testes)
+        self.t_reta_ult = None  # ultimo quadro com reta confirmada (D-091: freio da roda de fora)
         self.t_cruz = None      # ultimo instante em que viu um cruzamento com a linha continuando acima (D-071)
         self.avanco_cruz = False   # o AVANCANDO atual comecou logo depois de ver esse cruzamento
         self.hist_erros = []    # |erro| e |erro_longe| dos ultimos quadros seguindo (cruzamento x curva)
@@ -356,6 +357,8 @@ class Controlador(object):
         self.t_sev = t
         topo = c["v_max"]
         self.reta = self._reta_confirmada(det, t, severidade)
+        if self.reta:
+            self.t_reta_ult = t
         if self.reta and c.get("v_reta", 0.0) > topo:
             topo = c["v_reta"]
         fq = self.fator_quadro()
@@ -395,6 +398,14 @@ class Controlador(object):
         # fechadas contra 0,49 na reta: "acelera na curva e desacelera na reta". A de fora nunca passa disso
         # na reta confirmada a correcao e pequena e precisa de espaco acima de v_reta para os dois lados (D-072)
         fora_max = 1.0 if self.reta else c.get("roda_fora_max", 1.0)
+        # D-091 (05/12 cedo): no fim da reta longa (~90-100 cm/s) a curva fechada aparece ~0,1 s antes de a linha
+        # sair pela borda. Virando forte (roda de dentro freada) com a de fora a 0,7-0,8 o robo nao perde o embalo,
+        # passa da curva e a busca gira ~60 cm e pode pegar outro trecho. Logo depois de uma reta, nessa virada, a de
+        # fora fica em fora_saida_reta_max: as duas rodas abaixo da velocidade real freiam o robo
+        saida = c.get("fora_saida_reta_s", 0.0)
+        if (saida > 0 and not self.reta and self.t_reta_ult is not None and t - self.t_reta_ult <= saida
+                and min(esq, dir_) <= FREADA):
+            fora_max = min(fora_max, c.get("fora_saida_reta_max", fora_max))
         if esq > fora_max:
             esq = fora_max
         if dir_ > fora_max:

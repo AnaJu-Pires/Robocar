@@ -58,7 +58,7 @@ CASA = {"visao": {"linha_clara": False, "limiar_modo": "local", "box_cheio_area_
                      "giro_pela_velocidade": False, "busca_inverter_s": 0.0,
                      "tempo_busca_s": 1.5, "freio_dentro_max_s": 0.0, "busca_borda_s": 0.0,
                      "frente_corta_de": 0.0, "readquirir_uma_faixa_quadros": 0,
-                     "destravar_tranco_s": 0.0, "box_cheio_cm": 25.0, "quadro_ref_s": 0.0}}
+                     "destravar_tranco_s": 0.0, "box_cheio_cm": 25.0, "quadro_ref_s": 0.0, "fora_saida_reta_s": 0.0}}
 
 
 def ajustes_casa(**extra):
