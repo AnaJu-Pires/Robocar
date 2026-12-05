@@ -195,6 +195,9 @@ PADRAO = {
         "destravar_imagem_var": 0.04, #   0 = desligado; pista de 18:22: 0,15 s
         "fora_saida_reta_s": 0.0,     # D-091: ate isso depois da ultima reta confirmada, virando forte (roda de dentro
         "fora_saida_reta_max": 0.45,  #   freada), a roda de fora fica ate fora_saida_reta_max (freia o embalo). 0 = nao
+        "zona_lenta_v": 0.0,          # D-096: de zona_lenta_de a zona_lenta_ate cm desde a largada (encoder), velocidade
+        "zona_lenta_de": 0.0,         #   no maximo zona_lenta_v (pista conhecida: antes do U do fim da reta longa).
+        "zona_lenta_ate": 0.0,        #   0 = desligado
         "re_so_direita": False,       # D-094: roda_dentro_min/busca_roda_dentro < 0 (re) so na roda direita
         "antecipa_peso": 0.0,         # D-093: |antecipa| da visao x isso entra na severidade (so freia; 0 = nao)
         "fora_saida_cm_s": 0.0,       # D-092: tambem depois de andar quase reto acima disso pelo encoder (cm/s). 0 = nao

@@ -368,6 +368,13 @@ class Controlador(object):
             self.t_reta_ult = t
         if self.reta and c.get("v_reta", 0.0) > topo:
             topo = c["v_reta"]
+        # D-096 (tomada 1, pista conhecida): de zona_lenta_de a zona_lenta_ate cm desde a largada (encoder), no maximo
+        # zona_lenta_v. No U do fim da reta longa (907-973 cm em 12 voltas) a busca acertou 6 de 6 ate ~83 cm/s e errou 6
+        # de 7 acima de ~89: so ali o robo chega devagar, e o resto da volta fica como a de 35,0 s
+        zv = c.get("zona_lenta_v", 0.0)
+        if zv > 0 and self.dist is not None and c.get("zona_lenta_de", 0.0) <= self.dist <= c.get("zona_lenta_ate", 0.0):
+            topo = min(topo, max(zv, c["v_min"]))
+            info["zona_lenta"] = True
         fq = self.fator_quadro()
         topo = c["v_min"] + (topo - c["v_min"]) * fq     # D-088: Jetson lenta, menos velocidade acima de v_min
         v = topo - (topo - c["v_min"]) * min(1.0, self.sev_pico / c["severidade_max"])

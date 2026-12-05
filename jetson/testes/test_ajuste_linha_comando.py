@@ -53,5 +53,11 @@ class TestDuasTomadas(unittest.TestCase):
             self._carregar("--tomada1", "controle.giromax=0.75")
 
 
+    def test_uma_largada(self):
+        args = seguir_linha.argumentos(["--uma-largada"])
+        self.assertTrue(args.uma_largada)
+        self.assertFalse(seguir_linha.argumentos([]).uma_largada)
+
+
 if __name__ == "__main__":
     unittest.main()

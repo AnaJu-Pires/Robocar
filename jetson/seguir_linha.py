@@ -52,6 +52,8 @@ def argumentos(argv=None):
     ap.add_argument("--mostrar-config", action="store_true", help="mostra os parametros efetivos e sai")
     ap.add_argument("--ajuste", action="append", default=[], metavar="SECAO.CHAVE=VALOR",
                     help="muda um parametro so nesta execucao, ex.: --ajuste controle.v_max=0.5 (pode repetir)")
+    ap.add_argument("--uma-largada", action="store_true",
+                    help="D-096: termina o programa quando a 1a largada acaba (parou/desarmou): make competicao")
     ap.add_argument("--tomada1", action="append", default=[], metavar="SECAO.CHAVE=VALOR",
                     help="D-094: vale so na 1a largada (tomada 1); da 2a em diante, o config sem isso (pode repetir)")
     return ap.parse_args(argv)
@@ -320,6 +322,9 @@ def main():
                 elif armado_ant and not armado:
                     ctrl.aguardar()
                     print(">>> DESARMADO (%s)" % protocolo.NOMES_ESTADO.get(tel["estado"] if tel else -1, "?"))
+                    if args.uma_largada and largada >= 1:     # D-096: acabou a tomada 1; o make competicao segue
+                        print(">>> FIM DA TOMADA 1: fechando este programa")
+                        break
                 armado_ant = armado
 
             dist_cm = odometro.atualizar(tel)

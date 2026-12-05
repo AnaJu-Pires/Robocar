@@ -1157,3 +1157,25 @@ class TestReSoNaDireita(unittest.TestCase):
             esq, dir_, _ = c.atualizar(det(0.45, 0.65), t)
         self.assertLessEqual(esq, 0.45 + 1e-9)
         self.assertLess(dir_, -0.1)
+
+
+class TestZonaLenta(unittest.TestCase):
+    """D-096 (tomada 1, pista conhecida): antes do U do fim da reta longa, velocidade no maximo zona_lenta_v."""
+
+    def v_em(self, dist, **aj):
+        cfg = configuracao.carregar_config(ajustes={"controle": dict({"quadro_ref_s": 0.0, "v_reta": 0.9}, **aj)})
+        c = controle.Controlador(cfg["controle"], cfg["parada"])
+        c.iniciar(0.0)
+        t = 0.0
+        for _ in range(90):                         # reta confirmada
+            t += 1 / 60.0
+            _, _, info = c.atualizar(det(0.0, 0.0), t, dist)
+        return info["v"]
+
+    def test_so_dentro_da_zona(self):
+        z = dict(zona_lenta_v=0.4, zona_lenta_de=780, zona_lenta_ate=1060)
+        self.assertGreater(self.v_em(700, **z), 0.85)            # reta antes: v_reta
+        self.assertAlmostEqual(self.v_em(900, **z), 0.4, places=6)
+        self.assertGreater(self.v_em(1100, **z), 0.85)
+        self.assertGreater(self.v_em(900), 0.85)                 # desligada: nada muda
+        self.assertGreater(self.v_em(None, **z), 0.85)           # sem encoder: nada muda
