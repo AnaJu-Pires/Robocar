@@ -389,10 +389,16 @@ class Controlador(object):
         # D-097 (tomada 1, pista conhecida): nos trechos de curvas onde a linha nunca sumiu nas voltas boas, curva mais
         # rapida: v_min e severidade_max maiores (na curva no limite nada muda: a roda de fora ja esta em roda_fora_max)
         # Cada zona: [de, ate] (valores zona_rapida_*) ou [de, ate, v_min, severidade_max] (valores dela)
+        # D-101 (2o round, pista conhecida): opcionais [.., v_max, roda_fora_max] da zona: velocidade fora da reta e
+        # teto da roda de fora (a virada no limite) maiores so nos trechos onde a linha nunca sumiu
         for z in (c.get("zonas_rapidas", []) if self.dist is not None else []):
             if z[0] <= self.dist <= z[1]:
                 v_min = max(v_min, z[2] if len(z) > 2 else c.get("zona_rapida_v_min", 0.0))
                 sev_max = max(sev_max, z[3] if len(z) > 3 else c.get("zona_rapida_sev_max", 0.0))
+                if len(z) > 4:
+                    topo = max(topo, z[4])
+                if len(z) > 5:
+                    info["zona_fora_max"] = z[5]
                 info["zona_rapida"] = True
                 break
         zv = c.get("zona_lenta_v", 0.0)
@@ -449,7 +455,7 @@ class Controlador(object):
         # 05/12 (pista oficial): o que faltava a roda de dentro ia para a de fora, que chegava a 0,86 nas curvas
         # fechadas contra 0,49 na reta: "acelera na curva e desacelera na reta". A de fora nunca passa disso
         # na reta confirmada a correcao e pequena e precisa de espaco acima de v_reta para os dois lados (D-072)
-        fora_max = 1.0 if self.reta else c.get("roda_fora_max", 1.0)
+        fora_max = 1.0 if self.reta else info.get("zona_fora_max", c.get("roda_fora_max", 1.0))
         # D-091 (05/12 cedo): no fim da reta longa (~90-100 cm/s) a curva fechada aparece ~0,1 s antes de a linha
         # sair pela borda. Virando forte (roda de dentro freada) com a de fora a 0,7-0,8 o robo nao perde o embalo,
         # passa da curva e a busca gira ~60 cm e pode pegar outro trecho. Logo depois de uma reta, nessa virada, a de

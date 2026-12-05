@@ -1270,6 +1270,27 @@ class TestZonaLenta(unittest.TestCase):
         self.assertGreater(self.v_em(900), 0.85)                 # desligada: nada muda
         self.assertGreater(self.v_em(None, **z), 0.85)           # sem encoder: nada muda
 
+    def test_zona_rapida_com_v_max_e_roda_de_fora(self):
+        # D-101: [de, ate, v_min, severidade_max, v_max, roda_fora_max]: so na zona, mais rapido e virada no limite maior
+        def rodar(dist, erro):
+            a = {"quadro_ref_s": 0.0, "v_max": 0.65, "v_reta": 0.0, "roda_fora_max": 0.8, "giro_max": 0.5,
+                 "roda_dentro_min": 0.0,
+                 "freio_dentro_max_s": 0.0, "acel_max": 0.0, "sev_decai": 0.0, "prever_s": 0.0,
+                 "zonas_rapidas": [[0, 500, 0.26, 0.7, 0.85, 1.0]]}
+            cfg = configuracao.carregar_config(ajustes={"controle": a})
+            c = controle.Controlador(cfg["controle"], cfg["parada"])
+            c.iniciar(0.0)
+            t = 0.0
+            for _ in range(30):
+                t += 1 / 60.0
+                esq, dir_, info = c.atualizar(det(erro, erro), t, dist)
+            return round(esq, 6), round(dir_, 6), info["v"]
+        self.assertAlmostEqual(rodar(300, 0.0)[2], 0.85)               # quase reta: v_max da zona
+        self.assertAlmostEqual(rodar(700, 0.0)[2], 0.65)
+        self.assertEqual(rodar(300, 0.9)[:2], (1.0, 0.0))              # virada no limite: teto da zona
+        self.assertEqual(rodar(700, 0.9)[:2], (0.8, 0.0))
+        self.assertEqual(rodar(None, 0.9)[:2], (0.8, 0.0))             # sem encoder: fora das zonas
+
     def test_roda_de_fora_no_u(self):
         # D-100: teto da roda de fora maior na volta, o de antes so no trecho lento do U
         def rodas(dist, **aj):

@@ -197,7 +197,7 @@ PADRAO = {
         "fora_saida_reta_max": 0.45,  #   freada), a roda de fora fica ate fora_saida_reta_max (freia o embalo). 0 = nao
         "zonas_rapidas": [],          # D-097: [[de, ate], ...] cm desde a largada (encoder): curvas mais rapidas, com
         "zona_rapida_v_min": 0.0,     #   v_min e severidade_max no minimo estes (pista conhecida). [] = desligado
-        "zona_rapida_sev_max": 0.0,
+        "zona_rapida_sev_max": 0.0,   #   Ou [de, ate, v_min, sev_max] e, opcionais (D-101), v_max e roda_fora_max da zona
         "zona_lenta_v": 0.0,          # D-096: de zona_lenta_de a zona_lenta_ate cm desde a largada (encoder), velocidade
         "zona_lenta_de": 0.0,         #   no maximo zona_lenta_v (pista conhecida: antes do U do fim da reta longa).
         "zona_lenta_ate": 0.0,        #   0 = desligado
