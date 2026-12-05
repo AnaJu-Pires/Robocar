@@ -154,6 +154,9 @@ class Controlador(object):
         self.box_pelo_cheio = False   # entrou no box pela mancha (box_cheio_cm) e nao pela borda (box_cm)
         self.no_box = False     # entrou no box: segue reto ate parar, sem olhar a linha
         self.dist = None        # distancia andada desde a largada (cm, encoder) ou None
+        self.dist_ajuste = 0.0  # D-105: somado ao encoder depois de acertar a posicao na ancora
+        self.ancorou = False
+        self.busca_mem = False  # D-104: esta busca e num ponto conhecido da pista, para o lado esperado
         self.d_perdeu = None
         self.t_freio = None     # D-080: desde quando a roda de dentro esta em 0 (freio) seguindo a linha
         self.t_freio_ult = None
@@ -180,7 +183,7 @@ class Controlador(object):
 
     def atualizar(self, det, t, dist_cm=None):
         """Recebe o resultado da visao (e a distancia do encoder, se houver); retorna (esquerda, direita, info)."""
-        self.dist = dist_cm
+        self.dist = None if dist_cm is None else dist_cm + self.dist_ajuste
         self.t_agora = t
         self._medir_quadro(t)
         esq, dir_, info = self._atualizar(det, t)
@@ -726,6 +729,32 @@ class Controlador(object):
         self.hist_reta = []
         self.reta = False
 
+    def _ancorar(self, info):
+        """D-105 (pista conhecida): a linha some no U sempre no mesmo lugar (977-991 cm do encoder nas voltas boas de
+        05/12). Na 1a busca com a distancia em [ancora_busca[0], ancora_busca[1]], ela passa a valer ancora_busca[2]:
+        o erro do encoder (as buscas somam distancia girando) nao se acumula na segunda metade da volta."""
+        a = self.c.get("ancora_busca", [])
+        if self.ancorou or len(a) < 3 or self.dist is None or not a[0] <= self.dist <= a[1]:
+            return
+        delta = a[2] - self.dist
+        self.ancorou = True
+        self.dist_ajuste += delta
+        self.dist = a[2]
+        for k in ("d_mov", "d_desistiu", "d_perdeu", "d_vel"):      # distancias guardadas andam junto
+            if getattr(self, k, None) is not None:
+                setattr(self, k, getattr(self, k) + delta)
+        info["ancora"] = delta
+
+    def _busca_memoria(self):
+        """D-104: a busca comecou num trecho de buscas_memoria ([de, ate, lado], lado 1 = direita, -1 = esquerda)
+        e a imagem mandou girar para o mesmo lado (se discordar, vale a imagem e a busca e a de sempre)."""
+        if self.c.get("busca_memoria_v", 0.0) <= 0 or self.dist is None:
+            return False
+        for z in self.c.get("buscas_memoria", []):
+            if z[0] <= self.dist <= z[1]:
+                return (z[2] > 0) == (self.ultimo_lado > 0)
+        return False
+
     def _buscar(self, t, info):
         if self.estado != BUSCANDO:
             self.estado = BUSCANDO
@@ -733,6 +762,8 @@ class Controlador(object):
             self.t_perdeu = t
             self.t_giro = t
             self.busca_invertida = False
+            self._ancorar(info)
+            self.busca_mem = self._busca_memoria()
         self.t_busca = t
         # D-073: 05/12, as 6 mortes por "linha perdida" das 3 sessoes foram a busca esgotando o tempo, 5 delas girando
         # para a esquerda (em volta da roda esquerda freada, que nao da re e travava o giro). Sem achar a linha em
@@ -756,6 +787,11 @@ class Controlador(object):
             extra = rampa * max(0.0, t - (self.t_giro if self.t_giro is not None else self.t_perdeu)
                                 - self.c.get("busca_rampa_apos_s", 0.0))
             vb = min(max(vb, self.c.get("busca_v_max", vb)), vb + extra)
+        # D-104 (pista conhecida): num ponto onde a linha sempre some, para o lado de sempre, a roda de fora segue
+        # na velocidade da virada (busca_memoria_v) em vez de cair para v_busca e subir na rampa
+        if self.busca_mem and not self.busca_invertida:
+            vb = max(vb, self.c.get("busca_memoria_v", 0.0))
+            info["busca_memoria"] = True
         # 05/12 (pista oficial): a roda esquerda nao dava re (encoder parado ate com -0,90) e o giro para a
         # esquerda nao girava. busca_roda_dentro 0: a roda de dentro fica freada e o robo gira em volta dela
         dentro = self.c.get("busca_roda_dentro", -1.0) * vb

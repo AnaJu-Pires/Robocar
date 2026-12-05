@@ -252,6 +252,11 @@ PADRAO = {
         "busca_borda_s": 0.0,         # a linha sumiu pela borda (|erro| >= busca_borda_erro): nesse tempo da busca so
         "busca_borda_erro": 0.6,      #   vale linha do lado do giro com erro x lado >= busca_borda_min (a do meio e o
         "busca_borda_min": 0.3,       #   trecho vizinho). 0 = desligado; competicao 0,4 s (D-081)
+        "buscas_memoria": [],         # D-104: [[de, ate, lado], ...] cm desde a largada (lado 1 = direita, -1 =
+        "busca_memoria_v": 0.0,       #   esquerda): onde a linha sempre some. Ali, girando para esse lado, a roda
+                                      #   de fora da busca fica em busca_memoria_v desde o inicio (0 = desligado)
+        "ancora_busca": [],           # D-105: [de, ate, cm]: na 1a busca com a distancia entre de e ate, ela passa
+                                      #   a valer cm (o U, onde a linha sempre some). [] = desligado
         "busca_inverter_s": 0.0,      # sem achar a linha nisso, a busca inverte o lado (uma vez; 0 = nunca). D-073
         "busca_lado_longe": False,    # D-098: seguindo, com a faixa de longe do lado oposto ao da de perto e mais
                                       #   longe do meio (linha atravessada indo para la), o lado da busca e o da de

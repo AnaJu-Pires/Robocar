@@ -396,7 +396,7 @@ def main():
                              destravar=info.get("destravar"), box_centro=det.get("box_centro"),
                              box_cheio=det.get("box_cheio"), reta=ctrl.reta,
                              cruz_continua=det.get("cruzamento_continua"), antecipa=det.get("antecipa"),
-                             antecipa_v=info.get("antecipa_v"))
+                             antecipa_v=info.get("antecipa_v"), dist_pista=ctrl.dist)
 
             if janela and n % a_cada == 0:
                 textos = textos_debug(direcao, erro, det, ctrl, info, esq, dir_, fps, proc_ms)

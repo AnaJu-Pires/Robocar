@@ -1075,6 +1075,88 @@ class TestBuscaInverte(unittest.TestCase):
         self.assertEqual(self.c.estado, controle.SEGUINDO)
 
 
+class TestBuscaMemoria(unittest.TestCase):
+    """D-104/D-105 (pista conhecida): onde a linha sempre some, a busca gira forte desde o inicio para o lado de
+    sempre; na 1a busca no U, o encoder passa a valer a posicao medida."""
+
+    def novo(self, **aj):
+        cfg = configuracao.carregar_config(ajustes={"controle": dict({"quadro_ref_s": 0.0}, **aj)})
+        c = controle.Controlador(cfg["controle"], cfg["parada"])
+        c.iniciar(0.0)
+        return c, cfg["controle"]
+
+    def perder(self, c, dist, erro=0.8, t0=1.0):
+        """Segue com a linha indo para um lado e perde; devolve (esq, dir) dos 3 primeiros quadros da busca."""
+        t = t0
+        for k in range(5):
+            c.atualizar(det(erro, erro * 1.1), t, dist)
+            t += 0.017
+        out = []
+        for k in range(3):
+            esq, dir_, info = c.atualizar(det(None), t, dist)
+            out.append((esq, dir_, info))
+            t += 0.017
+        self.assertEqual(c.estado, controle.BUSCANDO)
+        return out
+
+    def test_gira_forte_no_ponto_conhecido(self):
+        m = dict(buscas_memoria=[[1430, 1480, 1]], busca_memoria_v=0.8)
+        c, cc = self.novo(**m)
+        esq, dir_, info = self.perder(c, 1450)[0]
+        self.assertAlmostEqual(esq, 0.8)                 # direita: a esquerda e a de fora
+        self.assertLessEqual(dir_, 0.05)
+        self.assertTrue(info.get("busca_memoria"))
+        c, cc = self.novo(**m)                            # fora do trecho: a de sempre
+        esq, _, info = self.perder(c, 1300)[0]
+        self.assertAlmostEqual(esq, cc["v_busca"])
+        self.assertNotIn("busca_memoria", info)
+        c, cc = self.novo(**m)                            # a imagem manda girar para o outro lado: vale a imagem
+        _, dir_, info = self.perder(c, 1450, erro=-0.8)[0]
+        self.assertAlmostEqual(dir_, cc["v_busca"])
+        c, cc = self.novo(buscas_memoria=[[1430, 1480, 1]])   # busca_memoria_v 0 = desligado
+        esq, _, _ = self.perder(c, 1450)[0]
+        self.assertAlmostEqual(esq, cc["v_busca"])
+
+    def test_depois_de_inverter_volta_ao_normal(self):
+        c, cc = self.novo(buscas_memoria=[[1430, 1480, 1]], busca_memoria_v=0.8)
+        self.perder(c, 1450)
+        t = 1.2
+        while t < 1.1 + cc["busca_inverter_s"] + 0.05:
+            c.atualizar(det(None), t, 1450)
+            t += 0.017
+        esq, dir_, info = c.atualizar(det(None), t, 1450)
+        self.assertAlmostEqual(dir_, cc["v_busca"], delta=0.02)
+        self.assertNotIn("busca_memoria", info)
+
+    def test_ancora_no_u(self):
+        c, _ = self.novo(ancora_busca=[930, 1040, 985], zonas_lentas=[[1355, 1500, 0.45]])
+        info = self.perder(c, 1010)[0][2]
+        self.assertAlmostEqual(info["ancora"], -25.0)
+        self.assertAlmostEqual(c.dist, 985.0)
+        for k in range(5):                                # achou a linha: segue com o encoder corrigido
+            c.atualizar(det(0.0, 0.0), 2.0 + 0.017 * k, 1100 + k)
+        self.assertAlmostEqual(c.dist, 1079.0)
+        info = self.perder(c, 1030, t0=3.0)[0][2]         # 2a busca na janela: nao ancora de novo
+        self.assertNotIn("ancora", info)
+        self.assertAlmostEqual(c.dist, 1005.0)
+        for k in range(10):                               # 1390 do encoder = 1365 da pista: zona lenta
+            _, _, info = c.atualizar(det(0.0, 0.0), 4.0 + 0.017 * k, 1390)
+        self.assertEqual(c.estado, controle.SEGUINDO)
+        self.assertTrue(info.get("zona_lenta"))
+        for k in range(10):                               # 1510 do encoder = 1485 da pista: ainda nela
+            _, _, info = c.atualizar(det(0.0, 0.0), 5.0 + 0.017 * k, 1510)
+        self.assertTrue(info.get("zona_lenta"))
+
+    def test_ancora_fora_da_janela_ou_desligada(self):
+        c, _ = self.novo(ancora_busca=[930, 1040, 985])
+        info = self.perder(c, 900)[0][2]
+        self.assertNotIn("ancora", info)
+        self.assertAlmostEqual(c.dist, 900.0)
+        c, _ = self.novo()
+        self.perder(c, 1010)
+        self.assertAlmostEqual(c.dist, 1010.0)
+
+
 class TestBuscaLadoLonge(unittest.TestCase):
     """D-098: a linha some atravessada (perto de um lado, longe do outro e mais longe do meio): a busca vai para o
     lado da de longe, para onde a linha vai."""
