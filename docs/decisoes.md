@@ -1456,3 +1456,28 @@ ao da de perto e mais longe do meio, com a de perto a até `busca_lado_longe_per
 11:54 (1542 cm) e 3 na pista de teste de 04/12 (uma delas achou a linha em 0,08 s, perto do meio). Nas voltas
 completas de 32,8, 35,0, 36,6 e 37,7 s nada muda. Não foi à pista: se a busca para a esquerda não achar a linha, a
 inversão da busca (D-073, 1,2 s) gira de volta. 3 testes novos (266).
+
+### D-099 — Quanto mais rápido, mais alto ele olha (freia antes do grampo)
+*05/12/2026 · proposta (branch `claude/antecipa-velocidade`; não foi à pista)*
+**Contexto:** volta de 33,7 s das 12:20 (79d8b00). No fim da reta de 1330–1430 cm (~120 cm/s) vem um grampo para a
+direita, e a linha some ali em todas as voltas de hoje (1424–1467 cm, 0,45–0,67 s de busca). Às 12:20 a curva entrou
+na área analisada 0,2 s antes de a linha sumir e o robô freou em cima dela (fotos 0054–0060). A equipe propôs olhar
+mais longe quanto mais rápido o robô está, para ver a curva e frear antes. Acima da área analisada, a linha seguida
+para cima (D-093) já mostra o grampo: +0,56 a +1 nas sub-faixas de cima (09:40 foto 0049; 07:56 foto 0033), contra
+0,02–0,22 nas fotos da reta de 09:40, 11:54, 12:12 e 12:20. A D-093 ligada na volta toda (08:24–08:29) deixou a volta
+lenta (39,2 s) e piorou o U.
+**Decisão:** a visão passa a devolver também o desvio da linha em cada sub-faixa acima da área analisada
+(`antecipa_perfil`, de perto para longe). Opção nova, desligada: com a velocidade comum acima de
+`controle.antecipa_v_de`, o maior |desvio| das sub-faixas, da primeira até a fração (v − de) / (ate − de) delas
+(todas a partir de `antecipa_v_ate`), vezes `antecipa_v_peso` (1,0), entra na severidade. Só freia; o rumo continua o
+da área analisada. `antecipa_v_zona` [de, ate] (cm do encoder) limita a um trecho. Para testar: `visao.antecipa_de`
+0,02 e `antecipa_faixas` 6 (do topo da imagem até a área analisada); `antecipa_v_de` 0,66, logo acima de `v_max`
+0,65, ou seja, só na reta confirmada a caminho de `v_reta`; `antecipa_v_ate` 0,85; zona [1250, 1480]. Assim o resto da
+volta, o U incluído (zona lenta a 0,40), fica igual ao da volta de 33,7 s.
+**Consequências:** tentei também reconhecer o trecho de volta do grampo, que aparece separado da linha no canto de
+cima à direita 0,2 s antes (foto 0055 das 12:20). Ficou de fora: outras partes da pista aparecem do mesmo jeito no alto
+da imagem e a borda escura do piso também. Sem ele, o grampo é visto quando a linha já vira acima da área analisada,
+estimado em ~0,1 s antes de hoje (a 120 cm/s, ~12 cm a mais de freio). Na largada (foto 0006 das 12:20) a linha lá em
+cima já mostra a 1ª curva (+0,71), por isso a zona. Custo: +0,12 ms por quadro no PC. Coluna `antecipa_v` no log.
+6 testes novos (272). Se ainda perder a linha no grampo, a alternativa pela pista conhecida é um trecho lento antes
+dele, como a zona lenta do U.

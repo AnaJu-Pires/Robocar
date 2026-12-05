@@ -3,6 +3,8 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Adicionado (05/12/2026, D-099: olha mais alto quanto mais rápido)
+- Opções `controle.antecipa_v_de`, `antecipa_v_ate`, `antecipa_v_peso` e `antecipa_v_zona` (desligadas; branch `claude/antecipa-velocidade`): acima de `antecipa_v_de`, o desvio da linha nas sub-faixas acima da área analisada (`visao.antecipa_*`) entra na severidade, olhando mais alto quanto mais rápido, só freando. Para frear antes do grampo do fim da reta de 1330–1430 cm, onde a linha some em todas as voltas. A visão devolve `antecipa_perfil`; coluna `antecipa_v` no log. Backup da volta de 33,7 s na branch `claude/backup-volta-3370`. 6 testes novos (272).
 ### Adicionado (05/12/2026, D-098: busca para onde a linha vai)
 - Opção `controle.busca_lado_longe` (desligada; ligada por `--ajuste` na tomada 2, branch `claude/tomada2-giro`): com a linha sumindo atravessada (a de perto a até `busca_lado_longe_perto` 0,35 do meio, a de longe do outro lado e mais longe), a busca gira para o lado da de longe. Às 11:54 a busca foi pelo lado da de perto e o robô ficou 6,5 s girando no mesmo lugar.
 ### Alterado (05/12/2026, D-097: tomada 1 mais rápida)
