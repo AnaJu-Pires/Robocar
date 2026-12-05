@@ -1099,3 +1099,42 @@ class TestAntecipaCurva(unittest.TestCase):
 
     def test_peso_zero_nao_muda(self):
         self.assertEqual(self.rodar(0.6, antecipa_peso=0.0), self.rodar(None, antecipa_peso=0.0))
+
+
+class TestReSoNaDireita(unittest.TestCase):
+    """D-094 (tudo ou nada): curva fechada mais fechada com a roda de dentro dando re, so a direita (a esquerda nao
+    da re, D-066)."""
+
+    def rodar(self, erro, **aj):
+        cfg = configuracao.carregar_config(ajustes=ajustes_casa(controle=dict(
+            {"giro_max": 0.75, "roda_fora_max": 1.0, "freio_dentro_max_s": 0.0}, **aj)))
+        c = controle.Controlador(cfg["controle"], cfg["parada"])
+        c.iniciar(0.0)
+        t = 0.0
+        for _ in range(5):
+            t += 1 / 60.0
+            esq, dir_, _ = c.atualizar(det(erro, erro), t)
+        return esq, dir_
+
+    def test_curva_para_a_direita_a_direita_da_re(self):
+        esq, dir_ = self.rodar(0.9, roda_dentro_min=-0.3, re_so_direita=True)
+        self.assertAlmostEqual(dir_, -0.3, delta=1e-6)
+        self.assertGreaterEqual(esq, 0.99)
+        esq0, dir0 = self.rodar(0.9, roda_dentro_min=0.0)             # antes: freio
+        self.assertGreater(esq - dir_, esq0 - dir0 + 0.2)
+
+    def test_curva_para_a_esquerda_a_esquerda_so_freia(self):
+        esq, dir_ = self.rodar(-0.9, roda_dentro_min=-0.3, re_so_direita=True)
+        self.assertGreaterEqual(esq, 0.0)
+        self.assertEqual((esq, dir_), self.rodar(-0.9, roda_dentro_min=0.0))
+
+    def test_busca_para_a_esquerda_sem_re(self):
+        cfg = configuracao.carregar_config(ajustes=ajustes_casa(controle={
+            "busca_roda_dentro": -0.5, "re_so_direita": True, "freio_dentro_max_s": 0.0}))
+        c = controle.Controlador(cfg["controle"], cfg["parada"])
+        c.iniciar(0.0)
+        c.atualizar(det(-0.8, -0.8), 0.02)
+        esq, dir_, _ = c.atualizar(det(None), 0.04)
+        self.assertEqual(c.estado, controle.BUSCANDO)
+        self.assertGreaterEqual(esq, 0.0)                             # a de dentro (esquerda) fica em 0
+        self.assertGreater(dir_, 0.0)

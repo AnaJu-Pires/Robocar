@@ -397,8 +397,13 @@ class Controlador(object):
         # o que faltar a ela vai para a de FORA, mantendo a diferenca 2u. 29/11: limitar |u| a 0,7 x v deixava
         # o robo sem forca para virar depois de frear para a curva (v_min 0,10 -> u <= 0,07) e ele saia da linha
         dentro = min(esq, dir_)
-        if dentro < c["roda_dentro_min"]:
-            extra = c["roda_dentro_min"] - dentro
+        dentro_min = c["roda_dentro_min"]
+        # D-094 (05/12, tudo ou nada): roda_dentro_min < 0 = a de dentro da re e a curva fecha mais. A esquerda nao
+        # da re (D-066): com re_so_direita, numa curva para a esquerda (de dentro = esquerda) o minimo e 0 (freio)
+        if c.get("re_so_direita") and esq < dir_:
+            dentro_min = max(0.0, dentro_min)
+        if dentro < dentro_min:
+            extra = dentro_min - dentro
             esq, dir_ = esq + extra, dir_ + extra
         esq, dir_ = self._limitar_freio(t, esq, dir_)
         # 05/12 (pista oficial): o que faltava a roda de dentro ia para a de fora, que chegava a 0,86 nas curvas
@@ -688,6 +693,8 @@ class Controlador(object):
         # 05/12 (pista oficial): a roda esquerda nao dava re (encoder parado ate com -0,90) e o giro para a
         # esquerda nao girava. busca_roda_dentro 0: a roda de dentro fica freada e o robo gira em volta dela
         dentro = self.c.get("busca_roda_dentro", -1.0) * vb
+        if self.c.get("re_so_direita") and self.ultimo_lado < 0:     # D-094: girando para a esquerda, a de dentro
+            dentro = max(0.0, dentro)                                 # e a esquerda (sem re)
         # D-082 (17:39): girando em volta da roda direita freada com a esquerda a 0,75, o encoder andou 0,03 cm em 1,7 s
         # (imagem parada; 16:05 e D-073: tambem para o outro lado). Depois de freio_dentro_max_s, a de dentro anda
         lim = self.c.get("freio_dentro_max_s", 0.0)

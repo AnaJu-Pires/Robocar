@@ -16,6 +16,7 @@ Teclas (com janela): q sair | i iniciar/reiniciar | p parar | f salvar quadro em
 """
 
 import argparse
+import copy
 import json
 import os
 import sys
@@ -51,6 +52,8 @@ def argumentos(argv=None):
     ap.add_argument("--mostrar-config", action="store_true", help="mostra os parametros efetivos e sai")
     ap.add_argument("--ajuste", action="append", default=[], metavar="SECAO.CHAVE=VALOR",
                     help="muda um parametro so nesta execucao, ex.: --ajuste controle.v_max=0.5 (pode repetir)")
+    ap.add_argument("--tomada1", action="append", default=[], metavar="SECAO.CHAVE=VALOR",
+                    help="D-094: vale so na 1a largada (tomada 1); da 2a em diante, o config sem isso (pode repetir)")
     return ap.parse_args(argv)
 
 
@@ -62,24 +65,41 @@ def carregar(args):
         ajustes["esp32"] = {"porta": args.esp32}
     if args.sem_janela:
         ajustes["exibicao"] = {"janela": False}
+    ler_ajustes(args.ajuste, ajustes, "--ajuste")
+    try:
+        cfg = configuracao.carregar_config(args.config, ajustes)
+        cfg1 = None
+        if args.tomada1:
+            cfg1 = configuracao.carregar_config(args.config, ler_ajustes(args.tomada1, copy.deepcopy(ajustes),
+                                                                          "--tomada1"))
+    except configuracao.ErroConfiguracao as e:
+        raise SystemExit("ERRO de configuracao: %s" % e)
     for item in args.ajuste:
+        print("Ajuste so nesta execucao:", item)
+    for item in args.tomada1:
+        print("So na tomada 1 (1a largada):", item)
+    calib = None if args.limiar_fixo is not None else configuracao.carregar_calibracao()
+    return cfg, calib, cfg1
+
+
+def ler_ajustes(lista, ajustes, opcao="--ajuste"):
+    """["controle.v_max=0.5", ...] -> ajustes {"controle": {"v_max": 0.5}} (acrescenta em ajustes)."""
+    for item in lista:
         secao_chave, _, valor = item.partition("=")
         secao, _, chave = secao_chave.partition(".")
         if not (secao and chave and valor):
-            raise SystemExit("ERRO: --ajuste espera SECAO.CHAVE=VALOR, ex.: --ajuste controle.v_max=0.5")
+            raise SystemExit("ERRO: %s espera SECAO.CHAVE=VALOR, ex.: %s controle.v_max=0.5" % (opcao, opcao))
         try:
             valor = json.loads(valor)
         except ValueError:
             pass                                    # texto (ex.: limiar_modo=local)
         ajustes.setdefault(secao, {})[chave] = valor
-    try:
-        cfg = configuracao.carregar_config(args.config, ajustes)
-    except configuracao.ErroConfiguracao as e:
-        raise SystemExit("ERRO de configuracao: %s" % e)
-    for item in args.ajuste:
-        print("Ajuste so nesta execucao:", item)
-    calib = None if args.limiar_fixo is not None else configuracao.carregar_calibracao()
-    return cfg, calib
+    return ajustes
+
+
+def config_da_largada(cfg, cfg1, largada):
+    """D-094: a 1a largada usa a tomada 1 (se houver); da 2a em diante, o config normal."""
+    return cfg1 if (cfg1 is not None and largada <= 1) else cfg
 
 
 def fmt(x):
@@ -133,7 +153,7 @@ def salvar_quadro(cinza, n):
 def main():
     args = argumentos()
     try:
-        cfg, calib = carregar(args)
+        cfg, calib, cfg1 = carregar(args)
     except configuracao.ErroConfiguracao as e:
         print("ERRO de configuracao:", e)
         return 2
@@ -162,11 +182,15 @@ def main():
     if alinhamento:
         print("Camera alinhada (make alinhar, %s): centro das faixas %s" % (
             alinhamento.get("data", "?"), ", ".join("%.3f" % c for c in alinhamento["centro_faixas_frac"])))
-    detector = DetectorLinha(cfg["visao"], calib, alinhamento)
+    largada = 0
+    cfg_atual = config_da_largada(cfg, cfg1, 1)     # o que vale na proxima largada (D-094)
+    detector = DetectorLinha(cfg_atual["visao"], calib, alinhamento)
     if detector.razao != detector.razao_calibrada:
         print("AVISO: calibracao com contraste baixo (razao %.2f); usando %.2f. Melhore a pista/luz e recalibre."
               % (detector.razao_calibrada, detector.razao))
-    ctrl = controle.Controlador(cfg["controle"], cfg["parada"])
+    ctrl = controle.Controlador(cfg_atual["controle"], cfg_atual["parada"])
+    if cfg1 is not None:
+        print(">>> DUAS TOMADAS: 1a largada = TOMADA 1 (--tomada1); da 2a em diante = TOMADA 2 (config normal)")
     freio = controle.FreioFinal(cfg["parada"]["freio_s"])
     margem = cfg["controle"]["margem_centro"]
     ganho_rotulo = cfg["controle"]["kp"] + cfg["controle"]["k_frente"]   # u de uma linha deslocada "margem"
@@ -283,9 +307,16 @@ def main():
                     odometro.zerar(tel)
                     box_cancelados_ant = 0
                     freio.cancelar()
+                    largada += 1
+                    novo = config_da_largada(cfg, cfg1, largada)
+                    if novo is not cfg_atual:                   # D-094: trocou de tomada
+                        cfg_atual = novo
+                        detector = DetectorLinha(cfg_atual["visao"], calib, alinhamento)
+                        ctrl = controle.Controlador(cfg_atual["controle"], cfg_atual["parada"])
                     detector.resetar()
                     ctrl.iniciar(t)
-                    print(">>> LARGADA")
+                    print(">>> LARGADA %d%s" % (largada, "" if cfg1 is None else
+                                                (" - TOMADA 1 (tudo ou nada)" if largada == 1 else " - TOMADA 2 (segura)")))
                 elif armado_ant and not armado:
                     ctrl.aguardar()
                     print(">>> DESARMADO (%s)" % protocolo.NOMES_ESTADO.get(tel["estado"] if tel else -1, "?"))

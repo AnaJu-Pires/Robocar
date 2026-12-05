@@ -195,6 +195,7 @@ PADRAO = {
         "destravar_imagem_var": 0.04, #   0 = desligado; pista de 18:22: 0,15 s
         "fora_saida_reta_s": 0.0,     # D-091: ate isso depois da ultima reta confirmada, virando forte (roda de dentro
         "fora_saida_reta_max": 0.45,  #   freada), a roda de fora fica ate fora_saida_reta_max (freia o embalo). 0 = nao
+        "re_so_direita": False,       # D-094: roda_dentro_min/busca_roda_dentro < 0 (re) so na roda direita
         "antecipa_peso": 0.0,         # D-093: |antecipa| da visao x isso entra na severidade (so freia; 0 = nao)
         "fora_saida_cm_s": 0.0,       # D-092: tambem depois de andar quase reto acima disso pelo encoder (cm/s). 0 = nao
         "quadro_ref_s": 0.0,          # D-088: intervalo entre quadros normal (60 fps = 0,0167 s). Mais lento que isso
