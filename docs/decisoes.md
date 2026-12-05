@@ -1326,3 +1326,26 @@ fim da reta longa. 1 teste novo; o caso "sem freio" do teste da D-091 desliga a 
 **Consequências:** se mesmo assim a linha sair nessa curva, o que resta é ver a curva antes (`visao.inicio_roi` mais
 alto, que já trouxe trechos vizinhos para a imagem) ou chegar mais devagar nos trechos rápidos (`v_max`/`v_reta`).
 
+
+### D-093 — Ver a curva fechada acima da área analisada (antecipação, opcional)
+*05/12/2026 · aceita*
+**Contexto:** com o freio da roda de fora (D-092, 7124354) o robô continuou errando a curva fechada para a direita do
+fim da reta longa (~930–970 cm), e a equipe pediu para voltar ao código mais rápido de 04/12 (passo 3, 88ccb3e, 35,0 s)
+e atacar essa curva. Pelas fotos, a curva só entra na área analisada (`inicio_roi` 0,45) ~0,1 s antes de a linha sair
+pela borda; nesse ponto o comando já é o giro máximo e não há o que corrigir. Acima da área, porém, a curva já aparece:
+na foto 0033 das 07:56 a linha, seguida para cima a partir das duas faixas de cima, está a 0,34 do centro, contra
+0,00–0,08 nas retas. Subir a `inicio_roi` já tinha trazido trechos vizinhos para a imagem (o rumo passaria a seguir
+outra coisa).
+**Decisão:** `config.json` volta aos valores do passo 3 (`v_reta` 0,9, `roda_fora_max` 0,8; freio da roda de fora
+desligado: `fora_saida_reta_s` 0): o comportamento é o de 88ccb3e (cópia também na branch `claude/backup-volta-2140`).
+Opção nova, desligada: `visao.antecipa_de` (testar com 0,25) analisa a faixa entre essa altura e a `inicio_roi`, em
+`antecipa_faixas` 3 pedaços, procurando a linha perto de onde a direção das duas faixas de cima da área diz que ela
+estaria (janela `antecipa_janela_frac` 0,15 da largura); o resultado `antecipa` (−1..1) é onde a linha está mais longe,
+ou ±1 se ela sai pelo lado. `controle.antecipa_peso` (testar com 1,0): a severidade passa a ser no mínimo
+`antecipa_peso × |antecipa|`, ou seja, o robô só **freia** antes da curva; o rumo continua sendo o da área analisada,
+então trecho vizinho visto lá em cima não puxa o robô. Linha só nas faixas de baixo (ou só uma faixa válida): nada
+muda. Custo: +0,2 ms por quadro no PC (~1–2 ms estimado na Jetson). Coluna `antecipa` no log e na tela. 5 testes
+novos (253).
+**Consequências:** curvas suaves também ficam um pouco mais lentas (a linha sai da faixa de cima pelo lado e vale ±1);
+se a volta ficar lenta demais, `antecipa_peso` menor (0,6) só freia de verdade quando a linha sai pelo lado. Se o robô
+frear em reta, olhar a coluna `antecipa` no log.

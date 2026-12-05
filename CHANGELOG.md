@@ -3,6 +3,8 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Alterado (05/12/2026, D-093: curva fechada vista antes)
+- `config.json` volta ao passo 3 de 04/12 (`v_reta` 0,9, `roda_fora_max` 0,8, freio da roda de fora desligado). Opção nova, desligada: `visao.antecipa_de` (testar com 0,25) segue a linha acima da área analisada e `controle.antecipa_peso` (testar com 1,0) freia quando ela já está fora do meio lá em cima; o rumo não muda. Coluna `antecipa` no log e na tela. 5 testes novos (253).
 ### Alterado (05/12/2026, D-092: freio da roda de fora)
 - `controle.fora_saida_reta_s` 0,5 ligado no `config.json` (volta completa em 36,6 s com ele). Opção nova `controle.fora_saida_cm_s` (desligada; testar com 70): o freio vale também depois de andar quase reto acima dessa velocidade pelo encoder, sem precisar de reta confirmada. 1 teste novo (248).
 ### Corrigido (05/12/2026, D-091: curva do fim da reta longa)
