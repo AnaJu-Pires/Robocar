@@ -202,6 +202,8 @@ PADRAO = {
         "zona_lenta_de": 0.0,         #   no maximo zona_lenta_v (pista conhecida: antes do U do fim da reta longa).
         "zona_lenta_ate": 0.0,        #   0 = desligado
         "zona_lenta_fora_max": 0.0,   # D-100: nesse trecho, a roda de fora no maximo isso (0 = roda_fora_max)
+        "zonas_lentas": [],           # D-103: outros trechos lentos [[de, ate, v], ...], cada um como a zona lenta
+                                      #   (ex.: o grampo depois da reta). [] = desligado
         "saidas_reta": [],            # D-102: [[de, ate], ...] cm desde a largada: saidas de curva para uma reta (pista
         "saida_sev_decai": 0.0,       #   conhecida). Nelas a severidade segurada cai saida_sev_decai por s e a reta
         "saida_reta_confirma_s": 0.0, #   confirma em saida_reta_confirma_s (0 = os de sempre). [] = desligado

@@ -408,10 +408,17 @@ class Controlador(object):
                     info["zona_fora_max"] = z[5]
                 info["zona_rapida"] = True
                 break
+        # D-103 (2o round, pista conhecida): outros trechos lentos [[de, ate, v], ...], como a zona lenta (o grampo
+        # depois da reta: a linha sumiu em quase toda volta chegando a ~100-130 cm/s e nao sumiu a ~73)
+        zonas = c.get("zonas_lentas", [])
         zv = c.get("zona_lenta_v", 0.0)
-        if zv > 0 and self.dist is not None and c.get("zona_lenta_de", 0.0) <= self.dist <= c.get("zona_lenta_ate", 0.0):
-            topo = min(topo, max(zv, v_min))
-            info["zona_lenta"] = True
+        if zv > 0:
+            zonas = [[c.get("zona_lenta_de", 0.0), c.get("zona_lenta_ate", 0.0), zv]] + list(zonas)
+        for z in (zonas if self.dist is not None else []):
+            if z[2] > 0 and z[0] <= self.dist <= z[1]:
+                topo = min(topo, max(z[2], v_min))
+                info["zona_lenta"] = True
+                break
         topo = max(topo, v_min)
         fq = self.fator_quadro()
         topo = v_min + (topo - v_min) * fq               # D-088: Jetson lenta, menos velocidade acima de v_min

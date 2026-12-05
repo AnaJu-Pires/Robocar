@@ -1270,6 +1270,16 @@ class TestZonaLenta(unittest.TestCase):
         self.assertGreater(self.v_em(900), 0.85)                 # desligada: nada muda
         self.assertGreater(self.v_em(None, **z), 0.85)           # sem encoder: nada muda
 
+    def test_outras_zonas_lentas(self):
+        # D-103: [[de, ate, v], ...] cada uma como a zona lenta; junto com a zona lenta de sempre
+        z = dict(zona_lenta_v=0.4, zona_lenta_de=780, zona_lenta_ate=1060, zonas_lentas=[[1360, 1500, 0.45]])
+        self.assertAlmostEqual(self.v_em(900, **z), 0.4, places=6)
+        self.assertAlmostEqual(self.v_em(1400, **z), 0.45, places=6)
+        self.assertGreater(self.v_em(1300, **z), 0.85)
+        self.assertGreater(self.v_em(1550, **z), 0.85)
+        self.assertAlmostEqual(self.v_em(1400, zonas_lentas=[[1360, 1500, 0.45]]), 0.45, places=6)  # sem a de sempre
+        self.assertGreater(self.v_em(None, zonas_lentas=[[0, 3000, 0.45]]), 0.85)                    # sem encoder
+
     def test_zona_rapida_com_v_max_e_roda_de_fora(self):
         # D-101: [de, ate, v_min, severidade_max, v_max, roda_fora_max]: so na zona, mais rapido e virada no limite maior
         def rodar(dist, erro):
