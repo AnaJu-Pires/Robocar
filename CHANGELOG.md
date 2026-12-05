@@ -3,6 +3,8 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Alterado (05/12/2026, D-089: velocidade, passo 2)
+- `config.json`: `controle.v_max` 0,6, `severidade_max` 0,6, `reta_sev` 0,18, `v_reta` 0,8. A volta de 21:30 com o passo 1 foi boa (box em 44,8 s, contra 49,5 s às 20:58). O aviso de Jetson lenta não dispara mais ao abrir o programa.
 ### Corrigido (05/12/2026, D-088: Jetson lenta)
 - Com os quadros chegando devagar (Jetson ocupada: 34–38 fps e 19 ms por quadro às 21:13 e 21:19, contra 60 fps e 8 ms às 20:58), o robô ziguezagueava e perdia a linha. Agora a correção e a velocidade acima de `v_min` encolhem na proporção (`controle.quadro_ref_s` 0,0185, `quadro_fator_min` 0,5); a 60 fps nada muda. Aviso "JETSON LENTA" no terminal e "LENTA" na tela; `make diagnostico` grava os processos que mais usam CPU. Cópia do código de 20:58 na branch `claude/backup-volta-2058`. 3 testes novos (245).
 ### Alterado (05/12/2026, D-087: velocidade, passo 1)

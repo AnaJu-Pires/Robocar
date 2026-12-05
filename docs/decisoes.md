@@ -1256,3 +1256,18 @@ ainda não é conhecida (às 21:20 havia 3 sessões abertas e carga 4,7 com 3 mi
 outros programas ou esperar a Jetson terminar de ligar. Testes em casa sem a D-088 (`quadro_ref_s` 0); 3 testes novos
 (245).
 
+### D-089 — Velocidade, passo 2
+*05/12/2026 · aceita*
+**Contexto:** `20261204_213020.csv` (código cc03600: passo 1 da D-087 + D-088): "a volta foi boa" (equipe). Box em
+44,8 s e 2107 cm (49,5 s às 20:58 com o código antigo), 3 buscas curtas, 60 fps durante a volta (fator da D-088 em
+1,0; só esperando a largada caiu a 36–39 fps por instantes). v mediana 0,31: a maior parte do tempo é curva, a 0,26–0,35.
+Reprodução do log com o controlador (malha aberta), v média com severidade < 0,15 / ≥ 0,15 / volta: passo 1
+0,50 / 0,30 / 0,36; passo 2 0,58 / 0,32 / 0,41; passo 2 com `v_min` 0,30: 0,59 / 0,36 / 0,43; passo 3 0,65 / 0,36 / 0,45.
+Na simulação da D-088 com os quadros a 60 fps, nenhum passo ziguezagueia (o modelo é simples: não mostra patinar nem o
+limite real de curva).
+**Decisão:** passo 2 no `config.json`: `v_max` 0,6, `severidade_max` 0,6, `reta_sev` 0,18, `v_reta` 0,8. `v_min` 0,30
+(mais rápido nas curvas, onde está a maior parte do tempo) e o passo 3 ficam para `--ajuste`. O aviso "JETSON LENTA"
+só vale depois de 120 quadros (ao abrir, a média ainda não tinha assentado e mostrava "2325 fps").
+**Consequências:** se ficar brusco nas curvas ou sair na entrada delas, volte `severidade_max` 0,5; se ziguezaguear na
+reta, volte `v_reta` 0,7. O código da volta de 21:30 é o cc03600.
+

@@ -333,7 +333,7 @@ def main():
                 if salvo and motivo:
                     print("Foto (%s): %s" % (motivo, salvo))
 
-            if ctrl.fator_quadro() < 0.9 and t - t_aviso_lenta >= 5.0:
+            if n > 120 and ctrl.fator_quadro() < 0.9 and t - t_aviso_lenta >= 5.0:   # 21:30: "2325 fps" ao abrir
                 # D-088 (21:13/21:19): 34-38 fps em vez de 60 com o robo parado; o robo ziguezagueava e perdia a linha
                 t_aviso_lenta = t
                 print(">>> AVISO: JETSON LENTA (%.0f fps, proc %.1f ms; normal 60 fps, 8 ms): velocidade e correcao "
