@@ -1291,6 +1291,31 @@ class TestZonaLenta(unittest.TestCase):
         self.assertEqual(rodar(700, 0.9)[:2], (0.8, 0.0))
         self.assertEqual(rodar(None, 0.9)[:2], (0.8, 0.0))             # sem encoder: fora das zonas
 
+    def test_saida_de_curva_acelera_antes(self):
+        # D-102: curva fechada e depois reta; na saida marcada a velocidade chega antes a de reta
+        def tempo_ate_v(dist, **aj):
+            a = dict({"quadro_ref_s": 0.0, "v_reta": 0.9, "v_max": 0.65, "sev_decai": 1.5, "reta_confirma_s": 0.25,
+                      "reta_sev": 0.2, "prever_s": 0.0, "acel_max": 2.0}, **aj)
+            cfg = configuracao.carregar_config(ajustes={"controle": a})
+            c = controle.Controlador(cfg["controle"], cfg["parada"])
+            c.iniciar(0.0)
+            t = 0.0
+            for _ in range(30):                          # curva
+                t += 1 / 60.0
+                c.atualizar(det(0.8, 0.8), t, dist)
+            t_fim = t
+            for _ in range(120):                         # reta
+                t += 1 / 60.0
+                _, _, info = c.atualizar(det(0.0, 0.0), t, dist)
+                if info["v"] >= 0.8:
+                    return round(t - t_fim, 2)
+            return None
+        z = dict(saidas_reta=[[1600, 1760]], saida_sev_decai=6.0, saida_reta_confirma_s=0.1)
+        normal = tempo_ate_v(1700)
+        self.assertLess(tempo_ate_v(1700, **z), normal - 0.12)       # ~0,5 -> ~0,33 s (acel_max limita)
+        self.assertEqual(tempo_ate_v(1500, **z), normal)                # fora da saida: igual
+        self.assertEqual(tempo_ate_v(None, **z), normal)                # sem encoder: igual
+
     def test_roda_de_fora_no_u(self):
         # D-100: teto da roda de fora maior na volta, o de antes so no trecho lento do U
         def rodas(dist, **aj):

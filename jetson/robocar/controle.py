@@ -371,13 +371,20 @@ class Controlador(object):
             severidade = max(severidade, c.get("antecipa_v_peso", 1.0) * info["antecipa_v"])
         # D-070: segura o pico (num S, nao acelera entre uma curva e a outra) e so libera v_reta numa reta confirmada
         decai = c.get("sev_decai", 0.0)
+        # D-102 (pista conhecida): na saida de uma curva para uma reta, o pico seguro e a confirmacao da reta atrasavam
+        # a aceleracao 0,35-0,87 s; ali a severidade cai mais rapido e a reta confirma mais cedo
+        saida = self.dist is not None and any(z[0] <= self.dist <= z[1] for z in c.get("saidas_reta", []))
+        if saida:
+            info["saida_reta"] = True
+            decai = c.get("saida_sev_decai", 0.0) or decai
         if decai > 0 and self.t_sev is not None:
             self.sev_pico = max(severidade, self.sev_pico - decai * max(0.0, t - self.t_sev))
         else:
             self.sev_pico = severidade
         self.t_sev = t
         topo = c["v_max"]
-        self.reta = self._reta_confirmada(det, t, severidade)
+        self.reta = self._reta_confirmada(det, t, severidade,
+                                          (c.get("saida_reta_confirma_s", 0.0) or None) if saida else None)
         if self.reta:
             self.t_reta_ult = t
         if self.reta and c.get("v_reta", 0.0) > topo:
@@ -534,11 +541,11 @@ class Controlador(object):
         prev = erro_longe + self.d_longe * c.get("prever_s", 0.0)
         return min(1.0, abs(prev)) if abs(prev) > abs(erro_longe) else 0.0
 
-    def _reta_confirmada(self, det, t, severidade):
+    def _reta_confirmada(self, det, t, severidade, janela=None):
         """D-070: reta = a linha chega ate as faixas de longe (>= reta_faixas) e ficou perto do meio (severidade ate
-        reta_sev) durante os ultimos reta_confirma_s. So ai a velocidade pode ir a v_reta."""
+        reta_sev) durante os ultimos reta_confirma_s (ou janela, D-102). So ai a velocidade pode ir a v_reta."""
         c = self.c
-        janela = c.get("reta_confirma_s", 0.0)
+        janela = janela or c.get("reta_confirma_s", 0.0)
         if c.get("v_reta", 0.0) <= 0 or janela <= 0:
             return False
         self.hist_reta = [(tt, sv) for tt, sv in self.hist_reta if t - tt <= janela] + [(t, severidade)]
