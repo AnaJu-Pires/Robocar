@@ -1075,6 +1075,39 @@ class TestBuscaInverte(unittest.TestCase):
         self.assertEqual(self.c.estado, controle.SEGUINDO)
 
 
+class TestBuscaLadoLonge(unittest.TestCase):
+    """D-098: a linha some atravessada (perto de um lado, longe do outro e mais longe do meio): a busca vai para o
+    lado da de longe, para onde a linha vai."""
+
+    def lado_da_busca(self, erro, erro_longe, **aj):
+        cfg = configuracao.carregar_config(ajustes={"controle": aj})
+        c = controle.Controlador(cfg["controle"], cfg["parada"])
+        c.iniciar(0.0)
+        t = 1.0
+        for _ in range(3):
+            c.atualizar(det(erro, erro_longe, n_validos=2), t)
+            t += 1 / 60.0
+        esq, dir_, _ = c.atualizar(det(None), t)
+        self.assertEqual(c.estado, controle.BUSCANDO)
+        return "E" if dir_ > esq else "D"
+
+    def test_linha_atravessada_busca_para_onde_ela_vai(self):
+        # 11:54, 1542 cm: perto +0,14, longe -0,53
+        self.assertEqual(self.lado_da_busca(0.14, -0.53, busca_lado_longe=True), "E")
+        self.assertEqual(self.lado_da_busca(-0.14, 0.53, busca_lado_longe=True), "D")
+
+    def test_desligado_e_como_antes(self):
+        self.assertEqual(self.lado_da_busca(0.14, -0.53), "D")
+
+    def test_resto_igual(self):
+        # mesmo lado, ou a de longe mais perto do meio que a de perto: vale a de perto
+        self.assertEqual(self.lado_da_busca(0.3, 0.8, busca_lado_longe=True), "D")
+        self.assertEqual(self.lado_da_busca(0.6, -0.2, busca_lado_longe=True), "D")
+        self.assertEqual(self.lado_da_busca(-0.6, 0.2, busca_lado_longe=True), "E")
+        # de perto na borda e a de longe do outro lado: o outro braco do U (D-084), vale a de perto
+        self.assertEqual(self.lado_da_busca(0.5, -0.7, busca_lado_longe=True), "D")
+
+
 class TestAntecipaCurva(unittest.TestCase):
     """D-093: a linha acima da ROI ja fora do meio so aumenta a severidade (freia); o rumo continua o da ROI."""
 

@@ -242,6 +242,11 @@ PADRAO = {
         "busca_borda_erro": 0.6,      #   vale linha do lado do giro com erro x lado >= busca_borda_min (a do meio e o
         "busca_borda_min": 0.3,       #   trecho vizinho). 0 = desligado; competicao 0,4 s (D-081)
         "busca_inverter_s": 0.0,      # sem achar a linha nisso, a busca inverte o lado (uma vez; 0 = nunca). D-073
+        "busca_lado_longe": False,    # D-098: seguindo, com a faixa de longe do lado oposto ao da de perto e mais
+                                      #   longe do meio (linha atravessada indo para la), o lado da busca e o da de
+                                      #   longe. False = so a de perto (como antes)
+        "busca_lado_longe_perto": 0.35,  #   so com |erro de perto| ate isso (na borda, a de longe do outro lado e o
+                                      #   outro braco do U, D-084)
         "tempo_busca_s": 1.5,         # linha perdida por mais tempo -> PARADO
         "readquirir_faixas": 2,       # linha perdida (BUSCANDO/AVANCANDO): so volta a seguir com a linha em
         "readquirir_quadros": 2,      #   >= N faixas por >= M quadros seguidos. 28/11: o robo "achava" a linha

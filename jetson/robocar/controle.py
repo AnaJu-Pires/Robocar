@@ -407,6 +407,14 @@ class Controlador(object):
         u = _limitar(u * escala, -c["giro_max"] * escala, c["giro_max"] * escala)
         u *= fq                                            # D-088: e correcao menor (o atraso maior a faz chegar tarde)
         lado = erro if abs(erro) > 0.02 else erro_longe
+        # D-098 (05/12 11:54, 1542 cm): readquirida depois da curva da saida da reta, a linha atravessava a imagem
+        # (perto +0,14, longe -0,53) e sumiu; a busca foi pela de perto (direita), deu a volta inteira, achou a linha
+        # do mesmo jeito e repetiu por 6,5 s. Nas voltas boas a 2a busca ali era para o lado para onde a linha ia
+        # (so com a de perto perto do meio: com ela na borda e a de longe do outro lado, a de longe e o outro braco do
+        # U, D-084)
+        if (c.get("busca_lado_longe") and erro * erro_longe < 0 and abs(erro_longe) > abs(erro)
+                and abs(erro) <= c.get("busca_lado_longe_perto", 0.35)):
+            lado = erro_longe
         if abs(lado) > 0.02:
             self.ultimo_lado = 1.0 if lado > 0 else -1.0
 
