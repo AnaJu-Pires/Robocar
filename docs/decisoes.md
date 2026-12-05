@@ -1518,3 +1518,64 @@ lenta a 0,40 como antes, `box_cheio_cm` 13) e, nos trechos sem perdas, `[0, 280,
 do U (1 % no U): ~5 s a menos se a linha segurar como antes (~3 s no perfil do meio). 8 s pediria ~35 % mais rápido em
 todo lugar, inclusive no U e na serpentina, onde o robô já perde a linha: não é realista com este robô hoje. Mais
 rápido, ele vê cada curva mais tarde em distância e deve perder a linha mais vezes. 1 teste novo (274).
+
+### D-102 — Saída de curva para reta: acelera antes (pista conhecida)
+*05/12/2026 · proposta (branch `claude/volta-rapida`; não foi à pista)*
+**Contexto:** a equipe pediu a volta separada por trechos, adaptada pelo trecho mais rápido de cada um, "saindo bem
+das curvas para acelerar nas retas". Em 15 voltas completas (04/12 21:35 até o 1º round), a soma dos melhores trechos dá
+30,6 s (melhor volta: 32,8 s às 09:40; 1º round: 34,7 e 35,3 s). Na saída da última curva para a reta longa, a reta só
+confirmava 0,35–0,81 s depois (0,58 s no 1º round), com a velocidade em ~0,55–0,6 enquanto isso; na reta antes do
+grampo, 0,55–0,87 s, com a velocidade subindo devagar desde 0,3. O pico de severidade seguro (`sev_decai` 1,5/s) e a
+confirmação da reta (`reta_confirma_s` 0,25 s) atrasavam a aceleração.
+**Decisão:** opção `controle.saidas_reta` (`[[de, ate], ...]` cm do encoder; [] = desligada): nesses trechos a
+severidade segura cai `saida_sev_decai` por s e a reta confirma em `saida_reta_confirma_s`. Perfil do 2º round: só na
+saída para a reta longa, `[[1640, 1770]]`, 6,0/s e 0,1 s. Na reta antes do grampo ela não entra: ali o robô agora freia
+(D-103).
+**Consequências:** com a zona rápida de 1700–2100 com `v_max` 0,9 (D-101), o robô já sai da curva mais rápido; a D-102
+soma pouco (~0,1 s na simulação). A aceleração continua limitada por `acel_max` 2,0/s (o chassi empina). 1 teste novo
+(275).
+
+### D-103 — Trecho lento no grampo depois da reta (pista conhecida)
+*05/12/2026 · proposta (branch `claude/volta-rapida`; não foi à pista)*
+**Contexto:** nas voltas de hoje, o grampo no fim da reta de 1325–1440 cm custa mais que qualquer outro trecho: a linha
+sumiu em 7 de 8 voltas (busca de 0,45–1,95 s), chegando a ~90–130 cm/s, e em 6 delas o robô ainda perdeu a linha nas
+curvas D-E-D (1540 cm, mais 0,3–2,2 s). No 1º round (13:30a) a reta confirmou em 1407 cm a 0,82, só freou em 1434 e
+virou no limite em 1452: o embalo levou o robô para fora em 1464. A única volta que passou limpa (12:49) chegou a ~73
+cm/s (velocidade 0,47): grampo + curvas D-E-D em 3,83 s, contra 4,63 e 4,71 s no 1º round. O pivô do grampo ficou entre
+1406 e 1473 cm do encoder (12:12 é a volta com o encoder mais adiantado).
+**Decisão:** opção `controle.zonas_lentas` (`[[de, ate, v], ...]`; [] = desligada), cada zona como a zona lenta do U.
+Perfil do 2º round: `[[1355, 1500, 0.45]]`.
+**Consequências:** a reta antes do grampo fica ~0,4 s mais lenta (simulação); sem a busca no grampo e nas curvas
+seguintes, o ganho esperado é de ~0,8 s (1º round contra 12:49), e o robô sai da área onde mais perdeu a linha. Se o
+encoder estiver muito adiantado, a zona começa antes e só deixa a reta mais lenta; se estiver atrasado, sobram ~50 cm
+para frear. 1 teste novo (276).
+
+**Perfil por trechos do 2º round** (D-097/D-101/D-102/D-103, sobre o comando do 1º round; cm do encoder):
+
+| Trecho (cm) | Melhor (volta) | 1º round | Perfil | Simulação |
+|---|---|---|---|---|
+| 0–25 largada | 0,76 (08:26) | 0,80 | zona rápida 0,36 / 0,95 / `v_max` 0,85 / de fora 1,0 (0–280) | −0,07 |
+| 25–225 S da largada | 2,70 (09:40) | 2,78 | idem | −0,57 |
+| 225–300 curva E | 1,21 (07:54) | 1,44 | idem até 280; 280–420: 0,32 / 0,85 / 0,8 / 1,0 (nova) | −0,31 |
+| 300–425 D-E | 2,08 (04/12 21:40) | 2,14 | idem | −0,49 |
+| 425–550 curvas D | 1,48 (09:40) | 1,48 | 420–680: 0,36 / 0,95 / 0,85 / 1,0 | −0,33 |
+| 550–700 E-D | 2,17 (12:20) | 2,28 | idem até 680; 680–780: 0,32 / 0,85 / 0,8 / 1,0 (nova) | −0,47 |
+| 700–825 E-D | 1,87 (12:12) | 2,03 | idem até 780; depois zona lenta | −0,35 |
+| 825–900 curva E | 1,47 (09:40) | 1,58 | zona lenta 0,4 (780–1060), de fora 0,8: como no 1º round | 0 |
+| 900–975 reta antes do U | 0,86 (04/12 21:40) | 1,25 | idem | 0 |
+| 975–1075 U | 1,04 (04/12 21:40) | 1,40 | idem | 0 |
+| 1075–1325 serpentina | 2,53 + 1,32 | 4,21 | como no 1º round | 0 |
+| 1325–1440 reta antes do grampo | 1,04 (12:12) | 1,30 | zona lenta 0,45 de 1355 a 1500 (D-103) | +0,41 |
+| 1440–1550 grampo | 1,04 (04/12 21:40) | 1,73 | idem | (sem busca: ~−0,8 com o trecho seguinte) |
+| 1550–1700 curvas D-E-D | 2,22 (12:49) | 2,90 | como no 1º round (0,35 / 0,95 a partir de 1600) | 0 |
+| 1700–1830 reta longa | 1,10 (09:40) | 1,22 | saída da curva 1640–1770 (D-102); 1700–2100: 0,40 / 1,05 / 0,9 / 1,0; `v_reta` 1,0 | −0,21 |
+| 1830–2100 curvas rápidas | 2,88 (09:40) | 3,08 | idem | −0,74 |
+| 2100–2310 até o box | 2,88 (09:40) | 3,07 | 2100–2200: 0,32 / 0,85 / 0,8 / 1,0 (nova; acaba ~100 cm antes do box) | −0,40 |
+| **Volta** | **ideal 30,6** | **34,7** | | **−3,6 (−4,4 sem busca no grampo)** |
+
+Zona rápida: `[de, ate, v_min, severidade_max, v_max, roda_fora_max]`. Trechos pela distância normalizada (U em 985 cm,
+box em 2300 cm); no 1º round o encoder bateu com ela a ±30 cm até o box. A simulação roda o controle sobre as
+detecções gravadas de 5 voltas de hoje (09:40, 12:12, 12:20 e 1º round) e compara a média das rodas trecho a trecho;
+não sabe se a linha segura mais rápido.
+Também `giro_max` 0,5 (a virada no limite chega a 1,0 / 0 só onde a de fora vai a 1,0) e `box_cheio_cm` 14 como no
+1º round. De 34,7 s, ~30–31 s se tudo segurar.

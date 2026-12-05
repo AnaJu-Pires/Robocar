@@ -3,6 +3,10 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Adicionado (05/12/2026, D-103: trecho lento no grampo)
+- Opção `controle.zonas_lentas` (`[[de, ate, v], ...]`, desligada): outros trechos lentos pela distância do encoder, como a zona lenta do U. Perfil do 2º round: 0,45 de 1355 a 1500 cm, no grampo do fim da reta, onde a linha sumiu em 7 de 8 voltas chegando a ~90–130 cm/s e não sumiu a ~73 cm/s. Tabela do perfil por trechos em `docs/decisoes.md`. 1 teste novo (276).
+### Adicionado (05/12/2026, D-102: saída de curva para reta)
+- Opções `controle.saidas_reta`, `saida_sev_decai` e `saida_reta_confirma_s` (desligadas): na saída de uma curva para uma reta (pista conhecida), a severidade segura cai mais rápido e a reta confirma mais cedo. Na saída para a reta longa a reta confirmava 0,35–0,81 s depois da curva. 1 teste novo (275).
 ### Adicionado (05/12/2026, D-101: 2º round)
 - `controle.zonas_rapidas` aceita, opcionais, `v_max` e `roda_fora_max` da zona (`[de, ate, v_min, severidade_max, v_max, roda_fora_max]`): mais rápido só nos trechos onde a linha nunca sumiu. Perfis "acelere mesmo" e "do meio" para o 2º round em `docs/decisoes.md`. 1º round: 34,7 e 35,3 s. 1 teste novo (274).
 ### Adicionado (05/12/2026, D-100: volta mais rápida)

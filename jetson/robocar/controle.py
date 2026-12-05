@@ -409,7 +409,7 @@ class Controlador(object):
                 info["zona_rapida"] = True
                 break
         # D-103 (2o round, pista conhecida): outros trechos lentos [[de, ate, v], ...], como a zona lenta (o grampo
-        # depois da reta: a linha sumiu em quase toda volta chegando a ~100-130 cm/s e nao sumiu a ~73)
+        # depois da reta: a linha sumiu em quase toda volta chegando a ~90-130 cm/s e nao sumiu a ~73)
         zonas = c.get("zonas_lentas", [])
         zv = c.get("zona_lenta_v", 0.0)
         if zv > 0:
