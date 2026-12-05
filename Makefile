@@ -54,10 +54,13 @@ video:  ## reprocessa um video: make video VIDEO=dados/gravacoes/arquivo.avi
 carro:  ## modo corrida: ESP32 + sem janela + log em dados/logs/ (PORTA=/dev/ttyUSB0)
 	$(JETSON) $(PYTHON) -u seguir_linha.py --esp32 $(PORTA) --sem-janela --log $(OPCOES) $(TELA)
 
-# D-094: tomada 1 (tudo ou nada) na 1a largada; da 2a em diante, o config.json (tomada 2, segura)
-TOMADA1 = --tomada1 controle.v_reta=0.9 --tomada1 controle.giro_max=0.75 --tomada1 controle.roda_fora_max=1.0 \
+# D-094/D-095: tomada 1 (tudo ou nada) na 1a largada; da 2a em diante, o config.json (tomada 2, segura).
+# No U do fim da reta longa: ate ~83 cm/s a busca acertou 6 de 6, acima de ~89 errou 6 de 7. Retas da volta de 36,6 s
+# (v_reta 0,75), freio ao sair da reta (D-091), curva fechada com a de fora ate 1,0 e a direita dando re; busca forte
+TOMADA1 = --tomada1 controle.v_reta=0.75 --tomada1 controle.fora_saida_reta_s=0.5 \
+	--tomada1 controle.giro_max=0.75 --tomada1 controle.roda_fora_max=1.0 \
 	--tomada1 controle.roda_dentro_min=-0.3 --tomada1 controle.re_so_direita=true \
-	--tomada1 controle.v_busca=0.8 --tomada1 controle.busca_v_max=1.0
+	--tomada1 controle.v_busca=0.8 --tomada1 controle.busca_v_max=1.0 --tomada1 controle.busca_roda_dentro=-0.5
 
 competicao:  ## 2 tomadas: 1a largada tudo ou nada, 2a (pelo botao) a segura do config.json (PORTA=/dev/ttyUSB0)
 	$(JETSON) $(PYTHON) -u seguir_linha.py --esp32 $(PORTA) --sem-janela --log --fotos 0.5 $(TOMADA1) $(OPCOES) $(TELA)

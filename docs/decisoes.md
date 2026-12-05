@@ -1372,3 +1372,28 @@ limite da curva fechada. Na simulação (simlat com um U de raio 9 cm depois de 
 ela dá ré de verdade). Se o robô for dado à largada sem querer (teste antes da prova), a próxima largada já é a
 tomada 2: reinicie o programa para voltar à tomada 1. 28 s não é realista com este robô hoje: a volta mais rápida
 foi 35,0 s, com ~100 cm/s nas retas, e o U já se perde nessa velocidade.
+
+### D-095 — Tomada 1 pelos dados do U: freia virando, retas da volta de 36,6 s
+*05/12/2026 · aceita*
+**Contexto:** a equipe compara a volta de 35,0 s (04/12 21:40) com as de hoje. As decisões são as mesmas: aquela volta
+rodou d1cc102 com os 5 `--ajuste` do passo 3, o mesmo controle de 88ccb3e (entre os dois só mudaram config, docs e
+testes); calibração e alinhamento iguais, 60 fps nos dois dias. Ela também perdeu a linha no U (0,87 s de busca), mas
+ficou dentro do U: o outro braço passou pela esquerda da imagem (−0,34 → −0,97) e a continuação apareceu na direita
+(+0,84). Hoje às 08:37 o robô passou além do U e o outro braço atravessou o meio da imagem (+0,34 → −0,14), aceito.
+Em todas as perdas no U desde 04/12 21:30, pela velocidade (encoder, 0,3 s antes): busca certa a 79, 80, 99, 83, 79 e
+75 cm/s; errada a 89, 100, 96, 89, 105 e 105 cm/s. Até ~83 cm/s acertou 6 de 6, acima de ~89 errou 6 de 7 (a volta de
+35,0 s foi a exceção). A equipe: a tomada 2 é a segura e fica como está; na tomada 1, "tome as melhores decisões",
+"algo realista", sem mais testes na pista.
+**Decisão:** a tomada 1 do `make competicao` passa a ser: retas da volta de 36,6 s (`v_reta` 0,75 em vez de 0,9: a
+0,9 o robô chega no U a ~100 cm/s), freio da D-091 (`fora_saida_reta_s` 0,5) e, na curva fechada, a de fora até 1,0
+(`giro_max` 0,75, `roda_fora_max` 1,0) com a direita dando ré até −0,3 (`re_so_direita`). Saindo da reta no U o
+comando fica E +0,45 / D −0,30 (antes E 0,80 / D 0,00): as duas rodas abaixo da velocidade do robô, ele perde o embalo
+girando. Fora dessa janela, a de fora vai até 1,0 e a de dentro dá ré: gira mais rápido andando menos para a frente.
+Na busca, a roda de fora começa em 0,8 (sobe até 1,0) e a direita dá ré (`busca_roda_dentro` −0,5): girando para a
+direita ele gira quase no lugar, em vez de andar além do U; para a esquerda nada muda (a esquerda não dá ré). Com o
+que a câmera viu às 08:37, a entrada no U fica E +0,45 / D −0,12 a −0,30 por 0,1 s e a busca E +0,80 / D −0,40. Na
+simulação (U de raio 9 cm): linha perdida por 10 quadros (tomada 2: 22), sem ziguezague, mesmo tempo de volta.
+1 teste novo (260).
+**Consequências:** não foi à pista. Não se sabe se a roda direita dá ré de verdade (sem encoder): se não der, ela
+fica parada e a tomada 1 vira a volta de 36,6 s com a de fora mais forte. Ganho de tempo esperado só nas curvas
+fechadas e na busca; nas retas é a mesma velocidade da tomada 2.

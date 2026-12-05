@@ -3,6 +3,8 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Alterado (05/12/2026, D-095: tomada 1 pelos dados do U)
+- Tomada 1 do `make competicao`: `v_reta` 0,75 (a 0,9 o robô chegava no U a ~100 cm/s; acima de ~89 cm/s a busca errou 6 de 7), freio ao sair da reta (`fora_saida_reta_s` 0,5), curva fechada com a de fora até 1,0 e a direita dando ré até −0,3, busca forte girando quase no lugar para a direita (`busca_roda_dentro` −0,5). Tomada 2 (`config.json`) sem mudança. 1 teste novo (260).
 ### Adicionado (05/12/2026, D-094: duas tomadas)
 - `make competicao`: a 1ª largada é a tomada 1, "tudo ou nada" (`--tomada1`: velocidades da volta de 35,0 s, roda de fora até 1,0 e roda direita dando ré até −0,3 na curva fechada, busca forte); da 2ª largada em diante (botão de novo), a tomada 2, segura: o `config.json`, que volta à volta de 37,7 s (`v_reta` 0,75, `roda_fora_max` 0,7). Opção nova `controle.re_so_direita`. Backup do código da volta de 37,7 s na branch `claude/backup-volta-3770`. 6 testes novos (259).
 ### Alterado (05/12/2026, D-093: curva fechada vista antes)
