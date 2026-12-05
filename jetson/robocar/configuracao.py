@@ -100,6 +100,9 @@ PADRAO = {
         "box_escuro_rel": 0.0,        # D-085: box PRETO preenchido (pista de linha preta): o box cheio e medido numa
         "box_escuro_solidez": 0.85,   #   mascara propria, preto = abaixo de isso x branco da ROI (0 = usa a mascara da
                                       #   linha; pista de 18:22: 0,45), com essa solidez (a etiqueta do box fura a mancha)
+        "antecipa_de": 0.0,           # D-093: sub-faixas acima da ROI (a partir de antecipa_de x altura) que seguem a
+        "antecipa_faixas": 3,         #   linha para cima e dizem onde ela esta mais longe ("antecipa", escala do erro),
+        "antecipa_janela_frac": 0.15, #   so para a velocidade (o rumo e so pela ROI). 0 = desligado
         "box_escuro_borda_px": 12,    #   ponto de "linha" a ate isso da mancha e a borda borrada do box, nao linha
         "box_cheio_solidez": 0.97,    #   ... e e macica (area / casca convexa): box 1,00; logo do Senac e
                                       #   "Engenharias", com as letras cortando a mancha, 0,91-0,95
@@ -192,6 +195,7 @@ PADRAO = {
         "destravar_imagem_var": 0.04, #   0 = desligado; pista de 18:22: 0,15 s
         "fora_saida_reta_s": 0.0,     # D-091: ate isso depois da ultima reta confirmada, virando forte (roda de dentro
         "fora_saida_reta_max": 0.45,  #   freada), a roda de fora fica ate fora_saida_reta_max (freia o embalo). 0 = nao
+        "antecipa_peso": 0.0,         # D-093: |antecipa| da visao x isso entra na severidade (so freia; 0 = nao)
         "fora_saida_cm_s": 0.0,       # D-092: tambem depois de andar quase reto acima disso pelo encoder (cm/s). 0 = nao
         "quadro_ref_s": 0.0,          # D-088: intervalo entre quadros normal (60 fps = 0,0167 s). Mais lento que isso
         "quadro_fator_min": 0.5,      #   (Jetson ocupada), correcao e velocidade acima de v_min x ref/intervalo, ate o

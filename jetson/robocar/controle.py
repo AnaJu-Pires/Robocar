@@ -352,6 +352,9 @@ class Controlador(object):
                      + c["ki"] * self.integral, -1.0, 1.0)
         # reduz a velocidade quando a linha esta deslocada perto OU longe (curva a frente)
         severidade = max(abs(erro), abs(erro_longe), self._longe_previsto(erro_longe, t))
+        # D-093: a linha mais longe (acima da ROI) ja fora do meio = curva chegando: so freia (o rumo nao muda)
+        if c.get("antecipa_peso", 0.0) > 0 and det.get("antecipa") is not None:
+            severidade = max(severidade, c["antecipa_peso"] * abs(det["antecipa"]))
         # D-070: segura o pico (num S, nao acelera entre uma curva e a outra) e so libera v_reta numa reta confirmada
         decai = c.get("sev_decai", 0.0)
         if decai > 0 and self.t_sev is not None:

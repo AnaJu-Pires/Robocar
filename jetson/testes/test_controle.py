@@ -1073,3 +1073,29 @@ class TestBuscaInverte(unittest.TestCase):
         for k in range(3):
             self.c.atualizar(det(0.7, 0.8, n_validos=3), t + 0.017 * k)
         self.assertEqual(self.c.estado, controle.SEGUINDO)
+
+
+class TestAntecipaCurva(unittest.TestCase):
+    """D-093: a linha acima da ROI ja fora do meio so aumenta a severidade (freia); o rumo continua o da ROI."""
+
+    def rodar(self, antecipa, **aj):
+        cfg = configuracao.carregar_config(ajustes=ajustes_casa(controle=dict({"v_reta": 0.0}, **aj)))
+        c = controle.Controlador(cfg["controle"], cfg["parada"])
+        c.iniciar(0.0)
+        t = 0.0
+        for _ in range(60):
+            t += 1 / 60.0
+            d = det(0.05, 0.05)
+            d["antecipa"] = antecipa
+            esq, dir_, info = c.atualizar(d, t)
+        return esq, dir_
+
+    def test_freia_sem_mudar_o_rumo(self):
+        e0, d0 = self.rodar(None, antecipa_peso=1.0)
+        e1, d1 = self.rodar(0.6, antecipa_peso=1.0)
+        self.assertLess(e1 + d1, e0 + d0 - 0.1)                     # mais devagar
+        self.assertGreaterEqual(e1, d1)                              # continua virando para o lado da ROI (direita)
+        self.assertAlmostEqual(e1 - d1, e0 - d0, delta=0.05)
+
+    def test_peso_zero_nao_muda(self):
+        self.assertEqual(self.rodar(0.6, antecipa_peso=0.0), self.rodar(None, antecipa_peso=0.0))

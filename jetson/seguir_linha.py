@@ -103,7 +103,9 @@ def desligar_jetson():
 def textos_debug(direcao, erro, det, ctrl, info, esq, dir_, fps, proc_ms):
     return [
         ("Direcao: %s" % direcao, desenho.VERMELHO if erro is None else desenho.VERDE),
-        ("Erro: %s  longe: %s" % (fmt(erro), fmt(det["erro_longe"])), desenho.AMARELO),
+        ("Erro: %s  longe: %s%s" % (fmt(erro), fmt(det["erro_longe"]),
+                                    "  antecipa: %s" % fmt(det["antecipa"]) if det.get("antecipa") is not None else ""),
+         desenho.AMARELO),
         ("%s  v=%.2f  E=%+.2f D=%+.2f" % (ctrl.estado, info["v"], esq, dir_), desenho.BRANCO),
         ("%.0f fps  proc %.1f ms  limiar %.0f%s%s" % (
             fps, proc_ms, det["limiar"], "  CRUZAMENTO" if det["cruzamento"] else "",
@@ -357,7 +359,7 @@ def main():
                              estado_esp32=tel["estado"] if tel else None, box=det["box"], dist_cm=dist_cm,
                              destravar=info.get("destravar"), box_centro=det.get("box_centro"),
                              box_cheio=det.get("box_cheio"), reta=ctrl.reta,
-                             cruz_continua=det.get("cruzamento_continua"))
+                             cruz_continua=det.get("cruzamento_continua"), antecipa=det.get("antecipa"))
 
             if janela and n % a_cada == 0:
                 textos = textos_debug(direcao, erro, det, ctrl, info, esq, dir_, fps, proc_ms)

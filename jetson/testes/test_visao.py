@@ -588,3 +588,25 @@ class TestSuavizacaoDoLimiar(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestAntecipaCurva(unittest.TestCase):
+    """D-093 (05/12): a curva fechada do fim da reta longa so entrava na ROI ~0,1 s antes da linha sair pela direita.
+    A faixa acima da ROI (antecipa_de ate inicio_roi) segue a linha para cima e diz onde ela esta mais longe."""
+
+    def test_desligado_por_padrao(self):
+        self.assertIsNone(detector().processar(Cena().linha(vertical(160)).imagem())["antecipa"])
+
+    def test_reta_fica_no_meio(self):
+        r = detector(antecipa_de=0.25).processar(Cena().linha(vertical(160)).imagem())
+        self.assertLess(abs(r["antecipa"]), 0.1)
+        r = detector(antecipa_de=0.25).processar(Cena().linha([(140, H), (180, 0)]).imagem())   # reta torta
+        self.assertLess(abs(r["antecipa"]), 0.1)
+
+    def test_curva_fechada_acima_da_roi(self):
+        d = detector(antecipa_de=0.25)
+        grampo = d.processar(Cena().linha([(160, H), (160, 78), (200, 62), (300, 50)]).imagem())
+        self.assertGreater(grampo["antecipa"], 0.4)                  # foto 0033 das 07:56: 0,34
+        self.assertLess(abs(grampo["erro"]), 0.1)                    # na ROI ainda e reta
+        suave = d.processar(Cena().linha(curva(160, 200)).imagem())
+        self.assertLess(suave["antecipa"], grampo["antecipa"] / 2)
