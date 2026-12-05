@@ -1610,3 +1610,27 @@ ela passa a valer `cm` (as distâncias guardadas andam junto; uma vez por largad
 **Consequências:** as zonas depois do U (grampo, saída para a reta longa, buscas da D-104) passam a errar ~±10 cm em vez
 de ~±30: dá para frear mais perto do grampo. Se a 1ª busca da janela não for o U (uma perda antes dele a partir de 950
 cm), a volta toda depois fica deslocada; hoje a 1ª perda nessa janela sempre foi o U. 2 testes novos (280).
+
+### D-106 — Perfis de teste do 2º round: memória, limite e máximo
+*05/12/2026 · proposta (branch `claude/volta-rapida`; não foi à pista)*
+**Contexto:** a equipe, com a pista à frente: "vamos testar os limites" e "faça tudo que vai diminuir o tempo". Sem
+código novo: perfis por `--ajuste` sobre D-097–D-105, do mais seguro ao mais rápido, para testar na ordem.
+**Decisão:**
+* **Teste 1 (memória):** o perfil por trechos (D-102/D-103) + busca pela memória a 0,8 (D-104) + âncora no U (D-105).
+* **Teste 2 (limite):** o teste 1 + zona lenta do U de 870 (não 780) a 0,45 (entrada ~70–75 cm/s, abaixo dos ~83 da
+  D-095), zona rápida 680–870, freio do grampo a partir de 1390 (não 1355; com a âncora, pivô em 1442–1449 em 7 de 8
+  voltas) e busca pela memória a 1,0.
+* **Máximo:** o teste 2 + roda de fora até 1,0 fora do U e do grampo (`roda_fora_max` 1,0, `zona_lenta_fora_max` 0,8:
+  serpentina, curvas depois do grampo, fim da volta), `v_max` 0,75 e `severidade_max` 0,8 (D-100), zonas rápidas
+  0,40 / 1,05 / 0,9 onde a linha nunca sumiu, e busca para a direita girando quase no lugar (`busca_roda_dentro` −0,5
+  com `re_so_direita`: E 1,0 / D −0,5; para a esquerda E 0 / D 1,0, a esquerda não dá ré). Se a roda direita não der
+  ré (nunca medido, sem encoder, D-095), ela fica parada e a busca é a do teste 2.
+**Ficou de fora:** virar antes do U pela memória: nas 8 voltas o robô já virava no limite 0,03–0,24 s antes de perder
+a linha, e ela some pelo alto da imagem (erro 0,27–0,53), não pela borda; virar antes seria sem ver a curva, com o
+risco de achar o outro braço do U (D-095), e a busca da D-104 já continua a virada na mesma força. Aceleração acima
+de 2,0/s (o chassi empina a ~0,47 g, D-030), motor acima de 7,2 V (N20 de 6 V) e freio com ré (a câmera vê a curva
+~20 cm antes; a D-103 freia pela posição).
+**Consequências:** rodando o controle sobre 5 voltas de hoje, seguindo a linha: −3,5 s (teste 1), −4,4 s (teste 2),
+−6,5 s (máximo) contra o 1º round; a busca pela memória deve tirar mais ~1,2 s (0,8) a ~1,5 s (1,0), e o grampo sem
+busca ~0,8 s. A simulação não sabe se a linha segura mais rápido: quanto mais rápido, mais perdas, e o máximo
+dificilmente chega aos ~26 s que essa soma daria.

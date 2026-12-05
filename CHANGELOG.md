@@ -3,6 +3,8 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Documentado (05/12/2026, D-106: perfis de teste do 2º round)
+- Três perfis por `--ajuste`, sem código novo: teste 1 (por trechos + busca pela memória + âncora), teste 2 (limite: freia mais perto do U e do grampo, entra no U a 0,45, busca a 1,0) e máximo (roda de fora até 1,0 fora do U e do grampo, curvas mais rápidas, busca para a direita quase no lugar). "Virar antes do U" ficou de fora: o robô já vira no limite antes de perder a linha ali.
 ### Adicionado (05/12/2026, D-104/D-105: busca pela memória e encoder acertado no U)
 - Opções `controle.buscas_memoria` / `busca_memoria_v` (desligadas): onde a linha sempre some, girando para o lado de sempre (com a imagem concordando), a roda de fora da busca fica na velocidade da virada desde o início, em vez de cair para `v_busca` 0,40 e subir na rampa. Opção `controle.ancora_busca` (desligada): na 1ª busca na janela do U, a distância passa a valer a posição medida (985 cm); coluna `dist_pista` no log. 4 testes novos (280).
 ### Adicionado (05/12/2026, D-103: trecho lento no grampo)
