@@ -1397,3 +1397,28 @@ simulação (U de raio 9 cm): linha perdida por 10 quadros (tomada 2: 22), sem z
 **Consequências:** não foi à pista. Não se sabe se a roda direita dá ré de verdade (sem encoder): se não der, ela
 fica parada e a tomada 1 vira a volta de 36,6 s com a de fora mais forte. Ganho de tempo esperado só nas curvas
 fechadas e na busca; nas retas é a mesma velocidade da tomada 2.
+
+### D-096 — Competição: tomada 1 com trecho lento antes do U; tomada 2 com o código exato de 37,7 s
+*05/12/2026 · aceita (substitui a tomada 1 da D-095)*
+**Contexto:** a equipe: "você conhece a pista também; nessa do tudo ou nada, enviesa se for ajudar" e "na segura
+deixa o exato código que funcionou hoje, de 37,7 s". A regra de não decorar a pista era nossa (D-061); o regulamento
+([01](01_regulamento.md)) não fala disso. Em 12 voltas desde 04/12 21:30, o U do fim da reta longa fez o robô perder
+a linha entre 907 e 973 cm do encoder (esquerdo) desde a largada, depois de uma curva lenta (800–850 cm, 27–55 cm/s)
+e de ~1 m de reta em que ele acelera até ~100 cm/s. Até ~83 cm/s a busca achou a continuação 6 de 6; acima de ~89,
+errou 6 de 7 (D-095). Nas voltas com `v_reta` 0,9 todas as falhas fatais foram nesse U.
+**Decisão:** `controle.zona_lenta_v`/`zona_lenta_de`/`zona_lenta_ate` (desligadas): entre essas distâncias desde a
+largada, a velocidade fica em no máximo `zona_lenta_v`; o giro não muda. `make competicao` roda
+`jetson/servico/competicao.sh`:
+* Tomada 1 (tudo ou nada): este código com o controle da volta de 35,0 s (`v_reta` 0,9, `roda_fora_max` 0,8) e a zona
+  lenta de 780 a 1060 cm em 0,40 (~65–70 cm/s; em reta, 0,25 deu ~51 cm/s e 0,55 ~84). `--uma-largada`: o programa
+  termina quando essa largada acaba (parou ou desarmou). A ré na roda direita e as curvas mais fechadas da D-094/D-095
+  ficam de fora: nunca foram à pista e mudariam todas as curvas que já funcionavam na volta de 35,0 s.
+* Tomada 2 (segura): o código exato de 88ccb3e com `--ajuste controle.v_reta=0.75 --ajuste controle.roda_fora_max=0.7`
+  (competição 21: 37,7 s), num `git worktree` em `~/Robocar-segura` (criado na 1ª vez e conferido a cada uso: commit e
+  `jetson/` sem alterações), com a mesma `calibracao.json`/`alinhamento.json` e a mesma pasta `dados/` (link).
+2 testes novos (262). O script foi rodado num clone com um `python3` falso: cria a cópia, liga os dados e chama as duas
+tomadas na ordem; os parâmetros efetivos conferem (tomada 1 = 88ccb3e + zona lenta; tomada 2 = 88ccb3e + 2 ajustes).
+**Consequências:** a zona depende da largada no mesmo lugar e de o encoder contar como nos testes (±35 cm entre
+voltas; a zona cobre de 130 cm antes a 90 cm depois do U mais cedo/mais tarde). Uma busca para a direita antes do U
+soma ~60–80 cm ao encoder (a roda esquerda é a de fora) e pode empurrar o U para perto do fim da zona. Ctrl+C para
+tudo; reiniciar o `make competicao` volta para a tomada 1.

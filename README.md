@@ -25,7 +25,7 @@ make testes                     # testes automáticos (PC ou Jetson; sem hardwar
 make calibrar                   # na Jetson: calibração preto/branco
 make visao                      # na Jetson: câmera ao vivo, sem mover motores
 make carro PORTA=/dev/ttyUSB0   # no carro: largada pelo botão da ESP32
-make competicao PORTA=/dev/ttyUSB0   # prova: 1ª largada tudo ou nada, 2ª (botão de novo) a segura (D-094)
+make competicao PORTA=/dev/ttyUSB0   # prova: tomada 1 tudo ou nada; ao acabar, tomada 2 com o código exato de 37,7 s (D-096)
 ```
 Instalação na Jetson: [jetson/README.md](jetson/README.md). Gravação da ESP32: [firmware/README.md](firmware/README.md).
 

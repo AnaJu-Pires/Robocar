@@ -3,6 +3,8 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Alterado (05/12/2026, D-096: competição)
+- `make competicao` (`jetson/servico/competicao.sh`): tomada 1 = controle da volta de 35,0 s + trecho lento antes do U do fim da reta longa (`controle.zona_lenta_*`: 0,40 de 780 a 1060 cm do encoder), e o programa termina quando ela acaba (`--uma-largada`); tomada 2 = o código exato da volta de 37,7 s (88ccb3e + `v_reta` 0,75 + `roda_fora_max` 0,7) numa cópia em `~/Robocar-segura`. A tomada 1 da D-095 sai. 2 testes novos (262).
 ### Alterado (05/12/2026, D-095: tomada 1 pelos dados do U)
 - Tomada 1 do `make competicao`: `v_reta` 0,75 (a 0,9 o robô chegava no U a ~100 cm/s; acima de ~89 cm/s a busca errou 6 de 7), freio ao sair da reta (`fora_saida_reta_s` 0,5), curva fechada com a de fora até 1,0 e a direita dando ré até −0,3, busca forte girando quase no lugar para a direita (`busca_roda_dentro` −0,5). Tomada 2 (`config.json`) sem mudança. 1 teste novo (260).
 ### Adicionado (05/12/2026, D-094: duas tomadas)
