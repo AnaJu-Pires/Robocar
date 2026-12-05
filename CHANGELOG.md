@@ -3,6 +3,8 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Alterado (05/12/2026, D-092: freio da roda de fora)
+- `controle.fora_saida_reta_s` 0,5 ligado no `config.json` (volta completa em 36,6 s com ele). Opção nova `controle.fora_saida_cm_s` (desligada; testar com 70): o freio vale também depois de andar quase reto acima dessa velocidade pelo encoder, sem precisar de reta confirmada. 1 teste novo (248).
 ### Corrigido (05/12/2026, D-091: curva do fim da reta longa)
 - `config.json`: `controle.v_reta` 0,9 → 0,75 e `roda_fora_max` 0,8 → 0,7 (com bateria cheia o passo 3 perdeu a linha no fim da reta longa e voltou por outro trecho; com estes valores completou em 37,7 s). Opção nova `controle.fora_saida_reta_s` (desligada; testar com 0,5): logo depois de uma reta, virando forte, a roda de fora fica em até 0,45 para frear o embalo. 2 testes novos (247).
 ### Alterado (05/12/2026, D-090: velocidade, passo 3)

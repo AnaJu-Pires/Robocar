@@ -1307,3 +1307,22 @@ saídas de reta com curva fechada (925–963, 1163–1186, 1403–1423 cm: onde 
 `config.json` e dá para voltar a `v_reta` 0,9. Depois de ligar a Jetson sem internet, acertar o relógio antes de
 rodar (senão os arquivos novos ficam com nome e data mais antigos que os de ontem).
 
+### D-092 — Freio da roda de fora também pela velocidade do encoder (opcional)
+*05/12/2026 · aceita*
+**Contexto:** código f55c1d2. `20261205_075401.csv` (`--ajuste controle.fora_saida_reta_s=0.5`): "foi bom" (equipe),
+box em 36,6 s e 2244 cm; ainda perdeu a linha na curva do fim da reta longa (947 cm, 79 cm/s, 0,93 s de busca) e a
+busca acertou. `20261205_075658.csv` (+ `v_reta` 0,9, `roda_fora_max` 0,8): perdeu a linha ali a 103 cm/s e voltou
+por outro trecho (fotos 0033–0036), parou com 1278 cm. A equipe: "talvez ele não esteja fazendo as curvas do jeito
+que eu falei, da câmera não sair da linha". Quadro a quadro (16,3–16,85 s da primeira): antes da curva fechada para a
+direita há uma curvinha para a esquerda (u até −0,22), a reta não estava confirmada e o freio da D-091 não agiu. A
+curva aparece na faixa de longe em 16,72 s (+0,55); a partir daí o comando já é o giro máximo (E 0,70 / D 0,00,
+`giro_max` e `roda_fora_max`) e em 0,1 s (~7 cm) a linha sai pela borda direita. Ou seja: o controle não deixou de
+seguir a linha; nessa velocidade o robô não tem como virar a tempo.
+**Decisão:** `fora_saida_reta_s` 0,5 passa a valer no `config.json` (a volta com ela completou). Opção nova
+`controle.fora_saida_cm_s` (desligada; testar com 70): o freio da roda de fora vale também até 0,5 s depois de o robô
+andar quase reto (as duas rodas ≥ 0,2) acima dessa velocidade pelo encoder (média de ~0,1 s). Repetindo os logs ela
+age na entrada de quase toda curva fechada vinda de trecho rápido (~15–18 por volta, ~6–8 s), inclusive na curva do
+fim da reta longa. 1 teste novo; o caso "sem freio" do teste da D-091 desliga a opção explicitamente (248 testes).
+**Consequências:** se mesmo assim a linha sair nessa curva, o que resta é ver a curva antes (`visao.inicio_roi` mais
+alto, que já trouxe trechos vizinhos para a imagem) ou chegar mais devagar nos trechos rápidos (`v_max`/`v_reta`).
+

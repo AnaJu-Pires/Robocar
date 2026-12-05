@@ -911,11 +911,33 @@ class TestFreioDaRodaDeFora(unittest.TestCase):
         return esq, dir_
 
     def test_logo_depois_da_reta_a_roda_de_fora_freia(self):
-        esq, dir_ = self.rodar(0.1)
+        esq, dir_ = self.rodar(0.1, fora_saida_reta_s=0.0)
         self.assertGreater(esq, 0.6)                # sem a D-091: de fora a 0,7-0,8
         esq, dir_ = self.rodar(0.1, fora_saida_reta_s=0.5, fora_saida_reta_max=0.45)
         self.assertLessEqual(esq, 0.45 + 1e-9)
         self.assertLessEqual(dir_, controle.FREADA)  # a de dentro continua freada: gira para a direita
+
+    def test_rapido_pelo_encoder_sem_reta_confirmada(self):
+        # D-092 (07:54): curvinha para a esquerda antes da curva fechada; sem reta confirmada, a 79 cm/s pelo encoder
+        def rodar(**aj):
+            cfg = configuracao.carregar_config(ajustes={"controle": dict({"quadro_ref_s": 0.0}, **aj)})
+            c = controle.Controlador(cfg["controle"], cfg["parada"])
+            c.iniciar(0.0)
+            t, d = 0.0, 0.0
+            for k in range(60):                     # curvinha: nunca confirma a reta, a 80 cm/s
+                t += 1 / 60.0
+                d += 80.0 / 60.0
+                c.atualizar(det(-0.15 if k % 20 < 10 else 0.15, -0.3), t, d)
+            self.assertFalse(c.reta)
+            for _ in range(3):                      # a curva fechada para a direita aparece
+                t += 1 / 60.0
+                d += 80.0 / 60.0
+                esq, dir_, _ = c.atualizar(det(0.4, 0.66), t, d)
+            return esq, dir_
+        self.assertGreater(rodar(fora_saida_reta_s=0.5)[0], 0.6)              # so a D-091: nao age
+        esq, dir_ = rodar(fora_saida_reta_s=0.5, fora_saida_cm_s=70.0)
+        self.assertLessEqual(esq, 0.45 + 1e-9)
+        self.assertGreater(rodar(fora_saida_reta_s=0.5, fora_saida_cm_s=90.0)[0], 0.6)   # abaixo do limite
 
     def test_longe_da_reta_nao_muda(self):
         esq, _ = self.rodar(1.0, fora_saida_reta_s=0.5, fora_saida_reta_max=0.45)

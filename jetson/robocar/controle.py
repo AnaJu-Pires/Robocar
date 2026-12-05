@@ -136,6 +136,10 @@ class Controlador(object):
         self.t_sev = None
         self.reta = False       # reta confirmada no ultimo quadro (log/testes)
         self.t_reta_ult = None  # ultimo quadro com reta confirmada (D-091: freio da roda de fora)
+        self.vel_cm_s = None    # D-092: velocidade pelo encoder (media curta) e o ultimo instante andando quase reto
+        self.d_vel = None       #   (as duas rodas >= 0,2) com ela acima de fora_saida_cm_s
+        self.t_vel = None
+        self.t_rapido = None
         self.t_cruz = None      # ultimo instante em que viu um cruzamento com a linha continuando acima (D-071)
         self.avanco_cruz = False   # o AVANCANDO atual comecou logo depois de ver esse cruzamento
         self.hist_erros = []    # |erro| e |erro_longe| dos ultimos quadros seguindo (cruzamento x curva)
@@ -403,8 +407,10 @@ class Controlador(object):
         # passa da curva e a busca gira ~60 cm e pode pegar outro trecho. Logo depois de uma reta, nessa virada, a de
         # fora fica em fora_saida_reta_max: as duas rodas abaixo da velocidade real freiam o robo
         saida = c.get("fora_saida_reta_s", 0.0)
-        if (saida > 0 and not self.reta and self.t_reta_ult is not None and t - self.t_reta_ult <= saida
-                and min(esq, dir_) <= FREADA):
+        rapido = self._andando_rapido(t, esq, dir_)
+        if (saida > 0 and not self.reta and min(esq, dir_) <= FREADA
+                and ((self.t_reta_ult is not None and t - self.t_reta_ult <= saida)
+                     or (rapido is not None and t - rapido <= saida))):
             fora_max = min(fora_max, c.get("fora_saida_reta_max", fora_max))
         if esq > fora_max:
             esq = fora_max
@@ -415,6 +421,22 @@ class Controlador(object):
             esq, dir_ = esq / m, dir_ / m
         info["v"], info["u"], info["fator_quadro"] = v, u, fq
         return esq, dir_, info
+
+    def _andando_rapido(self, t, esq, dir_):
+        """D-092 (07:54 de 05/12): a curva fechada do fim da reta longa veio depois de uma curvinha para a esquerda, sem
+        reta confirmada, e o freio da D-091 nao agiu (79 cm/s, perdeu a linha). Velocidade pelo encoder (media de
+        ~0,1 s); devolve o ultimo instante em que o robo andava quase reto (as duas rodas >= 0,2) acima de
+        fora_saida_cm_s, ou None. 0 = desligado."""
+        lim = self.c.get("fora_saida_cm_s", 0.0)
+        if lim <= 0 or self.dist is None:
+            return None
+        if self.d_vel is not None and t > self.t_vel:
+            v = (self.dist - self.d_vel) / (t - self.t_vel)
+            self.vel_cm_s = v if self.vel_cm_s is None else 0.85 * self.vel_cm_s + 0.15 * v
+        self.d_vel, self.t_vel = self.dist, t
+        if self.vel_cm_s is not None and self.vel_cm_s >= lim and min(esq, dir_) >= 0.2:
+            self.t_rapido = t
+        return self.t_rapido
 
     def _limitar_freio(self, t, esq, dir_):
         """D-080 (16:05 de 04/12): roda de dentro em 0 = freio na ESP32 (slow decay). Na entrada da curva vinda da reta
