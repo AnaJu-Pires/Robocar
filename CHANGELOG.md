@@ -3,6 +3,8 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Alterado (05/12/2026, D-087: velocidade, passo 1)
+- `config.json`: `controle.v_max` 0,5 → 0,55, `severidade_max` 0,4 → 0,5, `reta_sev` 0,12 → 0,16. Na volta de 20:58 a maior reta (fotos 83–93) quase nunca era confirmada como reta (linha parada a ~0,12 do centro) e o robô andava a 0,41. Passos 2 e 3 para testar com `--ajuste` na D-087. Sem mudança de código.
 ### Alterado (05/12/2026, D-086: box de 17,5 cm)
 - `controle.box_cheio_cm` 25 → 17 no `config.json`: o box preto daqui tem 23,9 × 17,5 cm e não há pista depois dele; o robô reconhecia o box e passava dele. Sem mudança de código.
 ### Corrigido (05/12/2026, D-085: box preto e degraus)

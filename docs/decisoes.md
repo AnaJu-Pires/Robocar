@@ -1203,3 +1203,29 @@ pista. `box_cheio_cm` era 25, a conta para o box branco de 27 cm (borda na borda
 Sem mudança de código.
 **Consequências:** com 1 cm de folga na profundidade, o ponto de parada precisa ser medido na pista: parou antes,
 aumente; passou, diminua (`--ajuste controle.box_cheio_cm=...`). Testes em casa continuam com 25.
+
+### D-087 — Mais velocidade nas retas e menos freio com erro pequeno (passo 1)
+*05/12/2026 · aceita*
+**Contexto:** `20261204_205819.csv` (código e7139f7): volta completa até o box em 49,5 s, ~2095 cm (média 42 cm/s).
+A equipe apontou três retas lentas. Fotos 40–47 (~19,5–23,0 s): 29 cm/s, v média 0,40, reta confirmada em 15 % dos
+quadros, severidade mediana 0,16 (p90 0,31). Fotos 68–73 (~30,7–33,2 s): 53 cm/s, v 0,54, 56 %. Fotos 83–93, a maior
+reta (~38,2–43,2 s): 58 cm/s, v 0,41, só 6 %. Nas fotos 84–90 a linha é reta, mas fica parada a 0,10–0,15 à esquerda
+do centro nas duas faixas (erro e erro de longe ≈ −0,12): a severidade (~0,12–0,15) passava de `reta_sev` 0,12, a
+reta não era confirmada e a velocidade caía para 0,5 − 0,24·0,14/0,4 ≈ 0,41.
+**Decisão:** no `config.json`: `v_max` 0,5 → 0,55, `severidade_max` 0,4 → 0,5 (a velocidade cai menos com erro
+pequeno e a freada na curva fica mais curta) e `reta_sev` 0,12 → 0,16 (a reta com a linha um pouco fora do centro
+passa a valer como reta, até `v_reta` 0,7). Sem mudança de código. Reproduzindo o log com o controlador (malha aberta:
+os erros são os do log), v média por trecho:
+
+| Passo | Ajustes | 40–47 | 68–73 | 83–93 | volta |
+|---|---|---|---|---|---|
+| atual | — | 0,40 (reta 15 %) | 0,54 (56 %) | 0,41 (6 %) | 0,34 |
+| 1 (este) | v_max 0,55, severidade_max 0,5, reta_sev 0,16 | 0,46 (24 %) | 0,59 (75 %) | 0,49 (26 %) | 0,38 |
+| 2 | + v_max 0,6, severidade_max 0,6, reta_sev 0,18, v_reta 0,8 | 0,53 (32 %) | 0,70 (86 %) | 0,57 (41 %) | 0,43 |
+| 3 | + v_max 0,65, severidade_max 0,7, reta_sev 0,2, v_reta 0,9, roda_fora_max 0,8 | 0,62 (43 %) | 0,79 (86 %) | 0,68 (62 %) | 0,49 |
+
+**Consequências:** a conta não mostra como o robô reage (mais rápido, os erros crescem); por isso os passos 2 e 3
+ficam para `--ajuste` na pista e só vão para o `config.json` depois de uma volta sem perder a linha. Numa curva com
+severidade 0,4 a velocidade sobe de 0,26 para 0,32 (passo 1). Se perder a linha na entrada das curvas, volte
+`severidade_max`; se sair na reta, volte `v_reta`/`reta_sev`. Testes em casa usam os mesmos valores (242 passam).
+
