@@ -1,0 +1,154 @@
+% CROS 2027 submission draft -- double-blind: no author names, team, school or competition venue.
+\documentclass[conference,letterpaper]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{siunitx}
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+\newcommand{\prelim}[1]{\textcolor{blue}{#1}}% numbers taken from test notes; re-derive from CSV logs
+
+\begin{document}
+
+\title{When the Camera Cannot See Far Enough:\\Lap-Time Analysis and Odometry-Indexed Speed Scheduling\\for a Low-Cost Vision-Based Line Follower}
+
+\author{\IEEEauthorblockN{Anonymous Authors}
+\IEEEauthorblockA{Anonymous Institution}}
+
+\maketitle
+
+\begin{abstract}
+Camera-based line followers can anticipate curves that reflectance arrays only detect when the robot is on top of them, but on low-cost embedded hardware the camera has a short useful horizon and a non-negligible end-to-end latency. We study what actually limits the lap time of such a robot on a competition track with \SI{100}{mm}-radius hairpins and 180$^\circ$ turns. The robot uses a Jetson Nano running a band-wise line detector at \SI{60}{fps} and an ESP32 that closes the motor and safety loops. From per-frame logs of \todo{N} field runs recorded over two days of a student competition, we (i) decompose the lap time into tracking at the turning limit, line-loss recovery and straight-line segments; (ii) show an empirical speed threshold at a 180$^\circ$ turn: below \prelim{$\approx$83~cm/s} the recovery search found the correct branch in \prelim{6 of 6} losses, above \prelim{$\approx$89~cm/s} it chose the wrong branch in \prelim{6 of 7}; and (iii) explain this threshold with a simple look-ahead/latency model. Because the threshold is a property of the sensor horizon and not of the controller gains, we schedule speed by position along the track, indexed by wheel odometry. With this schedule the robot completed both official runs and stopped autonomously in the finish box, with lap times of \prelim{34.7} and \prelim{35.3~s}, against \prelim{35.0~s} for the best reactive lap, which failed at the same turn in \prelim{\todo{k} of \todo{n}} attempts the following morning.
+\end{abstract}
+
+\begin{IEEEkeywords}
+line following, embedded vision, latency, speed scheduling, mobile robot competitions
+\end{IEEEkeywords}
+
+% ------------------------------------------------------------------
+\section{Introduction}
+
+Line-following races are a common entry point to mobile robotics and a recurrent theme in robotics education~\cite{linefollower_meta}. Most competitive robots use a reflectance sensor array, which only senses the line directly below the chassis. A camera can, in principle, see a curve before the robot reaches it, and can deal with intersections and markers that confuse an array. On low-cost embedded hardware, however, the camera brings two limits: a blind zone in front of the robot and a useful horizon of only a few centimeters, and an end-to-end latency of several frames between the image and the wheel command.
+
+This paper reports what these limits mean in practice. We built a camera-based line follower with a Jetson Nano and an ESP32 microcontroller for a student race whose track (black \SI{20}{mm} line on a light surface) includes hairpins of \SI{100}{mm} radius, a long straight that ends in a 180$^\circ$ turn, and a finish box where the robot must stop by itself. Every frame of every run was logged (line error, state, wheel commands, encoder counts, frame time), which turns the competition into a data set.
+
+The research questions are:
+\begin{itemize}
+\item \textbf{RQ1:} where does the lap time go in a camera-based line follower driven near its limits?
+\item \textbf{RQ2:} what limits the speed at which the robot can enter a tight turn, and is this limit set by the controller or by the sensor?
+\item \textbf{RQ3:} can a speed schedule indexed by odometry (position along the track) reduce the lap time without compromising lap completion?
+\end{itemize}
+
+Our contributions are: (1) a decomposition of measured lap times into turning, recovery and straight segments; (2) an empirical relation between entry speed and recovery success at a 180$^\circ$ turn, together with a simple look-ahead/latency model that explains it; and (3) an odometry-indexed speed schedule, evaluated in the field, including the official runs. The hardware, software and logs are released \todo{anonymous repository link}.
+
+% ------------------------------------------------------------------
+\section{Related Work}
+
+\todo{2--3 short paragraphs; every reference below must be checked before submission.}
+\textbf{Line followers.} A recent meta-analysis surveys sensors, controllers and evaluation practices in line-following robots~\cite{linefollower_meta}; most use reflectance arrays with PID control and report qualitative or simulated results. Camera-based followers trade sensing range for latency.
+
+\textbf{Speed profiles and racing.} Minimum-time trajectory and speed-profile generation for racing vehicles is well studied~\cite{kapania2016}, and scaled autonomous racing platforms such as F1TENTH use a known map to plan a racing line and speed profile~\cite{f1tenth,betz2022}. Our schedule is the simplest form of this idea, indexed by wheel odometry instead of a localization system.
+
+\textbf{Learning from repetition.} Iterative learning control exploits the repetition of a task to improve tracking from trial to trial~\cite{bristow2006}. Here the repetition is used offline: logs of previous laps define where the robot may speed up and where it must slow down.
+
+\textbf{Latency in visual control.} The effect of sampling delay on closed-loop performance is classical~\cite{franklin}; in visual control, the delay combines exposure, transfer, processing and actuation.
+
+% ------------------------------------------------------------------
+\section{System}
+
+\subsection{Hardware}
+The robot (Fig.~\ref{fig:robot}) is a differential-drive vehicle of $165\times135$~mm and \prelim{\SI{697}{g}} with two N20 gear motors (\SI{750}{rpm} at \SI{6}{V}, driven at \SI{7.2}{V}) with quadrature encoders, \SI{42}{mm} wheels and a front caster. A 3S LiPo battery feeds two buck converters (\SI{5.2}{V} for the computer, \SI{7.2}{V} for two DRV8833 motor drivers). An IMX219 camera with a \SI{160}{\degree} lens, tilted toward the floor and with its own LED illumination, is connected to a Jetson Nano (4~GB). The total bill of materials was under \todo{R\$/US\$}. \todo{Photo of the robot (Fig.~\ref{fig:robot}).}
+
+\begin{figure}[t]
+\centering
+\fbox{\parbox[c][3.2cm][c]{0.9\columnwidth}{\centering \todo{photo of the robot + camera view with bands}}}
+\caption{The robot (left) and a camera frame with the analysed bands overlaid (right).}
+\label{fig:robot}
+\end{figure}
+
+\subsection{Split between Linux and real time}
+Perception and steering run in Python on the Jetson (no real-time guarantees); the ESP32 applies PWM with a ramp, counts encoder pulses, monitors the battery and the start button, and runs a two-level watchdog: it brakes if no command arrives for \SI{250}{ms} and disarms after \SI{1}{s}. The two communicate over USB serial with a versioned text protocol with checksum. Each frame, the Jetson sends a pair of wheel commands; the ESP32 replies with encoder counts, battery voltage and state.
+
+\subsection{Perception}
+The camera runs at $1280\times720$ at \SI{60}{fps}; the image is downscaled and converted to grayscale in hardware ($320\times180$~px) and the capture queue holds a single frame, so the newest frame is always processed. A local threshold segments the dark line in the lower \SI{55}{\percent} of the image (region of interest, ROI). The ROI is split into horizontal bands; in each band, the dark segment closest to the position predicted from the bands below and from the previous frame is selected, and segments that are too wide or too far from the prediction are rejected. This keeps the robot on its line at crossings and when the other arm of a hairpin enters the image. The detector returns a near error $e_n$, a far error $e_f$ (furthest valid band) and the slope. Processing takes \prelim{3.7--10~ms} per frame on the Jetson.
+
+\subsection{Control}
+The steering command is
+$u = k_p e_n + k_d \dot e_n + k_f e_f$, saturated, and the forward command decreases with the curve severity $s=\max(|e_n|,|e_f|)$:
+$v = v_{\max} - (v_{\max}-v_{\min})\min(1, s/s_{\max})$, with a higher $v_\text{reta}$ when a straight is confirmed. Wheel commands are $v\pm u$, with the inner wheel limited to braking (no reverse) and the outer wheel saturated at $w_{\max}$.
+When the line leaves the image, a \emph{search} state turns toward the side where the line was last seen, with a ramp on the outer wheel; after a timeout it inverts the side, and after \SI{3}{s} it stops. The box is detected as a large filled dark region; the robot then advances a fixed distance by odometry and stops.
+
+\subsection{Logging}
+Every frame is written to a CSV file (\todo{list of columns}); the camera frames can be stored and replayed offline through the same code. All the numbers in this paper come from these logs.
+
+% ------------------------------------------------------------------
+\section{Look-Ahead and Latency Model}
+\label{sec:model}
+
+Let $d_b$ be the blind distance (from the wheel axle to the closest visible point) and $d_h$ the distance to the farthest point of the ROI. A curve becomes visible when it is at $d_h$ and the robot loses the line when the curve leaves the bottom of the image, at $d_b$. At speed $v$, the time between seeing and losing the curve is
+\begin{equation}
+T_\text{vis} = \frac{d_h - d_b}{v}.
+\end{equation}
+Of this, the end-to-end latency $\tau$ (exposure + transfer + processing + serial + motor ramp) is lost before any reaction. To turn into a hairpin of radius $R$ the robot must first slow to a speed $v_c(R)$ at which the differential drive can follow it (outer wheel at $w_{\max}$, inner wheel braked). With an average deceleration $a$, the turn is taken without losing the line if
+\begin{equation}
+v\tau + \frac{v^2 - v_c^2}{2a} \le d_h - d_b .
+\label{eq:limit}
+\end{equation}
+Solving \eqref{eq:limit} for $v$ gives the maximum reactive entry speed $v^*$. For our robot, $d_b=\SI{14}{cm}$ (measured with a tape across the track), $d_h=\todo{measure}$, $\tau=\todo{estimate from logs}$, $a=\todo{from encoder during braking}$ and $v_c=\todo{from encoder in the hairpins}$, which yields $v^*\approx\todo{}$~cm/s. In the logs, the 180$^\circ$ turn appears in the far band only \prelim{0.1--0.25~s} before the line is lost, consistent with \eqref{eq:limit}. Beyond $v^*$, the robot relies on the search behaviour, whose success depends on what is in the image at that moment (Section~\ref{sec:u}).
+
+The key consequence is that $v^*$ depends on $d_h$, $\tau$ and the vehicle dynamics, not on the steering gains: retuning the controller cannot raise it. Looking higher in the image raises $d_h$ but costs processing time: computing six extra bands above the ROI took \prelim{14.1 vs. 10.0~ms} per frame on the Jetson and made the lap slower (\prelim{36.1~s}).
+
+% ------------------------------------------------------------------
+\section{Experimental Setup}
+
+\textbf{Track.} \todo{Describe the official track: length $\approx$\prelim{22~m} by odometry, sections (long straight ending in a 180$^\circ$ turn, serpentine, hairpin after a second straight, finish box $239\times175$~mm); figure with the track and the positions of line losses.}
+
+\textbf{Protocol.} Runs were made on the official practice day and on the competition morning, with the same calibration and camera alignment, at 55--60~fps. Each run is identified by the git commit and the parameter overrides, which are stored in the log. \todo{Number of runs, completed laps, battery range.}
+
+\textbf{Metrics.} Lap time from start to stop in the box (log), distance by encoder, number and duration of line losses, entry speed (encoder, \SI{0.3}{s} before the loss), and the time spent in each regime: \emph{limit} (outer wheel saturated), \emph{search}, \emph{straight} (straight confirmed) and \emph{tracking} (the rest).
+
+\textbf{Threats to validity.} The configurations were changed between runs during the event, so consecutive runs differ in more than one parameter, and in battery voltage. We therefore report each run with its configuration and avoid causal claims between runs that differ in more than one factor. \todo{A/B with alternating zone on/off, same battery, if possible.}
+
+% ------------------------------------------------------------------
+\section{Results}
+
+\subsection{Where the lap time goes (RQ1)}
+\todo{Stacked bar per completed lap: time in limit / search / straight / tracking, from the CSV logs.} The map of four complete laps (35.0--39.2~s) by \SI{1}{m} sections shows that the track is almost all curve: the outer wheel is at its limit in most sections and confirmed straights appear only at \prelim{13--14~m and 17--18~m}. The line is lost always at the same places (\prelim{10.5--11.0, 11.3--12.0, 13.9--14.3 and 14.6--15.1~m}) and the search recovered it in \prelim{0.2--0.6~s} each, except at the 180$^\circ$ turn.
+
+\subsection{Speed threshold at the 180$^\circ$ turn (RQ2)}
+\label{sec:u}
+Fig.~\ref{fig:u} shows all line losses at the 180$^\circ$ turn at the end of the long straight. Up to \prelim{83~cm/s} the search found the continuation in \prelim{6 of 6} cases; from \prelim{89~cm/s} it took the other arm of the U, travelling back along the track, in \prelim{6 of 7}. At higher speed the robot travels further into the U during the latency and the braking, and the returning arm crosses the centre of the image, where the search accepts it. Faster turning in the search or anticipation by looking higher did not remove the failures (\todo{runs}).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figuras/u_entrada.pdf}
+\caption{Outcome of the recovery search at the 180$^\circ$ turn versus entry speed. Circles: reactive controller; squares: with the odometry-indexed slow zone. Shaded band: 83--89~cm/s, between the region where all searches succeeded and the region where almost all failed.}
+\label{fig:u}
+\end{figure}
+
+\subsection{Odometry-indexed speed schedule (RQ3)}
+Since the start position is fixed and the encoder distance at each landmark repeated within \prelim{$\pm$35~cm} across laps, we defined zones along the track by encoder distance: a \emph{slow zone} from \prelim{7.8 to 10.6~m} that caps the forward command before the U (entry \prelim{50--76~cm/s}), and \emph{fast zones} where the logs showed margin in the line error (\prelim{0--2.8, 4.2--6.8 and 16--21~m}), where the minimum speed and the severity threshold are raised. Fig.~\ref{fig:laps} shows all completed laps. \todo{Table: configuration, lap time, losses, battery for each completed lap.} With the schedule, the robot made its fastest lap (\prelim{32.8~s}) and completed both official runs, stopping in the box (\prelim{34.7 and 35.3~s}); without it, the best configuration of the previous evening (\prelim{35.0~s}) failed at the U in \todo{k of n} attempts on the competition morning.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figuras/voltas.pdf}
+\caption{Lap time of every completed lap that stopped in the box, in chronological order.}
+\label{fig:laps}
+\end{figure}
+
+% ------------------------------------------------------------------
+\section{Discussion and Limitations}
+The schedule exploits knowledge of a fixed track, which is allowed by the competition rules and is common practice in autonomous racing~\cite{betz2022}; it is not a general solution for unknown tracks. Odometry drift limits it to tracks of a few tens of meters, or requires re-indexing at landmarks. The sample at the U is small and the runs were not randomized. Lap time also degraded with mechanical wear during the day (\prelim{left wheel at 45 vs. 68~cm/s for the same command}), which the schedule cannot compensate. Future work: measure $\tau$ directly, learn the zones automatically from logged laps, and close a speed loop on the ESP32 so that the schedule is in cm/s instead of PWM.
+
+\section{Conclusion}
+\todo{3--4 sentences answering RQ1--RQ3.}
+
+\section*{Acknowledgment}
+\todo{Funding/support (anonymised for review).} Generative AI (Anthropic Claude) was used to assist in software development, log analysis and in editing this manuscript; the authors reviewed all content and take full responsibility for it.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}

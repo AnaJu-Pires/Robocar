@@ -29,3 +29,10 @@ fp-info-cache
 
 # Historico local do VS Code (extensao Local History)
 .history/
+artigo/*.aux
+artigo/*.log
+artigo/*.fls
+artigo/*.fdb_latexmk
+artigo/*.bbl
+artigo/*.blg
+artigo/*.out
