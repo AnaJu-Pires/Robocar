@@ -17,6 +17,19 @@ Cada bateria tem cada condição uma vez, em ordem sorteada. A tela mostra só o
 As distâncias em `jetson/config/experimentos/*.json` valem para a pista desenhada (164 cm do eixo, na largada, até o
 começo do U). **Pista com outra medida: corrigir o arquivo antes da 1ª largada.**
 
+### Pista montada (22/12/2026)
+
+Chapa branca de 275 × 185 cm com os dois módulos lado a lado, medida pela foto (±1 cm; confere com o projeto).
+
+| | U | Serpentina |
+|---|---|---|
+| Largada (eixo das rodas) | a 6 cm da ponta livre da fita, andando para a curva | a 23 cm da borda da chapa, na ponta sem box |
+| Reta até a curva | 164 cm do eixo | 39 cm do eixo |
+| Portão de saída | risco a 110 cm da ponta livre, na perna do box; na perna da largada, o mesmo risco = voltou pela entrada | 30 cm antes do box |
+| Passou | a frente do robô cruzou o portão de saída | idem |
+
+Os boxes pretos não param o robô: ele para pela distância, antes deles (o reconhecimento do box fica desligado).
+
 ## 2. No começo do dia (com o cabo)
 
 ```bash
