@@ -1,0 +1,60 @@
+{
+  "_leia": "Modulo B (serpentina de raio 18 cm; a ultima curva acaba a 265 cm da largada). cadencia_hz imita a Jetson lenta; quadro_ref_s 0 desliga a correcao por atraso (D-088). A 60 Hz a correcao quase nao atua: uma condicao so.",
+  "semente": 20261223,
+  "blocos": 12,
+  "fim_cm": 295.0,
+  "fim_s": 15.0,
+  "cancelar_ate_cm": 25.0,
+  "base": {
+    "controle": {
+      "v_reta": 0.9,
+      "roda_fora_max": 0.8,
+      "zona_lenta_v": 0.0,
+      "zonas_rapidas": [],
+      "zonas_lentas": [],
+      "box_tempo_minimo_s": 999.0
+    }
+  },
+  "condicoes": {
+    "q60": {
+      "experimento": {
+        "cadencia_hz": 0.0
+      },
+      "controle": {
+        "quadro_ref_s": 0.0185
+      }
+    },
+    "q40_com": {
+      "experimento": {
+        "cadencia_hz": 40.0
+      },
+      "controle": {
+        "quadro_ref_s": 0.0185
+      }
+    },
+    "q40_sem": {
+      "experimento": {
+        "cadencia_hz": 40.0
+      },
+      "controle": {
+        "quadro_ref_s": 0.0
+      }
+    },
+    "q30_com": {
+      "experimento": {
+        "cadencia_hz": 30.0
+      },
+      "controle": {
+        "quadro_ref_s": 0.0185
+      }
+    },
+    "q30_sem": {
+      "experimento": {
+        "cadencia_hz": 30.0
+      },
+      "controle": {
+        "quadro_ref_s": 0.0
+      }
+    }
+  }
+}

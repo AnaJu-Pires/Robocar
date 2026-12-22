@@ -19,15 +19,16 @@ import argparse
 import copy
 import json
 import os
+import signal
 import sys
 import time
 
 import cv2
 
-from robocar import bateria, configuracao, controle, desenho, protocolo
+from robocar import bateria, configuracao, controle, desenho, experimento, protocolo
 from robocar.camera import Camera
 from robocar.leds import FALHAS_APAGA_LUZ, LedsRobo
-from robocar.registro import FotosDebug, GravadorVideo, LogCSV
+from robocar.registro import FotosDebug, GravadorVideo, LogCSV, QuadrosDaCorrida
 from robocar import autocal as autocal_mod
 from robocar.visao import DetectorLinha
 
@@ -56,7 +57,17 @@ def argumentos(argv=None):
                     help="D-096: termina o programa quando a 1a largada acaba (parou/desarmou): make competicao")
     ap.add_argument("--tomada1", action="append", default=[], metavar="SECAO.CHAVE=VALOR",
                     help="D-094: vale so na 1a largada (tomada 1); da 2a em diante, o config sem isso (pode repetir)")
-    return ap.parse_args(argv)
+    ap.add_argument("--experimento", metavar="NOME",
+                    help="D-108: testes controlados (config/experimentos/NOME.json): sorteia a condicao de cada largada "
+                         "e guarda tudo em dados/experimentos/NOME/ (use make teste TESTE=NOME)")
+    args = ap.parse_args(argv)
+    if args.experimento:
+        if not args.esp32 or not args.sem_janela:
+            ap.error("--experimento precisa de --esp32 e --sem-janela")
+        if (args.armar or args.ajuste or args.tomada1 or args.uma_largada or args.fonte or args.log or args.gravar
+                or args.fotos is not None or args.limiar_fixo is not None):
+            ap.error("--experimento nao aceita --armar, --ajuste, --log, --fotos etc.: tudo vem do arquivo do teste")
+    return args
 
 
 def carregar(args):
@@ -146,6 +157,57 @@ def pode_desligar_sem_senha():
         return False
 
 
+class SessaoTeste(object):
+    """D-108: liga o laco principal ao experimento.Experimento. A cada corrida: controlador, log e quadros proprios."""
+
+    def __init__(self, nome, porta):
+        self.exp = experimento.Experimento(nome, ajustes={"esp32": {"porta": porta}, "exibicao": {"janela": False}},
+                                           versao=experimento.versao_do_codigo(configuracao.PASTA_REPO))
+        self.pasta = os.path.join(self.exp.pasta, "corridas")
+        if not os.path.isdir(self.pasta):
+            os.makedirs(self.pasta)
+        self.quadros = QuadrosDaCorrida()
+        self.log = self.cad = self.cfg = self.parada = self.nome = None
+        self.andando = False
+
+    def preparar(self):
+        """Controlador novo da proxima corrida (ou None se a agenda acabou). Nao diz qual e a condicao."""
+        p = self.exp.proxima()
+        self.parada = None
+        print(">>> " + self.exp.andamento())
+        if p is None:
+            self.log, self.cad = None, experimento.Cadenciador(0.0)
+            return None
+        self.cfg = self.exp.cfgs[p["condicao"]]
+        self.cad = experimento.Cadenciador(self.cfg["experimento"]["cadencia_hz"])
+        self.nome = os.path.join(self.pasta, "L%03d" % p["largada"])
+        self.log = LogCSV(self.nome + ".csv")
+        return controle.Controlador(self.cfg["controle"], self.cfg["parada"])
+
+    def largar(self, t, detector, tel):
+        ev = self.exp.largar(t, vbat=tel["vbat"], razao=round(detector.razao, 4), versao=self.exp.versao)
+        self.andando = ev is not None
+        return ev
+
+    def encerrar(self, t, dist_cm, tel, reiniciou):
+        """Depois de desarmar (robo ja parado): grava o resultado, o log e os quadros."""
+        motivo, dist, t_fim = self.parada or ("botao", dist_cm, t)
+        falha = self.parada is None and (reiniciou or tel is None or tel["estado"] != protocolo.PRONTO)
+        status = self.exp.encerrar(t_fim, "ESP32 desarmou" if falha else motivo, dist, botao=self.parada is None,
+                                   falha=falha)
+        self.andando = False
+        self.log.fechar()
+        self.quadros.salvar(self.nome + ".avi", 60)
+        return status
+
+    def fechar(self):
+        if self.log:
+            self.log.fechar()
+        if self.andando:                        # programa parado no meio: a corrida se repete, mas os dados ficam
+            self.quadros.salvar(self.nome + ".avi", 60)
+        self.quadros.esperar()
+
+
 def salvar_quadro(cinza, n):
     caminho = configuracao.arquivo_de_dados("capturas", "png", time.strftime("%Y%m%d_%H%M%S_") + str(n))
     cv2.imwrite(caminho, cinza)
@@ -154,9 +216,16 @@ def salvar_quadro(cinza, n):
 
 def main():
     args = argumentos()
+    teste = None
     try:
         cfg, calib, cfg1 = carregar(args)
-    except configuracao.ErroConfiguracao as e:
+        if args.experimento:
+            def terminar(*_):
+                raise KeyboardInterrupt
+            signal.signal(signal.SIGTERM, terminar)     # make teste-parar (em segundo plano o Ctrl+C e ignorado)
+            teste = SessaoTeste(args.experimento, args.esp32)
+            cfg = teste.exp.config_da_proxima() or cfg
+    except (configuracao.ErroConfiguracao, experimento.ErroExperimento) as e:
         print("ERRO de configuracao:", e)
         return 2
     if args.mostrar_config:
@@ -191,6 +260,8 @@ def main():
         print("AVISO: calibracao com contraste baixo (razao %.2f); usando %.2f. Melhore a pista/luz e recalibre."
               % (detector.razao_calibrada, detector.razao))
     ctrl = controle.Controlador(cfg_atual["controle"], cfg_atual["parada"])
+    if teste:
+        ctrl = teste.preparar() or ctrl
     if cfg1 is not None:
         print(">>> DUAS TOMADAS: 1a largada = TOMADA 1 (--tomada1); da 2a em diante = TOMADA 2 (config normal)")
     freio = controle.FreioFinal(cfg["parada"]["freio_s"])
@@ -243,6 +314,9 @@ def main():
     t_ant = t_print = time.time()
     t_aviso_lenta = 0.0
     desligar = False
+    saida = 0
+    reinicios_ant = 0
+    avisou_pronto = False
     vigia = bateria.VigiaBateria(cfg["bateria"]["desligar_jetson_s"])
 
     try:
@@ -259,6 +333,7 @@ def main():
                     leds.luz(False)     # luz apagada = camera sem quadros
                 if falhas > 30:
                     print("ERRO: a camera parou de enviar quadros.")
+                    saida = 3 if teste else 0       # o servico/teste.sh abre de novo
                     break
                 continue
             falhas = 0
@@ -283,6 +358,10 @@ def main():
 
             t0 = time.time()
             det = detector.processar(cinza, sem_historico=ctrl.estado == controle.BUSCANDO)
+            visao_ms = (time.time() - t0) * 1000.0
+            espera = teste.cad.espera(time.time()) if teste else 0.0
+            if espera > 0:
+                time.sleep(espera)
 
             tel = None
             if link:
@@ -305,11 +384,15 @@ def main():
                     link.armar()
                     armar_pendente = False
                 armado = bool(tel and tel["armado"])
-                if armado and not armado_ant:
+                if armado and not armado_ant and teste and not teste.largar(t, detector, tel):
+                    print(">>> TESTE COMPLETO: nao ha mais corridas; o robo nao anda")
+                    link.parar()
+                elif armado and not armado_ant:
+                    reinicios_ant = link.reinicios
                     odometro.zerar(tel)
                     box_cancelados_ant = 0
                     freio.cancelar()
-                    largada += 1
+                    largada = teste.exp.atual["largada"] if teste else largada + 1
                     novo = config_da_largada(cfg, cfg1, largada)
                     if novo is not cfg_atual:                   # D-094: trocou de tomada
                         cfg_atual = novo
@@ -322,12 +405,23 @@ def main():
                 elif armado_ant and not armado:
                     ctrl.aguardar()
                     print(">>> DESARMADO (%s)" % protocolo.NOMES_ESTADO.get(tel["estado"] if tel else -1, "?"))
+                    if teste and teste.andando:
+                        status = teste.encerrar(t, dist_cm, tel, link.reinicios != reinicios_ant)
+                        print(">>> CORRIDA %s" % status.upper())
+                        ctrl = teste.preparar() or controle.Controlador(cfg["controle"], cfg["parada"])
+                        estado_ant = estado_foto_ant = ctrl.estado
+                        freio.cancelar()
                     if args.uma_largada and largada >= 1:     # D-096: acabou a tomada 1; o make competicao segue
                         print(">>> FIM DA TOMADA 1: fechando este programa")
                         break
                 armado_ant = armado
 
             dist_cm = odometro.atualizar(tel)
+            if teste and teste.andando:
+                teste.quadros.guardar(cinza)
+                fim = teste.exp.deve_parar(t, dist_cm)
+                if fim and ctrl.estado != controle.PARADO:
+                    ctrl.parar(fim)
             esq, dir_, info = ctrl.atualizar(det, t, dist_cm)
             if link:   # enviado sempre: mantem o link "vivo" na ESP32; PWM com a zona morta compensada
                 link.enviar_motores(*controle.compensar_zona_morta(esq, dir_, cfg["controle"]["zona_morta"],
@@ -337,6 +431,8 @@ def main():
                 print(">>> BOX FALSO: a linha continuou no centro; voltando a seguir")
             if ctrl.estado == controle.PARADO and estado_ant != controle.PARADO:
                 print(">>> PARADO: %s%s" % (ctrl.motivo, "" if dist_cm is None else " (%.0f cm desde a largada)" % dist_cm))
+                if teste and teste.andando:
+                    teste.parada = (ctrl.motivo, dist_cm, t)
                 freio.parou(t)          # zero armado = freio; desarma (roda solta) so depois de freio_s
             if link and freio.hora_de_desarmar(t):
                 link.parar()
@@ -371,13 +467,25 @@ def main():
                 if salvo and motivo:
                     print("Foto (%s): %s" % (motivo, salvo))
 
-            if n > 120 and ctrl.fator_quadro() < 0.9 and t - t_aviso_lenta >= 5.0:   # 21:30: "2325 fps" ao abrir
+            if n > 120 and ctrl.fator_quadro() < 0.9 and not teste and t - t_aviso_lenta >= 5.0:   # 21:30: "2325 fps" ao abrir
                 # D-088 (21:13/21:19): 34-38 fps em vez de 60 com o robo parado; o robo ziguezagueava e perdia a linha
                 t_aviso_lenta = t
                 print(">>> AVISO: JETSON LENTA (%.0f fps, proc %.1f ms; normal 60 fps, 8 ms): velocidade e correcao "
                       "x%.2f. Feche outros programas (veja com top) ou reinicie a Jetson." % (
                           fps, proc_ms, ctrl.fator_quadro()))
-            if t - t_print >= periodo_print:
+            if teste:
+                pronto = (tel and tel["estado"] == protocolo.PRONTO and autocal is not None
+                          and autocal.ultimo is not None)
+                if pronto and n > 120 and not avisou_pronto:
+                    avisou_pronto = True
+                    print(">>> PRONTO: camera, calibracao e ESP32 OK (bateria %s, contraste %.0f). PODE TIRAR O CABO."
+                          % (bateria.texto_bateria(tel), autocal.ultimo[0] - autocal.ultimo[1]))
+                elif not avisou_pronto and t - t_print >= 5.0:
+                    t_print = t
+                    print("Ainda nao: ESP32 %s, calibracao %s (ponha o robo sobre a linha)" % (
+                        protocolo.NOMES_ESTADO.get(tel["estado"], "?") if tel else "sem resposta",
+                        "OK" if autocal is not None and autocal.ultimo else "esperando"))
+            elif t - t_print >= periodo_print:
                 t_print = t
                 print("%-17s erro=%6s longe=%6s faixas=%d %s| %s v=%.2f E=%+.2f D=%+.2f | "
                       "%.0f fps proc=%.1f ms limiar=%.0f%s" % (
@@ -385,18 +493,24 @@ def main():
                           "CRUZ " if det["cruzamento"] else "", ctrl.estado, info["v"], esq, dir_,
                           fps, proc_ms, det["limiar"], " bat=%s" % bateria.texto_bateria(tel) if tel else ""))
 
-            if log:
-                log.escrever(t=t, proc_ms=proc_ms, erro=erro, erro_longe=det["erro_longe"],
-                             inclinacao=det["inclinacao"], n_validos=det["n_validos"],
-                             cruzamento=det["cruzamento"], marca=det["marca"], limiar=det["limiar"],
-                             estado=ctrl.estado, v=info["v"], u=info["u"], esq=esq, dir=dir_,
-                             vbat=tel["vbat"] if tel else None, enc_e=tel["enc_e"] if tel else None,
-                             enc_d=tel["enc_d"] if tel else None,
-                             estado_esp32=tel["estado"] if tel else None, box=det["box"], dist_cm=dist_cm,
-                             destravar=info.get("destravar"), box_centro=det.get("box_centro"),
-                             box_cheio=det.get("box_cheio"), reta=ctrl.reta,
-                             cruz_continua=det.get("cruzamento_continua"), antecipa=det.get("antecipa"),
-                             antecipa_v=info.get("antecipa_v"), dist_pista=ctrl.dist)
+            log_agora = (teste.log if teste.andando else None) if teste else log
+            if log_agora:
+                log_agora.escrever(t=t, proc_ms=proc_ms, erro=erro, erro_longe=det["erro_longe"],
+                                   inclinacao=det["inclinacao"], n_validos=det["n_validos"],
+                                   cruzamento=det["cruzamento"], marca=det["marca"], limiar=det["limiar"],
+                                   estado=ctrl.estado, v=info["v"], u=info["u"], esq=esq, dir=dir_,
+                                   vbat=tel["vbat"] if tel else None, enc_e=tel["enc_e"] if tel else None,
+                                   enc_d=tel["enc_d"] if tel else None,
+                                   estado_esp32=tel["estado"] if tel else None, box=det["box"], dist_cm=dist_cm,
+                                   destravar=info.get("destravar"), box_centro=det.get("box_centro"),
+                                   box_cheio=det.get("box_cheio"), reta=ctrl.reta,
+                                   cruz_continua=det.get("cruzamento_continua"), antecipa=det.get("antecipa"),
+                                   antecipa_v=info.get("antecipa_v"), dist_pista=ctrl.dist,
+                                   topo_livre=info.get("topo_livre"), topo_zona=info.get("topo_zona"),
+                                   fator_quadro=info.get("fator_quadro"), sev=info.get("sev"), u_p=info.get("u_p"),
+                                   u_d=info.get("u_d"), u_i=info.get("u_i"), u_f=info.get("u_f"),
+                                   ultimo_lado=ctrl.ultimo_lado, busca_invertida=ctrl.busca_invertida,
+                                   visao_ms=visao_ms, espera_ms=espera * 1000.0)
 
             if janela and n % a_cada == 0:
                 textos = textos_debug(direcao, erro, det, ctrl, info, esq, dir_, fps, proc_ms)
@@ -423,11 +537,13 @@ def main():
             gravador.fechar()
         if log:
             log.fechar()
+        if teste:
+            teste.fechar()
         if janela:
             cv2.destroyAllWindows()
     if desligar:
         return desligar_jetson()
-    return 0
+    return saida
 
 
 if __name__ == "__main__":

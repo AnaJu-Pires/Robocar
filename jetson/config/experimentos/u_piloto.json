@@ -1,0 +1,63 @@
+{
+  "_leia": "Modulo A (reta de 170 cm + U para a direita). Distancias em cm do encoder desde a largada (eixo a 164 cm do comeco do U). local e global usam a MESMA regra; so muda onde o limite comeca.",
+  "semente": 101,
+  "blocos": 2,
+  "fim_cm": 345.0,
+  "fim_s": 12.0,
+  "cancelar_ate_cm": 80.0,
+  "base": {
+    "controle": {
+      "v_reta": 0.9,
+      "roda_fora_max": 0.8,
+      "zona_lenta_v": 0.0,
+      "zonas_rapidas": [],
+      "zonas_lentas": [],
+      "box_tempo_minimo_s": 999.0
+    }
+  },
+  "condicoes": {
+    "sem_limite": {},
+    "local_35": {
+      "controle": {
+        "zona_lenta_v": 0.35,
+        "zona_lenta_de": 84,
+        "zona_lenta_ate": 240
+      }
+    },
+    "local_45": {
+      "controle": {
+        "zona_lenta_v": 0.45,
+        "zona_lenta_de": 84,
+        "zona_lenta_ate": 240
+      }
+    },
+    "local_55": {
+      "controle": {
+        "zona_lenta_v": 0.55,
+        "zona_lenta_de": 84,
+        "zona_lenta_ate": 240
+      }
+    },
+    "local_65": {
+      "controle": {
+        "zona_lenta_v": 0.65,
+        "zona_lenta_de": 84,
+        "zona_lenta_ate": 240
+      }
+    },
+    "global_45": {
+      "controle": {
+        "zona_lenta_v": 0.45,
+        "zona_lenta_de": 0,
+        "zona_lenta_ate": 100000
+      }
+    },
+    "global_55": {
+      "controle": {
+        "zona_lenta_v": 0.55,
+        "zona_lenta_de": 0,
+        "zona_lenta_ate": 100000
+      }
+    }
+  }
+}
