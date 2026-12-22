@@ -318,6 +318,7 @@ def main():
     saida = 0
     reinicios_ant = 0
     avisou_pronto = False
+    t_abriu = time.time()
     vigia = bateria.VigiaBateria(cfg["bateria"]["desligar_jetson_s"])
 
     try:
@@ -368,6 +369,11 @@ def main():
             if link:
                 link.ler()
                 tel = link.telemetria
+                if teste and t - max(link.t_telemetria, t_abriu) > 3.0:
+                    # sem ninguem na tela, ficar aberto sem a ESP32 perde a sessao: sai e o servico/teste.sh abre de novo
+                    print("ERRO: a ESP32 parou de responder (cabo USB?)")
+                    saida = 3
+                    break
                 alerta = vigia.atualizar(t, tel)
                 if alerta == "aviso":
                     print(">>> AVISO: bateria baixa (%s). Termine e carregue a bateria." % bateria.texto_bateria(tel))

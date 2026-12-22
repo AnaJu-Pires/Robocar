@@ -37,7 +37,8 @@ cd ~/Robocar && make teste TESTE=u_piloto
 ```
 
 1. O robô pode estar em qualquer lugar. **Rodar o comando não faz o robô andar.**
-2. Espere `PRONTO: camera e ESP32 OK ... PODE TIRAR O CABO.`
+2. `ESPERANDO A ESP32`: a Jetson não acha a ESP32 no USB. Encaixe o cabo entre as duas; o programa segue sozinho.
+   Espere `PRONTO: camera e ESP32 OK ... PODE TIRAR O CABO.`
 3. Tire o cabo e leve o robô para a pista. O programa continua.
 
 ## 3. Cada corrida

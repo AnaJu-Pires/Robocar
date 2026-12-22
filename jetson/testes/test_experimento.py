@@ -151,6 +151,7 @@ class Esp32Falsa(object):
         self.cmd, self.maior_parado = (0, 0), 0
         self.dist0 = 0.0
         self.historico = []
+        self.muda = False           # cabo USB solto: nao chega mais nada
 
     def _andar(self):
         dt, self.t_ant = self.r.t - self.t_ant, self.r.t
@@ -175,7 +176,7 @@ class Esp32Falsa(object):
 
     @property
     def in_waiting(self):
-        return 1
+        return 0 if self.muda else 1
 
     def read(self, n):
         self._andar()
@@ -313,6 +314,13 @@ class TestSessaoInteira(Pasta):
             e.estado = protocolo.FALHA_BATERIA
         self.rodar([(lambda e: e.r.t > 1006, lambda e: e.botao()), (lambda e: e.dist() > 30, cai)], dur=12.0)
         self.assertEqual([e.get("status") for e in self.eventos()], [None, "interrompida"])
+
+    def test_esp32_muda_fecha_para_abrir_de_novo(self):
+        def solta(e):
+            e.muda = True
+        codigo, _, tela = self.rodar([(lambda e: e.r.t > 1005, solta)], dur=30.0)
+        self.assertEqual(codigo, 3)
+        self.assertIn("a ESP32 parou de responder", tela)
 
     def test_argumentos_perigosos_recusados(self):
         base = ["--esp32", "x", "--sem-janela", "--experimento", "t"]
