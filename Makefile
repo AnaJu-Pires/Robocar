@@ -11,7 +11,7 @@ JETSON := cd jetson &&
 TELA = 2>&1 | tee -i ../dados/logs/$@_$$(date +%Y%m%d_%H%M%S).txt
 MKLOGS := $(shell mkdir -p dados/logs)
 
-.PHONY: competicao calibrar-agora decisoes alinhar distancias metricas chassi chassi-verificar chassi-cortar chassi-negativos sim-esp32 ajuda testes benchmark calibrar visao fotos gravar video carro bancada movimento bateria servico preparar-jetson diagnostico calibrar-auto config placa drc limpar
+.PHONY: teste teste-situacao teste-parar competicao calibrar-agora decisoes alinhar distancias metricas chassi chassi-verificar chassi-cortar chassi-negativos sim-esp32 ajuda testes benchmark calibrar visao fotos gravar video carro bancada movimento bateria servico preparar-jetson diagnostico calibrar-auto config placa drc limpar
 
 ajuda:  ## lista os alvos
 	@echo "Alvos (make <alvo>):"
@@ -58,6 +58,16 @@ carro:  ## modo corrida: ESP32 + sem janela + log em dados/logs/ (PORTA=/dev/tty
 # codigo EXATO da volta de 37,7 s (88ccb3e, em ~/Robocar-segura). So pelo botao (jetson/servico/competicao.sh)
 competicao:  ## prova: 1a largada tudo ou nada; depois, pelo botao, a segura (codigo exato de 37,7 s) (PORTA=/dev/ttyUSB0)
 	$(JETSON) bash servico/competicao.sh $(PORTA) $(TELA)
+
+# D-108: testes controlados. O robo so anda pelo botao; o programa continua com o cabo e o SSH desligados
+teste:  ## testes controlados, sem cabo: make teste TESTE=u_piloto (sorteia a condicao de cada largada)
+	@bash jetson/servico/teste.sh iniciar "$(TESTE)" $(PORTA)
+
+teste-situacao:  ## quantas corridas do teste ja foram feitas e a proxima largada (TESTE=u_piloto)
+	@bash jetson/servico/teste.sh situacao "$(TESTE)"
+
+teste-parar:  ## fecha o teste que esta em segundo plano (os dados ficam salvos)
+	@bash jetson/servico/teste.sh parar
 
 sim-esp32:  ## simula o firmware da ESP32 no PC e testa com o codigo da Jetson (g++)
 	bash firmware/simulacao/compilar.sh
