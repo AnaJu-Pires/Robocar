@@ -9,7 +9,11 @@ import cv2
 CAMPOS_LOG = ["t", "proc_ms", "erro", "erro_longe", "inclinacao", "n_validos", "cruzamento",
               "marca", "limiar", "estado", "v", "u", "esq", "dir", "vbat", "enc_e", "enc_d",
               "estado_esp32", "box", "dist_cm", "destravar", "box_centro",
-              "box_cheio", "reta", "cruz_continua", "antecipa", "antecipa_v", "dist_pista"]
+              "box_cheio", "reta", "cruz_continua", "antecipa", "antecipa_v", "dist_pista",
+              # D-108: por que a velocidade e a correcao sairam assim (teto antes/depois das zonas, fator de tempo,
+              # severidade, parcelas de u), lado da busca e tempo de cada etapa
+              "topo_livre", "topo_zona", "fator_quadro", "sev", "u_p", "u_d", "u_i", "u_f", "ultimo_lado",
+              "busca_invertida", "visao_ms", "espera_ms"]
 
 
 def _fmt(v):
@@ -74,6 +78,39 @@ class LogCSV(object):
             except OSError:
                 pass
             self.f.close()
+
+
+class QuadrosDaCorrida(object):
+    """D-108: guarda na memoria os quadros crus da corrida e so grava o video depois que o robo parou, numa thread
+    (gravar JPEG/AVI durante a corrida atrasa o laco). 320 x 180 a 60 fps = 3,5 MB/s; max_mb limita."""
+
+    def __init__(self, max_mb=150):
+        self.max_bytes = max_mb * 1024 * 1024
+        self.quadros = []
+        self.bytes = 0
+        self.thread = None
+
+    def guardar(self, cinza):
+        if self.bytes + cinza.nbytes <= self.max_bytes:
+            self.quadros.append(cinza.copy())
+            self.bytes += cinza.nbytes
+
+    def salvar(self, caminho, fps):
+        quadros, self.quadros, self.bytes = self.quadros, [], 0
+        if not quadros:
+            return
+
+        def gravar():
+            v = GravadorVideo(caminho, fps)
+            for q in quadros:
+                v.escrever(q)
+            v.fechar()
+        self.thread = threading.Thread(target=gravar)
+        self.thread.start()
+
+    def esperar(self):
+        if self.thread is not None:
+            self.thread.join()
 
 
 class GravadorVideo(object):

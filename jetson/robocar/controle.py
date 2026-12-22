@@ -353,6 +353,8 @@ class Controlador(object):
             peso_longe = max(0.0, 1.0 - (abs(erro) - a) / (b - a))
         u = _limitar(c["kp"] * erro + c["kd"] * self.de + c["k_frente"] * peso_longe * erro_longe
                      + c["ki"] * self.integral, -1.0, 1.0)
+        info["u_p"], info["u_d"] = c["kp"] * erro, c["kd"] * self.de            # D-108: so para o log
+        info["u_f"], info["u_i"] = c["k_frente"] * peso_longe * erro_longe, c["ki"] * self.integral
         # reduz a velocidade quando a linha esta deslocada perto OU longe (curva a frente)
         severidade = max(abs(erro), abs(erro_longe), self._longe_previsto(erro_longe, t))
         # D-093: a linha mais longe (acima da ROI) ja fora do meio = curva chegando: so freia (o rumo nao muda)
@@ -417,6 +419,7 @@ class Controlador(object):
         zv = c.get("zona_lenta_v", 0.0)
         if zv > 0:
             zonas = [[c.get("zona_lenta_de", 0.0), c.get("zona_lenta_ate", 0.0), zv]] + list(zonas)
+        info["topo_livre"] = max(topo, v_min)
         for z in (zonas if self.dist is not None else []):
             if z[2] > 0 and z[0] <= self.dist <= z[1]:
                 topo = min(topo, max(z[2], v_min))
@@ -424,6 +427,7 @@ class Controlador(object):
                 break
         topo = max(topo, v_min)
         fq = self.fator_quadro()
+        info["topo_zona"] = topo
         topo = v_min + (topo - v_min) * fq               # D-088: Jetson lenta, menos velocidade acima de v_min
         v = topo - (topo - v_min) * min(1.0, self.sev_pico / sev_max)
         # so a SUBIDA da velocidade comum e limitada (o chassi v3 empina acima de ~0,47 g); frear e virar nao
@@ -431,6 +435,7 @@ class Controlador(object):
         if a > 0 and self.t_v is not None and v > self.v_ant:
             v = min(v, self.v_ant + a * max(0.0, t - self.t_v))
         self.v_ant, self.t_v = v, t
+        info["sev"] = self.sev_pico
 
         self.ult_erro, self.ult_erro_longe = erro, erro_longe
         self.hist_erros = (self.hist_erros + [max(abs(erro), abs(erro_longe))])[-self.c["reto_historico_quadros"]:]

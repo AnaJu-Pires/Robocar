@@ -291,6 +291,10 @@ PADRAO = {
                                       # e direita (comandos e encoders). Conferir com as rodas no ar:
                                       # make movimento OPCOES="--armar --lados" (29/11/2026, D-045)
     },
+    "experimento": {
+        "cadencia_hz": 0.0,           # D-108: imita a Jetson lenta (segura cada quadro ate este ritmo). 0 = desligado;
+                                      #   so para os testes controlados (make teste)
+    },
     "exibicao": {
         "janela": True,
         "a_cada_n_frames": 2,
