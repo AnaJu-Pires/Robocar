@@ -200,14 +200,15 @@ class Esp32Falsa(object):
 class CameraFalsa(object):
     eh_arquivo, descricao = False, "falsa"
 
-    def __init__(self, relogio, fim):
-        self.r, self.fim, self.img = relogio, fim, Cena().linha(vertical(160)).imagem()
+    def __init__(self, relogio, fim, linha_a_partir=0.0):
+        self.r, self.fim, self.t_linha = relogio, fim, 1000.0 + linha_a_partir
+        self.img, self.sem = Cena().linha(vertical(160)).imagem(), Cena().imagem()
 
     def ler(self):
         self.r.t += 1 / 60.0
         if self.r.t >= self.fim:
             raise KeyboardInterrupt
-        return True, self.img
+        return True, self.img if self.r.t >= self.t_linha else self.sem
 
     def liberar(self):
         pass
@@ -215,7 +216,7 @@ class CameraFalsa(object):
 
 class TestSessaoInteira(Pasta):
 
-    def rodar(self, roteiro, dur=60.0):
+    def rodar(self, roteiro, dur=60.0, linha_a_partir=0.0):
         r = Relogio()
         esp = Esp32Falsa(r, roteiro)
         saida = io.StringIO()
@@ -223,7 +224,7 @@ class TestSessaoInteira(Pasta):
         with mock.patch("time.time", r.time), mock.patch("time.sleep", r.sleep), \
                 mock.patch("sys.argv", argv), mock.patch("signal.signal"), \
                 mock.patch("robocar.esp32.abrir_porta", lambda *a: esp), \
-                mock.patch("seguir_linha.Camera", lambda *a: CameraFalsa(r, 1000.0 + dur)), \
+                mock.patch("seguir_linha.Camera", lambda *a: CameraFalsa(r, 1000.0 + dur, linha_a_partir)), \
                 mock.patch("seguir_linha.pode_desligar_sem_senha", lambda: True), \
                 mock.patch.object(configuracao, "carregar_calibracao", lambda *a: None), \
                 mock.patch.object(configuracao, "carregar_alinhamento", lambda *a: None), \
@@ -292,6 +293,20 @@ class TestSessaoInteira(Pasta):
         self.assertLess(float(por_cond["q30"][0]["fator_quadro"]), 0.6)     # ja largou com o ritmo medido
         for x in por_cond["livre"][5:50]:
             self.assertAlmostEqual(sum(float(x[k]) for k in ("u_p", "u_d", "u_i", "u_f")), float(x["u"]), delta=0.02)
+
+    def test_longe_da_pista_libera_o_cabo_mas_o_botao_nao_faz_andar(self):
+        def aperta(e):
+            e.botao()
+        # sem linha ate 10 s: aperta aos 6 s (nao larga), aos 10,1 s (linha a vista, mas sem calibrar ali) e aos 14 s
+        roteiro = [(lambda e, x=x: e.r.t > 1000 + x, aperta) for x in (6, 10.1, 14)]
+        _, esp, tela = self.rodar(roteiro, dur=20.0, linha_a_partir=10.0)
+        self.assertLess(tela.index("PODE TIRAR O CABO"), tela.index("NAO LARGOU"))
+        self.assertEqual(tela.count("NAO LARGOU"), 2)
+        larg = [e for e in self.eventos() if e["ev"] == "largada"]
+        self.assertEqual([e["largada"] for e in larg], [1])         # os apertos recusados nao contam
+        self.assertGreater(larg[0]["t"], 1013.9)          # o terceiro aperto
+        self.assertGreater(larg[0]["branco"] - larg[0]["preto"], 100)
+        self.assertGreater(esp.dist(), 55)
 
     def test_queda_da_esp32_repete_a_corrida(self):
         def cai(e):

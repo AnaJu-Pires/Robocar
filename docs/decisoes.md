@@ -1667,12 +1667,13 @@ robô correr, e o encoder direito está morto (a distância vem só da roda esqu
 * Limite local e global usam a **mesma** regra (`zona_lenta_*`); só muda o trecho onde ela vale. Sem controle novo.
 * O limite local começa 80 cm antes do U: nas 6 passagens de 05/12 com o comando caindo para 0,4, a velocidade ainda era
   ~80 cm/s 40 cm depois. O piloto confirma ou corrige esse valor.
-* Só pelo botão. Botão no começo = cancelada (repete a condição); depois disso conta, mesmo se o robô errar.
+* Só pelo botão, e só com a linha à vista e calibração feita ali há no máximo 2,5 s: o cabo sai longe da pista.
+* Botão no começo = cancelada (repete a condição); depois disso conta, mesmo se o robô errar.
 * Parâmetros congelados na 1ª largada; commit, calibração e bateria gravados em cada uma.
 * Quadros crus na memória durante a corrida e gravados só depois de parar (gravar durante atrasa o laço).
 * `servico/teste.sh` roda o programa solto do SSH. No `make carro`, com o cabo fora, a conexão expira em ~15 min [E] e o
   programa morre.
 * `experimento.cadencia_hz` segura cada quadro entre a visão e o comando: aumenta intervalo e atraso juntos (D-088).
-**Consequências:** 13 testes novos, com uma sessão inteira simulada (293). Sem `--experimento` nada muda no robô: em
+**Consequências:** 14 testes novos, com uma sessão inteira simulada (294). Sem `--experimento` nada muda no robô: em
 910.902 quadros dos logs (dois perfis) e em 80 s do programa inteiro simulado, comandos idênticos aos do `20a14c1`.
 Não mede a volta completa. Lado de saída do U só pelo vídeo externo.

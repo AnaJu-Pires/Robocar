@@ -36,13 +36,14 @@ Os boxes pretos não param o robô: ele para pela distância, antes deles (o rec
 cd ~/Robocar && make teste TESTE=u_piloto
 ```
 
-1. Ponha o robô na marca de largada, sobre a linha.
-2. Espere `PRONTO: camera, calibracao e ESP32 OK ... PODE TIRAR O CABO.`
-3. Tire o cabo. O programa continua.
+1. O robô pode estar em qualquer lugar. **Rodar o comando não faz o robô andar.**
+2. Espere `PRONTO: camera e ESP32 OK ... PODE TIRAR O CABO.`
+3. Tire o cabo e leve o robô para a pista. O programa continua.
 
 ## 3. Cada corrida
 
-1. Robô na marca. Espere **3 s parado**: ele recalibra preto e branco ali (D-062).
+1. Robô na marca. Espere **3 s parado**: ele calibra preto e branco ali (D-062). Se a câmera não vê a linha ou ele não
+   calibrou nesse lugar, o botão não o faz andar e a largada não conta: ajeite, espere 3 s e aperte de novo.
 2. Comece o vídeo e diga o número da largada: 1, 2, 3… (cada vez que o botão faz o robô andar conta uma).
 3. Aperte e solte o botão. Ele para sozinho no fim do trecho, ao perder a linha ou por tempo.
 4. LED piscando devagar: pronto para a próxima.

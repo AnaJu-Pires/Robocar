@@ -184,8 +184,9 @@ class SessaoTeste(object):
         self.log = LogCSV(self.nome + ".csv")
         return controle.Controlador(self.cfg["controle"], self.cfg["parada"])
 
-    def largar(self, t, detector, tel):
-        ev = self.exp.largar(t, vbat=tel["vbat"], razao=round(detector.razao, 4), versao=self.exp.versao)
+    def largar(self, t, detector, tel, branco_preto):
+        ev = self.exp.largar(t, vbat=tel["vbat"], razao=round(detector.razao, 4), versao=self.exp.versao,
+                             branco=round(branco_preto[0], 1), preto=round(branco_preto[1], 1))
         self.andando = ev is not None
         return ev
 
@@ -384,10 +385,16 @@ def main():
                     link.armar()
                     armar_pendente = False
                 armado = bool(tel and tel["armado"])
-                if armado and not armado_ant and teste and not teste.largar(t, detector, tel):
+                apertou = armado and not armado_ant
+                if apertou and teste and not (autocal and autocal.recente(t) and det["erro"] is not None):
+                    # o cabo sai longe da pista: a calibracao tem de ser a do lugar da largada. Nao conta como largada
+                    print(">>> NAO LARGOU: a camera nao ve a linha ou ainda nao calibrou aqui. Ponha o robo na marca, "
+                          "espere 3 s e aperte de novo")
+                    link.parar()
+                elif apertou and teste and not teste.largar(t, detector, tel, autocal.ultimo):
                     print(">>> TESTE COMPLETO: nao ha mais corridas; o robo nao anda")
                     link.parar()
-                elif armado and not armado_ant:
+                elif apertou:
                     reinicios_ant = link.reinicios
                     odometro.zerar(tel)
                     box_cancelados_ant = 0
@@ -474,17 +481,15 @@ def main():
                       "x%.2f. Feche outros programas (veja com top) ou reinicie a Jetson." % (
                           fps, proc_ms, ctrl.fator_quadro()))
             if teste:
-                pronto = (tel and tel["estado"] == protocolo.PRONTO and autocal is not None
-                          and autocal.ultimo is not None)
+                pronto = tel and tel["estado"] == protocolo.PRONTO
                 if pronto and n > 120 and not avisou_pronto:
                     avisou_pronto = True
-                    print(">>> PRONTO: camera, calibracao e ESP32 OK (bateria %s, contraste %.0f). PODE TIRAR O CABO."
-                          % (bateria.texto_bateria(tel), autocal.ultimo[0] - autocal.ultimo[1]))
+                    print(">>> PRONTO: camera e ESP32 OK (bateria %s). PODE TIRAR O CABO. O robo calibra sozinho na pista: "
+                          "ponha na marca, espere 3 s e aperte o botao" % bateria.texto_bateria(tel))
                 elif not avisou_pronto and t - t_print >= 5.0:
                     t_print = t
-                    print("Ainda nao: ESP32 %s, calibracao %s (ponha o robo sobre a linha)" % (
-                        protocolo.NOMES_ESTADO.get(tel["estado"], "?") if tel else "sem resposta",
-                        "OK" if autocal is not None and autocal.ultimo else "esperando"))
+                    print("Ainda nao: ESP32 %s" % (
+                        protocolo.NOMES_ESTADO.get(tel["estado"], "?") if tel else "sem resposta"))
             elif t - t_print >= periodo_print:
                 t_print = t
                 print("%-17s erro=%6s longe=%6s faixas=%d %s| %s v=%.2f E=%+.2f D=%+.2f | "

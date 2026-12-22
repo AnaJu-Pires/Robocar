@@ -32,6 +32,7 @@ class CalibradorParado(object):
         self.rois = collections.deque(maxlen=int(quadros))
         self.t_ult = None
         self.ultimo = None          # (branco, preto) da ultima calibracao aceita
+        self.t_aceita = None        # quando ela foi aceita
 
     def limpar(self):
         self.rois.clear()
@@ -47,4 +48,9 @@ class CalibradorParado(object):
         if len(res) < max(3, len(self.rois) // 2):
             return None
         self.ultimo = (float(np.median([r[0] for r in res])), float(np.median([r[1] for r in res])))
+        self.t_aceita = t
         return self.ultimo
+
+    def recente(self, t, max_s=2.5):
+        """Calibrou ha pouco, isto e, com o que a camera ve agora (D-108: so larga o teste assim)."""
+        return self.t_aceita is not None and t - self.t_aceita <= max_s
