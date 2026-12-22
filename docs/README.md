@@ -13,6 +13,7 @@ Leia na ordem numérica na primeira vez. Depois, use a tabela para ir direto ao 
 | [07_plano.md](07_plano.md) | Cronograma até 05/12, próximos passos, pendências e riscos |
 | [09_roteiro_testes.md](09_roteiro_testes.md) | **Testar no hardware passo a passo, tudo pelo SSH:** câmera → calibração → detecção → serial → motores → pista; comandos e o que mandar de volta |
 | [10_placa_unica.md](10_placa_unica.md) | **Requisitos da placa única** (ESP32 + motores + fusível + botão + LED), para quem vai desenhar: blocos, pinos, conectores, correntes, fusível e trilhas |
+| [11_testes_controlados.md](11_testes_controlados.md) | **Testes controlados sem cabo:** condições sorteadas, passo a passo na pista, o que fica gravado |
 | [decisoes.md](decisoes.md) | Registro das decisões técnicas: o que decidimos, por quê e o que descartamos |
 | [referencias/](referencias/) | Regulamento oficial (PDF) |
 

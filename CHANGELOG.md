@@ -3,6 +3,10 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Adicionado (22/12/2026, D-108: testes controlados)
+- `make teste TESTE=<nome>` (+ `teste-situacao`, `teste-parar`): corridas numa pista fixa com a condição sorteada por bateria, sem cabo e só pelo botão. Continua de onde parou depois de desligar; roda solto do SSH. Definições em `jetson/config/experimentos/` (`u`, `serpentina` e os pilotos). Cada corrida tem CSV e quadros próprios em `dados/experimentos/`. Passo a passo em `docs/11_testes_controlados.md`.
+- Opção `experimento.cadencia_hz` (0 = desligada): imita a Jetson lenta da D-088.
+- 12 colunas novas no log CSV (teto antes e depois das zonas, fator de tempo, severidade, parcelas de `u`, lado da busca, tempos). Os comandos dos motores não mudam. 13 testes novos (293).
 ### Documentado (05/12/2026, D-107: ziguezague na saída das curvas)
 - `controle.kd` 0,15 (máximo) / 0,12 (reserva) por `--ajuste`: o ziguezague na saída das curvas é o robô passando do ponto pelo atraso de ~0,13 s; no simulador, −11 % no tempo e menos perdas de linha; nas detecções reais a direção não trepida.
 ### Documentado (05/12/2026, D-106: perfis de teste do 2º round)

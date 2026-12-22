@@ -1,0 +1,69 @@
+# 11 — Testes controlados (robô sem cabo)
+
+Compara condições de controle numa pista fixa, com a ordem sorteada. Decisão e motivos: [D-108](decisoes.md).
+O robô **só anda pelo botão**. O programa roda solto do SSH: pode tirar o cabo de rede e fechar o terminal.
+
+## 1. Os testes
+
+| `TESTE=` | Pista | Condições | Corridas |
+|---|---|---|---|
+| `u_piloto` | módulo A (reta + U para a direita) | as 7 de `u` | 2 baterias de 7 = 14 |
+| `u` | módulo A | sem limite; limite só perto do U (0,35 / 0,45 / 0,55 / 0,65); limite na pista toda (0,45 / 0,55) | 12 baterias de 7 = 84 |
+| `serpentina_piloto` | módulo B (serpentina) | as 5 de `serpentina` | 2 baterias de 5 = 10 |
+| `serpentina` | módulo B | 60 quadros/s; 40 e 30 quadros/s com e sem a correção por atraso | 12 baterias de 5 = 60 |
+
+Cada bateria tem cada condição uma vez, em ordem sorteada. A tela mostra só o número da largada, nunca a condição.
+As distâncias em `jetson/config/experimentos/*.json` valem para a pista desenhada (164 cm do eixo, na largada, até o
+começo do U). **Pista com outra medida: corrigir o arquivo antes da 1ª largada.**
+
+## 2. No começo do dia (com o cabo)
+
+```bash
+cd ~/Robocar && make teste TESTE=u_piloto
+```
+
+1. Ponha o robô na marca de largada, sobre a linha.
+2. Espere `PRONTO: camera, calibracao e ESP32 OK ... PODE TIRAR O CABO.`
+3. Tire o cabo. O programa continua.
+
+## 3. Cada corrida
+
+1. Robô na marca. Espere **3 s parado**: ele recalibra preto e branco ali (D-062).
+2. Comece o vídeo e diga o número da largada: 1, 2, 3… (cada vez que o botão faz o robô andar conta uma).
+3. Aperte e solte o botão. Ele para sozinho no fim do trecho, ao perder a linha ou por tempo.
+4. LED piscando devagar: pronto para a próxima.
+
+* **Errou, conta.** Perder a linha ou voltar pela entrada é resultado: não repita.
+* **Largou errado** (torto, alguém esbarrou): aperte o botão nos primeiros 80 cm (serpentina: 25 cm). A mesma condição
+  volta na próxima largada. O número segue contando: a repetição é a largada seguinte.
+* **Esbarrão depois disso:** a corrida conta no robô; anote o número da largada para ser descartada na análise.
+* **Trocou a bateria ou desligou:** conecte o cabo e rode o mesmo comando. Ele continua de onde parou.
+* **Acabaram as corridas:** o botão não faz mais o robô andar.
+
+## 4. Conferir e copiar
+
+```bash
+cd ~/Robocar && make teste-situacao TESTE=u_piloto
+```
+
+Mostra a próxima largada e a hora, o tempo e o motivo da parada das últimas 25. Para fechar o programa: `make teste-parar`.
+
+No PC (só lê o cartão):
+
+```bash
+scp -r blitz@blitz-desktop.local:Robocar/dados/experimentos ./experimentos
+```
+
+## 5. O que fica gravado em `dados/experimentos/<teste>/`
+
+| Arquivo | Conteúdo |
+|---|---|
+| `congelado.json` | parâmetros efetivos de cada condição e o commit. Depois da 1ª largada, mudar parâmetro dá erro |
+| `agenda.csv` | a ordem sorteada (**não abrir** antes de terminar) |
+| `eventos.jsonl` | uma linha por largada e por fim: condição, hora, bateria, calibração, duração, distância, motivo, situação |
+| `corridas/L001.csv` | log por quadro da largada 1 (colunas em `registro.py`) |
+| `corridas/L001.avi` | os quadros crus da largada 1: um quadro por linha do CSV (o tempo certo é o do CSV) |
+| `tela.txt` | saída do programa |
+
+`situação`: `feita` conta; `cancelada` (botão no começo) e `interrompida` (a energia ou a ESP32 caiu) se repetem. Se o
+robô passou pelo portão certo ou voltou pela entrada, só o vídeo externo diz.

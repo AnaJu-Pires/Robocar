@@ -1656,3 +1656,23 @@ kp + k_frente ≈ 0,85, compensar 0,13 s pede kd ≈ 0,11, mais o atraso do filt
 kd, 2 de 3); o do 1º round, −8 %. Rodando o controle sobre as detecções reais de 2 voltas, a direção não trepida (0–1
 trocas bruscas de lado com kd 0,05 a 0,15; |Δu| médio por quadro 0,023 → 0,031). O simulador é grosseiro: o ganho
 real deve ser menor.
+
+### D-108 — Testes controlados: condição sorteada, robô sem cabo
+*22/12/2026 · aceita (branch `claude/testes-controlados`; falta rodar no robô)*
+**Contexto:** nos dados de 05/12 a zona lenta aparece junto com outras mudanças, bateria e piso: não dá para dizer quanto
+do ganho no U é dela. Falta comparar condições na mesma pista, em ordem sorteada. A equipe tira o cabo e o monitor para o
+robô correr, e o encoder direito está morto (a distância vem só da roda esquerda).
+**Decisão:** `robocar/experimento.py` + `--experimento` no `seguir_linha.py`:
+* Blocos com cada condição uma vez, em ordem sorteada (semente no arquivo). A tela não mostra a condição.
+* Limite local e global usam a **mesma** regra (`zona_lenta_*`); só muda o trecho onde ela vale. Sem controle novo.
+* O limite local começa 80 cm antes do U: nas 6 passagens de 05/12 com o comando caindo para 0,4, a velocidade ainda era
+  ~80 cm/s 40 cm depois. O piloto confirma ou corrige esse valor.
+* Só pelo botão. Botão no começo = cancelada (repete a condição); depois disso conta, mesmo se o robô errar.
+* Parâmetros congelados na 1ª largada; commit, calibração e bateria gravados em cada uma.
+* Quadros crus na memória durante a corrida e gravados só depois de parar (gravar durante atrasa o laço).
+* `servico/teste.sh` roda o programa solto do SSH. No `make carro`, com o cabo fora, a conexão expira em ~15 min [E] e o
+  programa morre.
+* `experimento.cadencia_hz` segura cada quadro entre a visão e o comando: aumenta intervalo e atraso juntos (D-088).
+**Consequências:** 13 testes novos, com uma sessão inteira simulada (293). Sem `--experimento` nada muda no robô: em
+910.902 quadros dos logs (dois perfis) e em 80 s do programa inteiro simulado, comandos idênticos aos do `20a14c1`.
+Não mede a volta completa. Lado de saída do U só pelo vídeo externo.

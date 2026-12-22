@@ -15,6 +15,7 @@ jetson/
 │   ├── protocolo.py     mensagens Jetson ↔ ESP32 (lógica pura)
 │   ├── esp32.py         porta serial (usa protocolo)
 │   ├── desenho.py       sobreposições de depuração
+│   ├── experimento.py   testes controlados: sorteio, retomada e registro das corridas (D-108)
 │   └── registro.py      log CSV e gravação de vídeo em dados/
 └── testes/              unittest + gerador de imagens sintéticas + benchmark
 ```
@@ -104,11 +105,13 @@ jetson/
 | Perda de linha, fim da linha e box | `controle.box_cm`, `avanco_cm`, `pulsos_por_cm`, `box_quadros`, `box_tempo_minimo_s`, `visao.box_faixa_max`, `box_lados_rel`, `controle.reto_max_erro`, `reto_max_erro_cruzamento`, `avanco_s`, `v_avanco`, `tempo_busca_s`, `v_busca`, `readquirir_faixas`, `readquirir_quadros`, `parada.freio_s` |
 | Piso com juntas, veios e riscos | `visao.largura_min_rel`, `abertura_px` ([D-045](decisoes.md)) |
 | Motores nos conectores trocados | `esp32.trocar_motores` ([D-045](decisoes.md)) |
+| Testes controlados: imitar a Jetson lenta | `experimento.cadencia_hz` ([D-108](decisoes.md); 0 = desligado) |
 
 ## 6. Dados de teste
 
 * `--gravar` salva os quadros crus. `--fonte <vídeo>` reprocessa com outros parâmetros, permitindo ajustar a visão **sem a pista**.
 * `--log` salva um CSV por quadro (colunas em [registro.py](../jetson/robocar/registro.py)). O arquivo recebe flush a cada 0,5 s e fsync (numa thread, sem travar o controle) a cada 2 s: um corte da chave perde só os últimos ~2 s, não a corrida inteira.
+* `make teste TESTE=<nome>`: corridas com a condição sorteada, sem cabo ([11_testes_controlados.md](11_testes_controlados.md)).
 * `--fotos [SEG]` (ou `make fotos`), para trabalhar **só pelo SSH**: salva imagem + máscara lado a lado a cada SEG s e nos eventos (largada, linha sumiu, parou) em `dados/capturas/<data>/`, até 400 fotos. Traga para o PC com `scp`.
 * A tecla `f` salva o quadro atual (com janela).
 * Tudo vai para [dados/](../dados/), que fica fora do git.
