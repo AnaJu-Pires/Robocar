@@ -1762,3 +1762,20 @@ no mesmo lugar, mas não as 8 boas seguidas; (3) mau contato no caminho do motor
   2,12 s; da largada, 3,34 e 2,93). A 22 chegou mais rápida com a força extra do destravar (2,70 contra 3,23 s): corridas com
   a roda parada 0,15 s ou mais na largada ficam, e a comparação de tempo sai também sem elas.
 **Consequências:** nada muda no código nem no `u` congelado. Regra de análise fixada com 16 de 96 corridas feitas.
+
+## D-112 — Teste `posicao`: quanto a freada antes do U pode atrasar
+
+**Data:** 23/12/2026. **Contexto:** o limite local depende de o robô saber onde está, e a distância vem de uma roda só. Um
+encoder que conta a menos, ou uma roda que trava, faz a freada começar depois do ponto certo.
+**Decisão:** teste novo, na mesma pista e com a mesma marca do `u`, para rodar **depois** dele e antes da serpentina. O limite
+de 0,45 começa 0, 30, 60, 75 ou 90 cm reais depois do ponto certo (109 cm antes do U). 8 baterias de 5 = 40 corridas. Sem
+código novo: só `zona_lenta_de` muda, e o atraso 0 é igual à `local_45` do `u`.
+* **Por que esses atrasos:** um modelo simples do freio (o robô acelera com constante de 0,27 s e freia com 0,84 s), ajustado a
+  23 corridas (erro médio 2,9 cm na posição; velocidade no U corrigida em +19 cm/s pelo vídeo), prevê no começo do U 80, 89,
+  104, 113 e 123 cm/s. Com 15 e 45 cm daria 84 e 96: longe do limite, sem mostrar nada.
+* **Previsão escrita antes:** até aqui passou a ~107 cm/s e falhou a ~118. Se isso valer, a freada aguenta 60 cm de atraso e
+  falha com 90. Se falhar com menos, atrasar custa mais que a velocidade a mais.
+* **Escala:** na pista de 05/12 o U ficava a ~845 cm reais da largada; 60 cm seriam 7 % de erro na distância.
+* **Análise:** passou ou não pelo portão, velocidade no U pelo vídeo e tempo a partir de 25 cm do encoder. Travadas como na D-111.
+* **Pode mudar** até a 1ª largada, com o resultado do `u`: velocidade da zona e atrasos.
+**Consequências:** `posicao.json`; 1 teste novo (298). Nada muda no `u` nem nos comandos dos motores.

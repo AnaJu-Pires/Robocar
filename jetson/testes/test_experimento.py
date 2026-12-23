@@ -66,6 +66,16 @@ class TestAgenda(Pasta):
                if u["local_45"]["controle"][k] != u["global_45"]["controle"][k]}
         self.assertEqual(dif, {"zona_lenta_de", "zona_lenta_ate"})      # local e global: so muda onde o limite vale
 
+    def test_posicao_so_muda_onde_a_freada_comeca(self):
+        u = experimento.Experimento("u", pasta=self.res).cfgs["local_45"]
+        p = experimento.Experimento("posicao", pasta=self.res).cfgs
+        self.assertEqual(p["atraso_00"], u)                             # sem atraso = a condicao do teste u
+        for nome, cfg in p.items():
+            atraso = (cfg["controle"]["zona_lenta_de"] - u["controle"]["zona_lenta_de"]) / 1.165    # cm reais (D-110)
+            self.assertAlmostEqual(atraso, float(nome[-2:]), delta=0.5)
+            cfg["controle"]["zona_lenta_de"] = u["controle"]["zona_lenta_de"]
+            self.assertEqual(cfg, u)
+
     def test_condicao_nao_pode_mudar_visao_nem_parametro_lido_uma_vez(self):
         for ruim in ({"visao": {"inicio_roi": 0.3}}, {"controle": {"trim": 0.1}}):
             self.definir(dict(DEF, condicoes={"a": {}, "b": ruim}))

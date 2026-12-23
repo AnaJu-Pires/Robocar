@@ -1,0 +1,55 @@
+{
+  "_leia": "Modulo A (U para a direita), mesma marca de largada do teste u. O limite de 0,45 antes do U comeca atrasado, como se a distancia do robo estivesse errada: atraso_NN = NN cm reais depois do ponto certo (84 cm do encoder; 109 cm reais antes do U). 1 cm real = 1,165 cm do encoder (D-110). Atrasos escolhidos na D-112.",
+  "semente": 20261224,
+  "blocos": 8,
+  "fim_cm": 345.0,
+  "fim_s": 12.0,
+  "cancelar_ate_cm": 80.0,
+  "base": {
+    "controle": {
+      "v_reta": 0.9,
+      "roda_fora_max": 0.8,
+      "zona_lenta_v": 0.0,
+      "zonas_rapidas": [],
+      "zonas_lentas": [],
+      "box_tempo_minimo_s": 999.0
+    }
+  },
+  "condicoes": {
+    "atraso_00": {
+      "controle": {
+        "zona_lenta_v": 0.45,
+        "zona_lenta_de": 84,
+        "zona_lenta_ate": 240
+      }
+    },
+    "atraso_30": {
+      "controle": {
+        "zona_lenta_v": 0.45,
+        "zona_lenta_de": 119,
+        "zona_lenta_ate": 240
+      }
+    },
+    "atraso_60": {
+      "controle": {
+        "zona_lenta_v": 0.45,
+        "zona_lenta_de": 154,
+        "zona_lenta_ate": 240
+      }
+    },
+    "atraso_75": {
+      "controle": {
+        "zona_lenta_v": 0.45,
+        "zona_lenta_de": 171,
+        "zona_lenta_ate": 240
+      }
+    },
+    "atraso_90": {
+      "controle": {
+        "zona_lenta_v": 0.45,
+        "zona_lenta_de": 189,
+        "zona_lenta_ate": 240
+      }
+    }
+  }
+}

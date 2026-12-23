@@ -10,6 +10,7 @@ O robô **só anda pelo botão**. O programa roda solto do SSH: pode tirar o cab
 | `ensaio` | nenhuma: **rodas no ar**, câmera vendo a linha | as 7 de `u` | até 21; só para conferir botão, gravação e cabo solto. Não entra na análise |
 | `u_piloto` | módulo A (reta + U para a direita) | 7 das 8 de `u` | 2 baterias de 7 = 14 |
 | `u` | módulo A | as 7 do piloto (sem limite; limite só perto do U 0,35 / 0,45 / 0,55 / 0,65; limite na pista toda 0,45 / 0,55) + limite perto do U 0,75 | 12 baterias de 8 = 96 |
+| `posicao` (depois do `u`) | módulo A, mesma marca do `u` | limite 0,45 antes do U começando 0, 30, 60, 75 e 90 cm atrasado ([D-112](decisoes.md)) | 8 baterias de 5 = 40 |
 | `serpentina_piloto` | módulo B (serpentina) | as 5 de `serpentina` | 2 baterias de 5 = 10 |
 | `serpentina` | módulo B | 60 quadros/s; 40 e 30 quadros/s com e sem a correção por atraso | 12 baterias de 5 = 60 |
 

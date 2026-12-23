@@ -3,6 +3,8 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Adicionado (23/12/2026, D-112: teste do erro de posição)
+- `make teste TESTE=posicao`: o limite antes do U começa 0 a 90 cm atrasado, para medir quanto erro de distância a freada aguenta. 40 corridas na pista do U, sem código novo. 1 teste novo (298).
 ### Documentado (23/12/2026, D-111: largadas travadas)
 - Teste do U, 1ª sessão: 16 de 96 corridas valem. Nas 8 largadas que não saíram, a roda direita recebe o comando e o motor quase não puxa corrente, só partindo do zero: seguir com ventilador na largada e pausa maior. Regras de análise: largada travada se repete e é informada à parte; tempo medido a partir de 25 cm do encoder.
 ### Alterado (22/12/2026, D-110: depois do piloto do U)
