@@ -1723,3 +1723,39 @@ Uma corrida por condição (duas na global 0,45): serve para escolher o teste, n
 condição, e as corridas boas passam ali em até 2,1 s; antes ele forçava os motores por 12 s; (3) serpentina: `fim_cm` de
 295 para 325, porque na escala do encoder 295 acabava antes da última curva. O piloto não entra na análise.
 **Consequências:** 1 teste novo (297). Comandos dos motores iguais fora do teste controlado.
+
+## D-111 — Largadas travadas: o que os dados mostram e como contam
+
+**Data:** 23/12/2026. **Contexto:** no piloto e na 1ª sessão do teste do U (35 largadas), 11 não saíram do lugar (piloto 9–11;
+teste 9–15 e 24). A equipe conferiu: nenhum fio solto nem encostando. Logs e vídeos:
+* **A roda direita não gira.** O robô vira para a direita em volta dela; só a esquerda empurra, nos trancos do destravar.
+* **O comando chega e o motor quase não puxa corrente.** Direita comandada em média a 0,7–0,84 (até 1,0) de 1 a 3,9 s; no
+  começo, a tensão da bateria cai 8 mV (1–15), contra 33 mV (13–48) nas 24 largadas boas e 19 mV com só a roda esquerda girando na procura.
+  Motor preso por atrito ou peça encostando puxaria mais que girando, não menos.
+* **Só saindo do zero.** Em 138 s já andando nas 24 corridas boas, nenhuma trava antes do fim ou da linha perdida. Fio
+  solto falharia também em movimento.
+* **Depois de 8 boas, nas 3 vezes** (com chance fixa por largada, coincidência de ~0,5 %). No teste, voltou depois de
+  7 travadas (~2 min com o motor direito quase parado).
+* **Passa por um meio-termo:** a 19 ficou parada 0,15 s e a 22, 0,7 s, com a direita subindo até 1,0; as duas saíram depois
+  que a esquerda empurrou o robô um pouco. Vieram 5 e 2 largadas antes da 24.
+* **Não depende da condição:** no teste, todas pararam antes de 20 cm do encoder; o limite local só começa em 84. Bateria, calibração
+  e estado da ESP32 iguais aos das boas.
+* **Não é novo:** 29/11, 30/11 e 03/12 (D-048, D-049, D-052) já tinham travas com PWM de 0,5 a 0,8: em 30/11 a bateria
+  não caiu; em 29/11 e 03/12 o robô só saiu com empurrão.
+
+**Causa: não provada.** O corte está entre a saída da ESP32 e o enrolamento do motor direito. Candidatos: (1) o módulo
+DRV8833 da direita se protegendo no pico da partida, pior quente: explica a corrente baixa, só na partida, depois de várias
+corridas, e a ajuda do empurrão (o motor já girando puxa menos); a folga calculada é pequena (2,4 A do módulo contra 1,9 A do
+motor travado, [03](03_hardware.md)); (2) ponto morto nas escovas do motor direito: explica a partida, o empurrão e repetir
+no mesmo lugar, mas não as 8 boas seguidas; (3) mau contato no caminho do motor direito que só abre quente.
+**Decisão:**
+* **Trocar o módulo da direita (U3)** pelo reserva ou, sem reserva, trocar U2 e U3 entre si, antes da largada 25. A trava some
+  ou muda de lado = módulo; continua na direita = motor ou ligação. São módulos iguais: comando e parâmetros não mudam.
+  Anotar a troca (data e largada).
+* **Se travar de novo:** virar a roda direita meia volta com a mão e largar; se ainda travar, esperar 3 min e largar.
+* **Na análise:** largada travada não é erro da condição. Informa-se quantas foram e repete-se a condição, pela regra escrita
+  antes do teste (D-110). Linha perdida ou saída da pista conta sempre.
+* **Tempo:** medido a partir de 25 cm do encoder, não da largada. Assim a 19 fica igual à outra da mesma condição (2,10 e
+  2,12 s; da largada, 3,34 e 2,93). A 22 chegou mais rápida com a força extra do destravar (2,70 contra 3,23 s): corridas com
+  a roda parada 0,15 s ou mais na largada ficam, e a comparação de tempo sai também sem elas.
+**Consequências:** nada muda no código nem no `u` congelado. Regra de análise fixada com 16 de 96 corridas feitas.

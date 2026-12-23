@@ -53,8 +53,8 @@ cd ~/Robocar && make teste TESTE=u_piloto
 * **Errou, conta.** Perder a linha ou voltar pela entrada é resultado: não repita.
 * **Largou errado** (torto, alguém esbarrou): aperte o botão nos primeiros 80 cm (serpentina: 25 cm). A mesma condição
   volta na próxima largada. O número segue contando: a repetição é a largada seguinte.
-* **Não saiu do lugar** em 4 s (roda travada, fio solto): ele para sozinho e a condição volta na próxima largada. Desligue e
-  confira as rodas e os conectores antes de seguir.
+* **Não saiu do lugar** em 4 s: ele para sozinho e a condição volta na próxima largada. Vire a roda direita meia volta com a
+  mão e largue de novo; se travar outra vez, espere 3 min e largue. Anote qual das duas resolveu ([D-111](decisoes.md)).
 * **Esbarrão depois disso:** a corrida conta no robô; anote o número da largada para ser descartada na análise.
 * **Trocou a bateria ou desligou:** conecte o cabo e rode o mesmo comando. Ele continua de onde parou.
 * **Acabaram as corridas:** o botão não faz mais o robô andar.
