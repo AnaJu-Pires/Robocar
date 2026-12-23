@@ -1749,9 +1749,9 @@ corridas, e a ajuda do empurrão (o motor já girando puxa menos); a folga calcu
 motor travado, [03](03_hardware.md)); (2) ponto morto nas escovas do motor direito: explica a partida, o empurrão e repetir
 no mesmo lugar, mas não as 8 boas seguidas; (3) mau contato no caminho do motor direito que só abre quente.
 **Decisão:**
-* **Trocar o módulo da direita (U3)** pelo reserva ou, sem reserva, trocar U2 e U3 entre si, antes da largada 25. A trava some
-  ou muda de lado = módulo; continua na direita = motor ou ligação. São módulos iguais: comando e parâmetros não mudam.
-  Anotar a troca (data e largada).
+* **Trocar os módulos U2 e U3 entre si** (não há reserva), antes da largada 25, sem girar: nos dois soquetes o EEP fica no
+  mesmo canto (ESP32 com o USB para você: em cima, à direita). A trava muda para a esquerda = módulo; continua na direita =
+  motor ou ligação; some = módulo ou encaixe. São módulos iguais: comando e parâmetros não mudam. Anotar a troca (data e largada).
 * **Se travar de novo:** virar a roda direita meia volta com a mão e largar; se ainda travar, esperar 3 min e largar.
 * **Na análise:** largada travada não é erro da condição. Informa-se quantas foram e repete-se a condição, pela regra escrita
   antes do teste (D-110). Linha perdida ou saída da pista conta sempre.

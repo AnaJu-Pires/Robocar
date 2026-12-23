@@ -4,7 +4,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões n
 
 ## [Não lançado]
 ### Documentado (23/12/2026, D-111: largadas travadas)
-- Teste do U, 1ª sessão: 16 de 96 corridas valem. Nas 8 largadas que não saíram, a roda direita recebe o comando e o motor quase não puxa corrente, só partindo do zero: trocar o módulo da direita antes de seguir. Regras de análise: largada travada se repete e é informada à parte; tempo medido a partir de 25 cm do encoder.
+- Teste do U, 1ª sessão: 16 de 96 corridas valem. Nas 8 largadas que não saíram, a roda direita recebe o comando e o motor quase não puxa corrente, só partindo do zero: trocar os dois módulos DRV8833 de lado antes de seguir. Regras de análise: largada travada se repete e é informada à parte; tempo medido a partir de 25 cm do encoder.
 ### Alterado (22/12/2026, D-110: depois do piloto do U)
 - Teste controlado: o robô que não sai do lugar em 4 s para sozinho e a condição se repete. `u` com a condição local 0,75 (96 corridas); `fim_cm` da serpentina 325. Medido por vídeo: o encoder marca 1,165 cm por cm real. 1 teste novo (297).
 ### Corrigido (22/12/2026, D-109: fim da corrida nos testes controlados)
