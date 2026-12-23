@@ -8,14 +8,14 @@ O robô **só anda pelo botão**. O programa roda solto do SSH: pode tirar o cab
 | `TESTE=` | Pista | Condições | Corridas |
 |---|---|---|---|
 | `ensaio` | nenhuma: **rodas no ar**, câmera vendo a linha | as 7 de `u` | até 21; só para conferir botão, gravação e cabo solto. Não entra na análise |
-| `u_piloto` | módulo A (reta + U para a direita) | as 7 de `u` | 2 baterias de 7 = 14 |
-| `u` | módulo A | sem limite; limite só perto do U (0,35 / 0,45 / 0,55 / 0,65); limite na pista toda (0,45 / 0,55) | 12 baterias de 7 = 84 |
+| `u_piloto` | módulo A (reta + U para a direita) | 7 das 8 de `u` | 2 baterias de 7 = 14 |
+| `u` | módulo A | as 7 do piloto (sem limite; limite só perto do U 0,35 / 0,45 / 0,55 / 0,65; limite na pista toda 0,45 / 0,55) + limite perto do U 0,75 | 12 baterias de 8 = 96 |
 | `serpentina_piloto` | módulo B (serpentina) | as 5 de `serpentina` | 2 baterias de 5 = 10 |
 | `serpentina` | módulo B | 60 quadros/s; 40 e 30 quadros/s com e sem a correção por atraso | 12 baterias de 5 = 60 |
 
 Cada bateria tem cada condição uma vez, em ordem sorteada. A tela mostra só o número da largada, nunca a condição.
-As distâncias em `jetson/config/experimentos/*.json` valem para a pista desenhada (164 cm do eixo, na largada, até o
-começo do U). **Pista com outra medida: corrigir o arquivo antes da 1ª largada.**
+As distâncias em `jetson/config/experimentos/*.json` são em cm **do encoder** (1 cm real = 1,165 cm do encoder, medido por
+vídeo na [D-110](decisoes.md)) e valem para a pista abaixo. **Pista com outra medida: corrigir antes da 1ª largada.**
 
 ### Pista montada (22/12/2026)
 
@@ -23,8 +23,8 @@ Chapa branca de 275 × 185 cm com os dois módulos lado a lado, medida pela foto
 
 | | U | Serpentina |
 |---|---|---|
-| Largada (eixo das rodas) | a 6 cm da ponta livre da fita, andando para a curva | a 23 cm da borda da chapa, na ponta sem box |
-| Reta até a curva | 164 cm do eixo | 39 cm do eixo |
+| Largada | **frente do robô encostando na ponta livre da fita** (como nas 8 corridas boas do piloto) | eixo das rodas a 23 cm da borda da chapa, na ponta sem box |
+| Reta até a curva | 181 cm do eixo | 39 cm do eixo |
 | Portão de saída | risco a 110 cm da ponta livre, na perna do box; na perna da largada, o mesmo risco = voltou pela entrada | 30 cm antes do box |
 | Passou | a frente do robô cruzou o portão de saída | idem |
 
@@ -53,6 +53,8 @@ cd ~/Robocar && make teste TESTE=u_piloto
 * **Errou, conta.** Perder a linha ou voltar pela entrada é resultado: não repita.
 * **Largou errado** (torto, alguém esbarrou): aperte o botão nos primeiros 80 cm (serpentina: 25 cm). A mesma condição
   volta na próxima largada. O número segue contando: a repetição é a largada seguinte.
+* **Não saiu do lugar** em 4 s (roda travada, fio solto): ele para sozinho e a condição volta na próxima largada. Desligue e
+  confira as rodas e os conectores antes de seguir.
 * **Esbarrão depois disso:** a corrida conta no robô; anote o número da largada para ser descartada na análise.
 * **Trocou a bateria ou desligou:** conecte o cabo e rode o mesmo comando. Ele continua de onde parou.
 * **Acabaram as corridas:** o botão não faz mais o robô andar.

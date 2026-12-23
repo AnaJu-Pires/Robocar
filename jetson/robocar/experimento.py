@@ -25,8 +25,10 @@ PASTA_RESULTADOS = os.path.join(configuracao.PASTA_DADOS, "experimentos")
 
 FEITA = "feita"                 # conta (inclusive quando o robo erra): nunca se repete
 CANCELADA = "cancelada"         # botao antes de cancelar_ate_cm: a mesma condicao volta na proxima largada
-INTERROMPIDA = "interrompida"   # a energia ou a ESP32 caiu no meio: tambem repete
+INTERROMPIDA = "interrompida"   # a energia ou a ESP32 caiu, ou o robo nao saiu do lugar: tambem repete
 
+TRAVADO = "nao saiu do lugar (roda travada ou fio solto?)"
+TRAVADO_S = 4.0                 # sem passar de cancelar_ate_cm nesse tempo = defeito, nao a condicao (D-110)
 PROCURA_MAX_CM = 150.0          # quanto da procura pela linha se desconta do fim_cm (D-109)
 
 
@@ -228,6 +230,8 @@ class Experimento(object):
                 return "fim do trecho"
         if t - self.t0 >= self.d["fim_s"]:
             return "tempo"
+        if dist_cm is not None and t - self.t0 >= TRAVADO_S and dist_cm < self.d["cancelar_ate_cm"]:
+            return TRAVADO
         return None
 
     def encerrar(self, t, motivo, dist_cm, botao=False, falha=False):
@@ -235,7 +239,7 @@ class Experimento(object):
         if self.atual is None:
             return None
         status = FEITA
-        if falha:
+        if falha or motivo == TRAVADO:
             status = INTERROMPIDA
         elif botao and (dist_cm or 0.0) < self.d["cancelar_ate_cm"]:
             status = CANCELADA

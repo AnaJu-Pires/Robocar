@@ -1693,3 +1693,33 @@ Vale igual para todas as condições e para a serpentina.
 1,2 cm) prevê a mesma velocidade na entrada para local 0,45 e global 0,55, e para local 0,35 e global 0,45. É previsão:
 o piloto mede.
 **Consequências:** 1 teste novo (296). Comandos dos motores iguais fora do teste controlado.
+
+## D-110 — Piloto do U: o que se mediu e o que muda no teste principal
+
+**Data:** 22/12/2026. **Contexto:** `u_piloto` em 1f7bec1, 11 largadas filmadas de cima com o celular parado. A fita da
+pista serviu de régua (erro ~1 cm): posição do robô quadro a quadro, junto com o log (diferença de 0,2–0,5 cm na reta).
+
+| Corrida | Condição | Tempo até o U | Velocidade no começo do U | Resultado | Parou antes do box |
+|---|---|---|---|---|---|
+| 1 | local 0,45 | 2,66 s | 79 cm/s | passou | 24 cm |
+| 2 | global 0,45 | 4,18 s | 78 cm/s | passou | 40 cm |
+| 3 | local 0,65 | 2,48 s | 100 cm/s | passou | 15 cm |
+| 4 | local 0,35 | 2,85 s | 74 cm/s | passou | 32 cm |
+| 5 | sem limite | 2,36 s | 127 cm/s | **saiu da chapa, linha perdida** | — |
+| 6 | global 0,55 | 3,48 s | 82 cm/s | passou | 35 cm |
+| 7 | local 0,55 | 2,61 s | 85 cm/s | passou | 24 cm |
+| 8 | global 0,45 | 4,38 s | 71 cm/s | passou | 40 cm |
+| 9–11 | — | — | — | defeito: a roda direita não girou | — |
+
+Uma corrida por condição (duas na global 0,45): serve para escolher o teste, não para concluir.
+* **Largada:** a frente do robô ficou sempre na ponta da fita (228–230 cm), eixo a 181 cm do U e não 164. Passa a ser a marca.
+* **Encoder:** marca 1,165 cm por cm real (1,158–1,173 nas 8). `pulsos_por_cm` 36 deveria ser ~42. Não se muda: todas as
+  distâncias dos `config` estão nessa escala. Distâncias e velocidades em cm dos logs, inclusive os de 05/12, dividem
+  por 1,165 para virar cm reais.
+* **Fim da corrida** (D-109): parou 132–157 cm depois da curva, sempre depois do portão e antes do box.
+* **Pares:** local 0,35 e global 0,45, e local 0,45 e global 0,55, chegam ao U com velocidades próximas.
+**Decisão:** (1) `u` ganha local 0,75, entre a mais rápida que passou (100 cm/s) e a que falhou (127): 12 baterias de 8 = 96;
+(2) sem passar de `cancelar_ate_cm` em 4 s, o robô para e a corrida vale `interrompida` (repete): é defeito, não a
+condição, e as corridas boas passam ali em até 2,1 s; antes ele forçava os motores por 12 s; (3) serpentina: `fim_cm` de
+295 para 325, porque na escala do encoder 295 acabava antes da última curva. O piloto não entra na análise.
+**Consequências:** 1 teste novo (297). Comandos dos motores iguais fora do teste controlado.

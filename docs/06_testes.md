@@ -130,6 +130,7 @@ Preencha uma linha por ensaio. O arquivo de log/vídeo fica em `dados/`; cite o 
 | 28/11/2026 | Câmera (distância cega) | Medido | a linha atravessada some pela borda de baixo a **19,9 cm** do eixo no centro e **18,6 cm** nos cantos (lente grande-angular: linhas retas atravessadas aparecem em arco) → `avanco_s` 0,35 → 0,5 s | — | — |
 | 27/11/2026 | Logs do cartão | Analisados | ver "Achados dos logs do cartão" abaixo | backup de 25/11 | — |
 | 22/12/2026 (ensaio, D-108) | `make teste TESTE=ensaio` em 974c56a, pista de teste (U), sem cabo, bateria 12,1 V: 1ª largada com as rodas no ar, 2ª e 3ª no chão | OK, parou sozinho nas 3 | 60 quadros/s, um quadro por linha do CSV, contraste 71–75. As duas no chão passaram o U: linha perdida aos ~215 cm, procura de 84 e 58 cm. A frente parou ~29 e ~52 cm depois da curva, antes do portão (60 cm): corrigido na D-109. Antes, a Jetson não achava a ESP32: era o cabo USB (trocado) | `dados/experimentos/ensaio/`, vídeo | — |
+| 22/12/2026 (piloto do U, D-110) | `make teste TESTE=u_piloto` em 1f7bec1, bateria 11,8 V, 11 largadas filmadas | 8 boas: 7 passaram, a sem limite saiu da chapa. 9 a 11 com defeito | Velocidades e tempos na D-110. Nas largadas 9 a 11 a roda direita não girou: o robô rodou em volta dela, 13–36 cm em 12 s, com os dois motores comandados e a bateria em 11,7 V | `dados/experimentos/u_piloto/`, 11 vídeos | Conferir o conector e os fios do motor direito (o mesmo cujo encoder não funciona) |
 
 | | | | | | |
 

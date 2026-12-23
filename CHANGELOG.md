@@ -3,6 +3,8 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Alterado (22/12/2026, D-110: depois do piloto do U)
+- Teste controlado: o robô que não sai do lugar em 4 s para sozinho e a condição se repete. `u` com a condição local 0,75 (96 corridas); `fim_cm` da serpentina 325. Medido por vídeo: o encoder marca 1,165 cm por cm real. 1 teste novo (297).
 ### Corrigido (22/12/2026, D-109: fim da corrida nos testes controlados)
 - `fim_cm` não conta mais o que a roda anda procurando a linha: no ensaio, o robô parou 29 e 52 cm depois do U, antes do portão de saída (60 cm). `procura_cm` no `eventos.jsonl`. 1 teste novo (296).
 ### Adicionado (22/12/2026, D-108: testes controlados)

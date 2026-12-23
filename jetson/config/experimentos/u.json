@@ -1,5 +1,5 @@
 {
-  "_leia": "Modulo A (reta de 170 cm + U para a direita). Distancias em cm do encoder desde a largada (eixo a 164 cm do comeco do U). local e global usam a MESMA regra; so muda onde o limite comeca.",
+  "_leia": "Modulo A (reta de 170 cm + U para a direita). Distancias em cm do encoder desde a largada (largada com a frente do robo na ponta livre da fita: eixo a 181 cm reais do comeco do U). 1 cm real = 1,165 cm do encoder (D-110). local e global usam a MESMA regra; so muda onde o limite comeca.",
   "semente": 20261222,
   "blocos": 12,
   "fim_cm": 345.0,
@@ -41,6 +41,13 @@
     "local_65": {
       "controle": {
         "zona_lenta_v": 0.65,
+        "zona_lenta_de": 84,
+        "zona_lenta_ate": 240
+      }
+    },
+    "local_75": {
+      "controle": {
+        "zona_lenta_v": 0.75,
         "zona_lenta_de": 84,
         "zona_lenta_ate": 240
       }

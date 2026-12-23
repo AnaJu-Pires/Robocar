@@ -98,6 +98,16 @@ class TestAgenda(Pasta):
         self.assertIsNone(e.deve_parar(6.0, 209.0, procurando=True))
         self.assertEqual(e.deve_parar(6.1, 210.0, procurando=True), "fim do trecho")
 
+    def test_roda_travada_para_logo_e_repete_a_condicao(self):
+        # piloto de 22/12: a roda direita parou de girar e o robo forcou 12 s no lugar (13 a 36 cm)
+        e = self.abrir()                                    # cancelar_ate_cm 20
+        e.largar(0.0)
+        self.assertIsNone(e.deve_parar(3.9, 13.0))
+        self.assertIsNone(e.deve_parar(4.1, 21.0))          # andou: segue ate o fim
+        self.assertEqual(e.deve_parar(4.1, 13.0), experimento.TRAVADO)
+        self.assertEqual(e.encerrar(4.2, experimento.TRAVADO, 13.0), experimento.INTERROMPIDA)
+        self.assertEqual((e.proxima()["item"], e.proxima()["largada"]), (1, 2))
+
     def test_cancelada_e_queda_de_energia_repetem_a_condicao_mas_a_largada_segue_contando(self):
         e = self.abrir()
         e.largar(0.0)
