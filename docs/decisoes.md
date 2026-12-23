@@ -1749,9 +1749,12 @@ corridas, e a ajuda do empurrão (o motor já girando puxa menos); a folga calcu
 motor travado, [03](03_hardware.md)); (2) ponto morto nas escovas do motor direito: explica a partida, o empurrão e repetir
 no mesmo lugar, mas não as 8 boas seguidas; (3) mau contato no caminho do motor direito que só abre quente.
 **Decisão:**
-* **Trocar os módulos U2 e U3 entre si** (não há reserva), antes da largada 25, sem girar: nos dois soquetes o EEP fica no
-  mesmo canto (ESP32 com o USB para você: em cima, à direita). A trava muda para a esquerda = módulo; continua na direita =
-  motor ou ligação; some = módulo ou encaixe. São módulos iguais: comando e parâmetros não mudam. Anotar a troca (data e largada).
+* **Resfriar** (escolha da equipe, a partir da largada 25): ventilador fixo apontado para a marca de largada e pausa maior entre
+  largadas. Até a 24 a pausa era de 12,5 s (mediana; 9–30): só 10 s não mudaria nada. Sem trava em 24 largadas seguidas, a
+  hipótese do calor ganha força, sem separar ventilador de pausa. Vale igual para todas as condições: o sorteio é por bateria
+  e a 3 começa já com ele. A pausa real sai do `eventos.jsonl`.
+* **Se o resfriamento não bastar:** trocar os módulos U2 e U3 entre si (não há reserva), sem girar. Muda para a esquerda =
+  módulo; continua na direita = motor ou ligação.
 * **Se travar de novo:** virar a roda direita meia volta com a mão e largar; se ainda travar, esperar 3 min e largar.
 * **Na análise:** largada travada não é erro da condição. Informa-se quantas foram e repete-se a condição, pela regra escrita
   antes do teste (D-110). Linha perdida ou saída da pista conta sempre.
