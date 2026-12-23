@@ -27,6 +27,8 @@ FEITA = "feita"                 # conta (inclusive quando o robo erra): nunca se
 CANCELADA = "cancelada"         # botao antes de cancelar_ate_cm: a mesma condicao volta na proxima largada
 INTERROMPIDA = "interrompida"   # a energia ou a ESP32 caiu no meio: tambem repete
 
+PROCURA_MAX_CM = 150.0          # quanto da procura pela linha se desconta do fim_cm (D-109)
+
 
 # valem para todas as condicoes: o laco principal le uma vez, e mudar a visao trocaria a calibracao feita na largada
 FIXOS = {"zona_morta", "trim", "pulsos_por_cm", "margem_centro"}
@@ -109,6 +111,7 @@ class Experimento(object):
         self.agenda = self._ler_ou_sortear_agenda(novo)
         self.atual = None           # evento da largada em andamento
         self.t0 = None
+        self.dist_ant, self.procura_cm = None, 0.0
 
     # ---------------------------------------------------------------- definicao congelada e agenda
     def _assinar(self):
@@ -205,15 +208,24 @@ class Experimento(object):
             return None
         self.atual = dict(p, ev="largada", t=t, hora=time.strftime("%Y-%m-%d %H:%M:%S"), **extras)
         self.t0 = t
+        self.dist_ant, self.procura_cm = None, 0.0
         self._gravar(self.atual, esperar=False)
         return self.atual
 
-    def deve_parar(self, t, dist_cm):
-        """Motivo para encerrar a corrida em andamento, ou None."""
+    def deve_parar(self, t, dist_cm, procurando=False):
+        """Motivo para encerrar a corrida em andamento, ou None.
+
+        fim_cm nao conta o que a roda andou procurando a linha (D-109): no ensaio, 58 e 84 cm de vaivem depois do U
+        fizeram o robo parar antes do portao de saida.
+        """
         if self.atual is None:
             return None
-        if dist_cm is not None and dist_cm >= self.d["fim_cm"]:
-            return "fim do trecho"
+        if dist_cm is not None:
+            if procurando and self.dist_ant is not None:
+                self.procura_cm += max(0.0, dist_cm - self.dist_ant)
+            self.dist_ant = dist_cm
+            if dist_cm - min(self.procura_cm, PROCURA_MAX_CM) >= self.d["fim_cm"]:
+                return "fim do trecho"
         if t - self.t0 >= self.d["fim_s"]:
             return "tempo"
         return None
@@ -229,7 +241,7 @@ class Experimento(object):
             status = CANCELADA
         ev = {k: self.atual[k] for k in ("largada", "item", "bateria", "condicao")}
         ev.update(ev="fim", t=t, duracao_s=round(t - self.t0, 3), motivo=motivo, status=status,
-                  dist_cm=None if dist_cm is None else round(dist_cm, 1))
+                  dist_cm=None if dist_cm is None else round(dist_cm, 1), procura_cm=round(self.procura_cm, 1))
         self.atual = None
         self._gravar(ev, esperar=True)
         return status

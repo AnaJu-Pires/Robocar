@@ -1679,3 +1679,17 @@ robô correr, e o encoder direito está morto (a distância vem só da roda esqu
 **Consequências:** 15 testes novos, com uma sessão inteira simulada (295). Sem `--experimento` nada muda no robô: em
 910.902 quadros dos logs (dois perfis) e em 80 s do programa inteiro simulado, comandos idênticos aos do `20a14c1`.
 Não mede a volta completa. Lado de saída do U só pelo vídeo externo.
+
+## D-109 — Testes controlados: o fim da corrida não conta a procura pela linha
+
+**Data:** 22/12/2026. **Contexto:** ensaio na pista (974c56a, 3 largadas pelo botão, sem cabo). O registro funcionou: 60
+quadros/s, um quadro por linha do CSV, parada sozinha, contraste 71–75. Nas duas corridas no chão o robô passou o U, mas
+a frente parou ~29 e ~52 cm depois da curva (vídeo, ±5 cm), antes do portão de saída (60 cm). A roda esquerda ainda
+soma o que anda procurando a linha: 84 e 58 cm. O trecho de 345 cm acabava antes, e mais cedo quanto maior a perda.
+**Decisão:** `fim_cm` desconta a distância feita em `BUSCANDO`, até 150 cm por corrida (`procura_cm` no evento `fim`);
+o limite de tempo não muda. Nessas duas corridas a frente pararia ~110 cm depois da curva, antes do box (172 cm).
+Vale igual para todas as condições e para a serpentina.
+**Limites perto do U:** ficam como estão (começam a 84 cm). Um modelo simples do freio ajustado às duas corridas (erro
+1,2 cm) prevê a mesma velocidade na entrada para local 0,45 e global 0,55, e para local 0,35 e global 0,45. É previsão:
+o piloto mede.
+**Consequências:** 1 teste novo (296). Comandos dos motores iguais fora do teste controlado.

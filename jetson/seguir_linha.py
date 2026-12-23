@@ -432,7 +432,7 @@ def main():
             dist_cm = odometro.atualizar(tel)
             if teste and teste.andando:
                 teste.quadros.guardar(cinza)
-                fim = teste.exp.deve_parar(t, dist_cm)
+                fim = teste.exp.deve_parar(t, dist_cm, ctrl.estado == controle.BUSCANDO)
                 if fim and ctrl.estado != controle.PARADO:
                     ctrl.parar(fim)
             esq, dir_, info = ctrl.atualizar(det, t, dist_cm)

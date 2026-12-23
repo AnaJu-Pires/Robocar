@@ -3,6 +3,8 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Corrigido (22/12/2026, D-109: fim da corrida nos testes controlados)
+- `fim_cm` não conta mais o que a roda anda procurando a linha: no ensaio, o robô parou 29 e 52 cm depois do U, antes do portão de saída (60 cm). `procura_cm` no `eventos.jsonl`. 1 teste novo (296).
 ### Adicionado (22/12/2026, D-108: testes controlados)
 - `make teste TESTE=<nome>` (+ `teste-situacao`, `teste-parar`): corridas numa pista fixa com a condição sorteada por bateria, sem cabo e só pelo botão. Continua de onde parou depois de desligar; roda solto do SSH. Definições em `jetson/config/experimentos/` (`u`, `serpentina` e os pilotos). Cada corrida tem CSV e quadros próprios em `dados/experimentos/`. Passo a passo em `docs/11_testes_controlados.md`.
 - Opção `experimento.cadencia_hz` (0 = desligada): imita a Jetson lenta da D-088.

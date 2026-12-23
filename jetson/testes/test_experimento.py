@@ -84,6 +84,20 @@ class TestAgenda(Pasta):
         self.assertEqual((p2["item"], p2["largada"]), (2, 2))
         self.assertEqual(e.agenda[0], (p1["bateria"], p1["condicao"]))
 
+    def test_fim_do_trecho_nao_conta_a_procura_pela_linha(self):
+        e = self.abrir()                                    # fim_cm 60
+        e.largar(0.0)
+        self.assertIsNone(e.deve_parar(0.5, 40.0))
+        self.assertIsNone(e.deve_parar(1.0, 70.0, procurando=True))         # 30 cm de vaivem
+        self.assertIsNone(e.deve_parar(1.1, 89.0))
+        self.assertEqual(e.deve_parar(1.2, 90.0), "fim do trecho")
+        e.encerrar(1.3, "fim do trecho", 91.0)
+        self.assertEqual(e.eventos[-1]["procura_cm"], 30.0)
+        e.largar(5.0)                                       # a proxima comeca do zero, e o desconto tem limite
+        self.assertIsNone(e.deve_parar(5.1, 0.0, procurando=True))
+        self.assertIsNone(e.deve_parar(6.0, 209.0, procurando=True))
+        self.assertEqual(e.deve_parar(6.1, 210.0, procurando=True), "fim do trecho")
+
     def test_cancelada_e_queda_de_energia_repetem_a_condicao_mas_a_largada_segue_contando(self):
         e = self.abrir()
         e.largar(0.0)

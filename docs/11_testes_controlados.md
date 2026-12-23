@@ -28,7 +28,8 @@ Chapa branca de 275 × 185 cm com os dois módulos lado a lado, medida pela foto
 | Portão de saída | risco a 110 cm da ponta livre, na perna do box; na perna da largada, o mesmo risco = voltou pela entrada | 30 cm antes do box |
 | Passou | a frente do robô cruzou o portão de saída | idem |
 
-Os boxes pretos não param o robô: ele para pela distância, antes deles (o reconhecimento do box fica desligado).
+Os boxes pretos não param o robô: ele para pela distância, antes deles (o reconhecimento do box fica desligado). O que a
+roda anda procurando a linha não entra nessa distância ([D-109](decisoes.md)).
 
 ## 2. No começo do dia (com o cabo)
 
