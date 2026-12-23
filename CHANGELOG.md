@@ -3,6 +3,8 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Documentado (23/12/2026, D-113: mau contato no motor direito)
+- Teste do U, 2ª sessão: 32 de 96 corridas valem. As travas são mau contato, não calor. A roda direita está no lado "MOTOR E" da placa (J10, U2, J2): corrige a D-111. Regra para achar corrida com motor morto em movimento.
 ### Adicionado (23/12/2026, D-112: teste do erro de posição)
 - `make teste TESTE=posicao`: o limite antes do U começa 0 a 90 cm atrasado, para medir quanto erro de distância a freada aguenta. 40 corridas na pista do U, sem código novo. 1 teste novo (298).
 ### Documentado (23/12/2026, D-111: largadas travadas)

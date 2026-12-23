@@ -1743,8 +1743,9 @@ teste 9–15 e 24). A equipe conferiu: nenhum fio solto nem encostando. Logs e v
 * **Não é novo:** 29/11, 30/11 e 03/12 (D-048, D-049, D-052) já tinham travas com PWM de 0,5 a 0,8: em 30/11 a bateria
   não caiu; em 29/11 e 03/12 o robô só saiu com empurrão.
 
+**Revisão (23/12): era mau contato, e não calor; e o lado da placa abaixo estava errado. Ver D-113.**
 **Causa: não provada.** O corte está entre a saída da ESP32 e o enrolamento do motor direito. Candidatos: (1) o módulo
-DRV8833 da direita se protegendo no pico da partida, pior quente: explica a corrente baixa, só na partida, depois de várias
+DRV8833 do motor direito se protegendo no pico da partida, pior quente: explica a corrente baixa, só na partida, depois de várias
 corridas, e a ajuda do empurrão (o motor já girando puxa menos); a folga calculada é pequena (2,4 A do módulo contra 1,9 A do
 motor travado, [03](03_hardware.md)); (2) ponto morto nas escovas do motor direito: explica a partida, o empurrão e repetir
 no mesmo lugar, mas não as 8 boas seguidas; (3) mau contato no caminho do motor direito que só abre quente.
@@ -1755,7 +1756,6 @@ no mesmo lugar, mas não as 8 boas seguidas; (3) mau contato no caminho do motor
   e a 3 começa já com ele. A pausa real sai do `eventos.jsonl`.
 * **Se o resfriamento não bastar:** trocar os módulos U2 e U3 entre si (não há reserva), sem girar. Muda para a esquerda =
   módulo; continua na direita = motor ou ligação.
-* **Se travar de novo:** virar a roda direita meia volta com a mão e largar; se ainda travar, esperar 3 min e largar.
 * **Na análise:** largada travada não é erro da condição. Informa-se quantas foram e repete-se a condição, pela regra escrita
   antes do teste (D-110). Linha perdida ou saída da pista conta sempre.
 * **Tempo:** medido a partir de 25 cm do encoder, não da largada. Assim a 19 fica igual à outra da mesma condição (2,10 e
@@ -1779,3 +1779,39 @@ código novo: só `zona_lenta_de` muda, e o atraso 0 é igual à `local_45` do `
 * **Análise:** passou ou não pelo portão, velocidade no U pelo vídeo e tempo a partir de 25 cm do encoder. Travadas como na D-111.
 * **Pode mudar** até a 1ª largada, com o resultado do `u`: velocidade da zona e atrasos.
 **Consequências:** `posicao.json`; 1 teste novo (298). Nada muda no `u` nem nos comandos dos motores.
+
+## D-113 — Mau contato no motor direito: onde soldar e quais corridas valem
+
+**Data:** 23/12/2026. **Contexto:** 2ª sessão do `u` (18:06–18:21, bateria 12,30 → 11,98 V, com ventilador): 41 largadas, 21
+travadas, 1 cancelada. Uma largada voltou a funcionar depois de a equipe mexer nos fios (a 64, depois de 16 travadas seguidas).
+**O que muda na D-111:**
+* **Não é calor.** As largadas 25 a 27 travaram com o robô parado havia 19 h e com ventilador. Pausa e ventilador saem.
+* **Falta em movimento também.** Em 3 corridas (29, 34 e 47) o motor morreu depois do U: direita mandada a 0,75–1,0 e a
+  imagem da câmera parada por 0,5 a 0,7 s.
+* **Conclusão:** contato que abre e fecha no caminho do motor direito. Bate com os fios; a solda exata ainda não se sabe.
+**Correção do lado:** a **roda direita** do robô está ligada no lado **esquerdo** da placa (`esp32.trocar_motores` true, D-045):
+fios em **J10 "MOTOR E"**, módulo **U2**, alimentação **J2 "VM E"**, encoder em **J12**. A D-111 citava o lado direito (U3): errado. É o
+mesmo motor cujo encoder nunca contou (os dois saem do mesmo motor).
+**Ordem para procurar, com a bateria fora:** (1) ohmímetro entre M+ e M− do J10, mexendo um fio por vez: o motor dá poucos ohms e
+não pode abrir; (2) J2 + e −, até os pinos VCC e GND do U2; (3) pinos do U2 no soquete. Refazer a solda onde abrir.
+**Conferir depois:** rodas no ar, `make movimento OPCOES="--lados"` (largada no botão), mexendo nos fios com a roda direita girando.
+**Quais corridas valem:** defeito em movimento = direita mandada a ≥ 0,5, com a esquerda a ≤ 0,2, e a imagem parada (diferença média
+< 1,2 em 0,1 s) por ≥ 0,25 s. A regra não olha a condição. Nas 76 largadas do piloto e do teste ela marca as 32 travadas,
+29, 34 e 47, e mais nenhuma. Foi escrita depois de ver os dados: o resultado sai com e sem essas 3.
+
+| Condição | Válidas | Passaram | Tempo de 25 a 211 cm (s) | Defeito |
+|---|---|---|---|---|
+| sem limite | 5 | 0 | 1,40–1,56 (média 1,48) | — |
+| local 0,75 | 4 | 4 | 1,56–1,60 (1,58) | — |
+| local 0,65 | 4 | 4 | 1,68–1,75 (1,70) | — |
+| local 0,55 | 3 | 3 | 1,81–1,85 (1,82) | 34 |
+| local 0,45 | 5 | 5 | 1,78–1,95 (1,89) | — |
+| local 0,35 | 3 | 3 | 2,10–2,12 (2,11) | 29 |
+| global 0,55 | 4 | 4 | 2,28–2,42 (2,37) | 47 |
+| global 0,45 | 4 | 4 | 2,63–3,23 (2,84) | — |
+
+Nas 5 perdas da sem limite a roda direita funcionava: o robô passou do U, saiu da chapa e a busca virou o lado sem achar a fita.
+**Vídeos:** a largada 28 foi um aperto duplo do botão (cancelada). Do 28 ao 64, o vídeo N é a largada N + 1.
+**Daqui em diante:** o `u` segue da largada 66, sem trocar parâmetro. A solda fica anotada como mudança entre blocos; conferir se os
+tempos por condição continuam iguais.
+**Consequências:** nada muda no código.
