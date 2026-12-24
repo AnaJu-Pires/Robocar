@@ -76,6 +76,14 @@ class TestAgenda(Pasta):
             cfg["controle"]["zona_lenta_de"] = u["controle"]["zona_lenta_de"]
             self.assertEqual(cfg, u)
 
+    def test_u2_repete_o_u_e_so_muda_o_sorteio(self):
+        u, u2 = (experimento.Experimento(n, pasta=self.res) for n in ("u", "u2"))
+        self.assertEqual(u2.cfgs, u.cfgs)
+        for chave in ("blocos", "fim_cm", "fim_s", "cancelar_ate_cm"):
+            self.assertEqual(u2.d[chave], u.d[chave])
+        self.assertNotEqual(u2.d["semente"], u.d["semente"])
+        self.assertNotEqual(u2.pasta, u.pasta)                          # os dados do u ficam intactos
+
     def test_condicao_nao_pode_mudar_visao_nem_parametro_lido_uma_vez(self):
         for ruim in ({"visao": {"inicio_roi": 0.3}}, {"controle": {"trim": 0.1}}):
             self.definir(dict(DEF, condicoes={"a": {}, "b": ruim}))

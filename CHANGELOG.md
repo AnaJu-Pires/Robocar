@@ -3,6 +3,8 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Adicionado (24/12/2026, D-114: teste do U repetido)
+- `u2`: o teste do U do zero depois do reparo do motor direito, com os mesmos parâmetros e sorteio novo. Os dados do `u` ficam intactos.
 ### Documentado (23/12/2026, D-113: mau contato no motor direito)
 - Teste do U, 2ª sessão: 32 de 96 corridas valem. As travas são mau contato, não calor. A roda direita está no lado "MOTOR E" da placa (J10, U2, J2): corrige a D-111. Regra para achar corrida com motor morto em movimento.
 - 24/12: por que os lados estão trocados (placa montada com o USB para a frente, girada 180° em relação ao desenho) e registro do

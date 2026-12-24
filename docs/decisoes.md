@@ -1819,6 +1819,26 @@ não pode abrir; (2) J2 + e −, até os pinos VCC e GND do U2; (3) pinos do U2 
 
 Nas 5 perdas da sem limite a roda direita funcionava: o robô passou do U, saiu da chapa e a busca virou o lado sem achar a fita.
 **Vídeos:** a largada 28 foi um aperto duplo do botão (cancelada). Do 28 ao 64, o vídeo N é a largada N + 1.
-**Daqui em diante:** o `u` segue da largada 66, sem trocar parâmetro. A solda fica anotada como mudança entre blocos; conferir se os
-tempos por condição continuam iguais.
+**Daqui em diante:** o `u` para na largada 65 e o teste recomeça do zero como `u2` (D-114).
+**Conferido em 24/12, com as rodas no ar:** lados e sentidos certos; roda esquerda 5930 pulsos em 2 s (antes 5000–6200). O encoder direito
+continua em 0.
+**Encoder direito:** em nenhuma das 65 largadas ele mudou 1 pulso sequer com a roda girando. Se só um canal (A ou B) estivesse solto, haveria
+±1. Então falta alimentação (3,3 V entre + e −) ou o sensor está com defeito. Não faz falta: o código usa o esquerdo.
+**Botão de largada (24/12):** um fio soltou, foi ressoldado e o contato ficou grudando (a ESP32 lia o botão preso por 3 s). Nova solda:
+7 toques lidos, nenhum preso.
 **Consequências:** nada muda no código.
+
+## D-114 — Repetir o teste do U do zero depois do reparo (`u2`)
+
+**Data:** 24/12/2026. **Contexto:** o `u` tem 32 corridas válidas de 96, 29 largadas travadas e 3 corridas estragadas pelo mau contato
+(D-113). O motor direito foi ressoldado. Continuar daria um conjunto com duas condições de hardware; recomeçar custa ~35 corridas.
+**Decisão:** novo teste `u2`, 12 baterias de 8 = 96, com os mesmos parâmetros, marca de largada e critérios do `u`; só o sorteio é novo.
+Pasta própria (`dados/experimentos/u2/`): os dados do `u` não são tocados.
+**Regras, fixadas antes da 1ª corrida do `u2`:**
+* O resultado principal é o `u2`. O `u` é relatado ao lado, com todas as largadas, travadas e estragadas incluídas. Os dois não são somados.
+* O motivo de recomeçar é o defeito do motor, não o resultado: nas corridas válidas do `u`, 27 de 27 com limite passaram e 5 de 5 sem limite saíram.
+* Valem as regras da D-111 e o critério de motor morto da D-113.
+* Só baterias completas entram. Se faltar tempo, o número de baterias é decidido pelo relógio, nunca pelo resultado.
+**Velocidade real média entre 195 e 211 cm do encoder, no `u`:** local 0,75 = 115 cm/s (passou 4 de 4); sem limite = 124 cm/s (0 de 5). A fronteira
+fica nessa faixa; é o `posicao` (D-112) que a explora, por isso o `u2` não ganha condição nova.
+**Consequências:** `jetson/config/experimentos/u2.json` e um teste automático que compara com o `u`.
