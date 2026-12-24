@@ -9,6 +9,8 @@ motor direito na metade direita**: cada cabo de motor (6 fios) e cada par de VM 
 * **80 × 73 mm** (vista de cima: borda de cima = frente do carro, borda de baixo = traseira).
 * **4 furos M3 nos cantos**, a 3,5 mm das bordas (73 × 66 mm entre centros). Nenhum cobre que não seja GND a menos
   de 3,6 mm do centro de um furo (pode usar espaçador metálico).
+* **Como está montada no robô (24/12/2026):** girada 180°, com o USB para a **frente**. O lado "E" do desenho fica à **direita** do robô
+  e o "D" à esquerda, e a Jetson compensa com `esp32.trocar_motores` true (D-045, D-113).
 * **ESP32 em pé, no meio, com o USB para trás** (borda de baixo) e a antena para a frente. Embaixo da antena **não
   tem cobre** (área proibida no KiCad), como pede a Espressif — mesmo sem a ESP32 usar rádio neste projeto.
 * **Ilhas retangulares arredondadas**, maiores só no sentido que não aproxima o pino vizinho (furo e passo das peças

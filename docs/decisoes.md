@@ -1792,9 +1792,16 @@ travadas, 1 cancelada. Uma largada voltou a funcionar depois de a equipe mexer n
 **Correção do lado:** a **roda direita** do robô está ligada no lado **esquerdo** da placa (`esp32.trocar_motores` true, D-045):
 fios em **J10 "MOTOR E"**, módulo **U2**, alimentação **J2 "VM E"**, encoder em **J12**. A D-111 citava o lado direito (U3): errado. É o
 mesmo motor cujo encoder nunca contou (os dois saem do mesmo motor).
+**Por que está trocado (24/12):** a placa foi desenhada com o USB da ESP32 para **trás** e está montada com o USB para a
+**frente**, ou seja, girada 180°. O lado "E" do desenho fica do lado direito do robô, e o "D" do esquerdo. Por isso
+`trocar_motores` true está certo e **não deve ser mudado**.
+**Reparo (24/12):** a equipe refez todas as soldas do motor direito (visto por trás), antes da largada 66. Falta conferir no robô.
+**Encoder direito:** se ele voltar a contar depois da solda, a distância muda no meio do teste (o código usa o encoder que mais
+contou). Nesse caso, soltar o J12 e seguir o `u` só com o esquerdo, como nas largadas anteriores.
 **Ordem para procurar, com a bateria fora:** (1) ohmímetro entre M+ e M− do J10, mexendo um fio por vez: o motor dá poucos ohms e
 não pode abrir; (2) J2 + e −, até os pinos VCC e GND do U2; (3) pinos do U2 no soquete. Refazer a solda onde abrir.
-**Conferir depois:** rodas no ar, `make movimento OPCOES="--lados"` (largada no botão), mexendo nos fios com a roda direita girando.
+**Conferir depois:** rodas no ar, `make movimento OPCOES="--lados"` (largada no botão), que mostra lado, sentido e pulsos; depois
+`make movimento OPCOES="--tempo 10 --giro 0"`, mexendo nos fios com as rodas girando.
 **Quais corridas valem:** defeito em movimento = direita mandada a ≥ 0,5, com a esquerda a ≤ 0,2, e a imagem parada (diferença média
 < 1,2 em 0,1 s) por ≥ 0,25 s. A regra não olha a condição. Nas 76 largadas do piloto e do teste ela marca as 32 travadas,
 29, 34 e 47, e mais nenhuma. Foi escrita depois de ver os dados: o resultado sai com e sem essas 3.
