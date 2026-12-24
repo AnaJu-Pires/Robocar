@@ -1861,12 +1861,15 @@ câmera do robô: as 14 passaram. As 34 com vídeo batem com o log.
 * **É mais do lado direito:** perto do fim ele precisa de mais comando que o esquerdo para andar reto, e o robô anda com a linha à esquerda.
 * **Causa não provada.** A bateria caiu um pouco **mais** na arrancada do fim (36 → 41 mV, p = 0,04) com menos velocidade. Isso combina com atrito ou
   motor quente e não com mau contato, que gastaria menos. Foram 48 corridas seguidas; antes, o máximo tinha sido 15 com o motor direito rodando.
+* **Apoio (relato da equipe):** o apoio passou a fazer barulho, como se enganchasse. É a suspeita principal: atrito ali freia o robô inteiro. Limpar antes da 49.
+* **Cadeira na pista:** a partir da largada 27, uma cadeira ficou apoiada na chapa para tirar uma barriga. A velocidade não mudou nesse ponto (degrau de
+  +2 % ± 7 %, já descontada a queda, que começou antes). Fica no mesmo lugar até o fim e é relatada.
 * **Cabo USB na frente da câmera:** o cabo entre a Jetson e a ESP32 (identificado pela equipe) aparece no canto de baixo à esquerda da imagem desde a
   largada 1 e sobe durante a sessão. No `u` só aparecia uma ponta. Pode encobrir a base da linha; não se sabe se encosta no chão ou na roda.
 **Decisão:**
 * As 48 valem e nada é refeito por falta de vídeo. As 35 a 48 são as mais lentas: trocá-las seria escolher dado.
 * A comparação entre condições é feita **dentro de cada bateria de 8**, com a velocidade real medida em cada corrida.
-* Antes da 49: carregar, prender o cabo USB, girar as duas rodas com a mão e tirar o que estiver roçando. Voltam o ventilador e a pausa de 30 s (a D-113 os
+* Antes da 49: carregar, limpar o apoio, prender o cabo USB, girar as duas rodas com a mão e tirar o que estiver roçando. Voltam o ventilador e a pausa de 30 s (a D-113 os
   tinha tirado).
 * Rodar só a bateria 7 (49 a 56) e comparar com o `u`. Voltou ao normal: seguir até a 96. Não voltou: o `u2` fecha com as baterias completas que
   tiver. O critério é a força do robô, não o resultado das corridas.
