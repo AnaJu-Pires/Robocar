@@ -1842,3 +1842,32 @@ Pasta própria (`dados/experimentos/u2/`): os dados do `u` não são tocados.
 **Velocidade real média entre 195 e 211 cm do encoder, no `u`:** local 0,75 = 115 cm/s (passou 4 de 4); sem limite = 124 cm/s (0 de 5). A fronteira
 fica nessa faixa; é o `posicao` (D-112) que a explora, por isso o `u2` não ganha condição nova.
 **Consequências:** `jetson/config/experimentos/u2.json` e um teste automático que compara com o `u`.
+
+## D-115 — `u2`, baterias 1 a 6: nenhuma trava, mas o robô perdeu força durante a sessão
+
+**Data:** 24/12/2026. **Contexto:** 48 largadas em 14 min (19:00–19:14), 12,30 → 11,94 V, sem ventilador. Nenhuma travou e nenhuma tem motor morto
+pelo critério da D-113: a solda resolveu o mau contato. Vídeo externo só até a 34 (memória do celular cheia).
+**Resultados:** com limite de velocidade, 42 de 42 passaram. Sem limite, 3 de 6 saíram da pista (2, 11 e 25). As 35 a 48 foram conferidas pela
+câmera do robô: as 14 passaram. As 34 com vídeo batem com o log.
+**Problema:** o robô foi ficando mais lento com os mesmos comandos.
+
+| | `u` (22 e 23/12) | `u2`, 1º terço | `u2`, 3º terço |
+|---|---|---|---|
+| Velocidade na arrancada (25–80 cm), sem as globais | 90–94 cm/s, sem queda | 87 | 79 (cai com a ordem, p < 0,001) |
+| Tempo 25–211 cm, local 0,45 | 1,78–1,95 s | 1,93–2,05 | 2,63–3,46 |
+| Comando direito menos esquerdo na reta | −0,05 a −0,15 | −0,11 em média | até +0,28 (38 a 45) |
+
+* **Não é a bateria:** com 11,98 a 12,15 V, em 23/12, a velocidade era a normal.
+* **É mais do lado direito:** perto do fim ele precisa de mais comando que o esquerdo para andar reto, e o robô anda com a linha à esquerda.
+* **Causa não provada.** A bateria caiu um pouco **mais** na arrancada do fim (36 → 41 mV, p = 0,04) com menos velocidade. Isso combina com atrito ou
+  motor quente e não com mau contato, que gastaria menos. Foram 48 corridas seguidas; antes, o máximo tinha sido 15 com o motor direito rodando.
+* **Fio na frente da câmera:** um fio claro aparece no canto de baixo à esquerda da imagem desde a largada 1 e sobe durante a sessão. No `u` só
+  aparecia uma ponta. Pode encobrir a base da linha; não se sabe se encosta no chão ou na roda.
+**Decisão:**
+* As 48 valem e nada é refeito por falta de vídeo. As 35 a 48 são as mais lentas: trocá-las seria escolher dado.
+* A comparação entre condições é feita **dentro de cada bateria de 8**, com a velocidade real medida em cada corrida.
+* Antes da 49: carregar, prender o fio, girar as duas rodas com a mão e tirar o que estiver roçando. Voltam o ventilador e a pausa de 30 s (a D-113 os
+  tinha tirado).
+* Rodar só a bateria 7 (49 a 56) e comparar com o `u`. Voltou ao normal: seguir até a 96. Não voltou: o `u2` fecha com as baterias completas que
+  tiver. O critério é a força do robô, não o resultado das corridas.
+**Consequências:** nada muda no código.
