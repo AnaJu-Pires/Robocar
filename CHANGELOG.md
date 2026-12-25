@@ -5,6 +5,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões n
 ## [Não lançado]
 ### Documentado (24/12/2026, D-115: `u2`, baterias 1 a 6)
 - 48 corridas sem nenhuma trava, mas com perda de força durante a sessão. Conferir as rodas e o cabo USB na frente da câmera antes da largada 49.
+- 25/12: com o apoio limpo e lubrificado a seco, a bateria 7 voltou à velocidade normal; o `u2` segue até a 96.
 ### Adicionado (24/12/2026, D-114: teste do U repetido)
 - `u2`: o teste do U do zero depois do reparo do motor direito, com os mesmos parâmetros e sorteio novo. Os dados do `u` ficam intactos.
 ### Documentado (23/12/2026, D-113: mau contato no motor direito)

@@ -1873,4 +1873,11 @@ câmera do robô: as 14 passaram. As 34 com vídeo batem com o log.
   tinha tirado).
 * Rodar só a bateria 7 (49 a 56) e comparar com o `u`. Voltou ao normal: seguir até a 96. Não voltou: o `u2` fecha com as baterias completas que
   tiver. O critério é a força do robô, não o resultado das corridas.
+**Bateria 7 (25/12, largadas 49 a 56, 12,46 → 12,37 V):** apoio limpo e com lubrificante seco, sem barulho, sem as pausas de 30 s. Nenhuma travou e as 8
+passaram (conferido nos 8 vídeos e na câmera do robô), inclusive a sem limite.
+* **A força voltou:** tempos de 25 a 211 cm iguais ou um pouco menores que os do `u`: local 0,35 a 0,75 = 2,05 / 1,82 / 1,73 / 1,63 / 1,55 s; global
+  0,45 / 0,55 = 2,68 / 2,06 s; sem limite 1,55 s. Os dois lados pedem de novo quase o mesmo comando na reta.
+* O apoio é a explicação mais provável, mas os motores também descansaram uma noite: as duas coisas mudaram juntas.
+* As cadeiras mudaram de lugar: antes uma, perto do U; agora duas, no meio da volta e no canto perto do U. Ficam assim até a 96.
+* **Decisão:** seguir até a 96, com uma parada de 5 min e o apoio conferido na 72.
 **Consequências:** nada muda no código.
