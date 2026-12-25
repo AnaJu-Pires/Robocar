@@ -84,6 +84,13 @@ class TestAgenda(Pasta):
         self.assertNotEqual(u2.d["semente"], u.d["semente"])
         self.assertNotEqual(u2.pasta, u.pasta)                          # os dados do u ficam intactos
 
+    def test_busca_so_muda_quando_a_busca_inverte(self):
+        b, u2 = (experimento.Experimento(n, pasta=self.res) for n in ("busca", "u2"))
+        base = u2.cfgs["sem_limite"]
+        self.assertEqual(b.cfgs["inverte_12"], base)                    # igual ao "sem limite" do u2
+        self.assertEqual(base["controle"]["busca_inverter_s"], 1.2)
+        self.assertEqual(b.cfgs["nao_inverte"], dict(base, controle=dict(base["controle"], busca_inverter_s=0.0)))
+
     def test_condicao_nao_pode_mudar_visao_nem_parametro_lido_uma_vez(self):
         for ruim in ({"visao": {"inicio_roi": 0.3}}, {"controle": {"trim": 0.1}}):
             self.definir(dict(DEF, condicoes={"a": {}, "b": ruim}))

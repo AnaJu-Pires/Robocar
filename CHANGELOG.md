@@ -3,6 +3,9 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Adicionado (25/12/2026, D-116: por que o robô sai da pista)
+- `u2` (96 corridas) e `posicao` (40) completos. Nas 14 saídas, a busca pela linha virou de lado em 1,2 s com a linha já no canto da imagem.
+- `make teste TESTE=busca`: 20 corridas sem limite, com a busca virando em 1,2 s ou nunca. Só parâmetro. 1 teste novo (300).
 ### Documentado (24/12/2026, D-115: `u2`, baterias 1 a 6)
 - 48 corridas sem nenhuma trava, mas com perda de força durante a sessão. Conferir as rodas e o cabo USB na frente da câmera antes da largada 49.
 - 25/12: com o apoio limpo e lubrificado a seco, as baterias 7 a 9 voltaram à velocidade normal, sem queda; o `u2` está em 72 de 96.

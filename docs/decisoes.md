@@ -1885,4 +1885,27 @@ saíram da pista. Conferido nos 16 vídeos e na câmera do robô.
 * **Sem queda de velocidade** da 49 à 72. Tempos de 25 a 211 cm nas 3 baterias: sem limite 1,41–1,55 s; local 0,75 / 0,65 / 0,55 / 0,45 / 0,35 = 1,48–1,55 /
   1,57–1,63 / 1,61–1,73 / 1,80–1,82 / 1,98–2,05; global 0,55 / 0,45 = 2,05–2,13 / 2,46–2,68.
 * Entre a 58 e a 59 o fio do botão soltou e foi ressoldado (37 min de parada; tensão de 12,19 para 12,00 V). O cabo USB não aparece mais na imagem desde a 57.
+**Baterias 10 a 12 (25/12, largadas 73 a 97, 12,53 → 12,33 V):** `u2` completo, 96 de 96. Nenhuma trava nem barulho; a 92 foi cancelada pelo botão e a
+condição se repetiu na 93. Com limite 21 de 21 passaram; sem limite 0 de 3.
+* **Voltou a perder um pouco de força** sem barulho: local 0,45 em 2,05–2,11 s (era 1,80–1,82 da 49 à 72). O apoio explica só parte da perda. As condições
+  continuam comparáveis dentro de cada bateria.
+* Vídeos 92 a 96: o número está um atrás da largada (vídeo 92 = largada 93, …, 96 = 97). Conferido pelo tempo na reta.
 **Consequências:** nada muda no código.
+
+### D-116 — Resultado do `u2` e do `posicao`; as saídas da pista são a busca virando de lado; teste `busca`
+
+**Contexto:** `u2` completo (96 corridas, 24 e 25/12) e `posicao` completo (40 corridas, 25/12, 18:10–18:20, 12,22 → 11,99 V), sem trava. Todas as saídas conferidas por
+vídeo ou pela câmera do robô. Velocidade = média nos últimos 30 cm reais antes do U.
+* **`u2`:** com limite passaram 84 de 84; sem limite 4 de 12. Na reta, o limite na pista toda é mais lento que o mesmo limite só perto do U nas 12 baterias: mediana
+  +52 % com 0,45 (20 a 103 %) e +31 % com 0,55 (14 a 63 %).
+* **`posicao`:** começando a frear 0, 30, 60 e 75 cm atrasado passaram 8 de 8; com 90 cm, 7 de 8. Velocidade mediana de chegada: 51, 60, 82, 103 e 110 cm/s.
+* **Como ele sai (visto por quem operava):** o robô não sai da pista na curva. Ele passa do ponto, perde a linha, procura para o lado do U por 1,2 s
+  (`busca_inverter_s`), vira a busca para o outro lado e só aí vai embora. Aconteceu nas 14 saídas (5 do `u`, 8 do `u2`, 1 do `posicao`), e nas 14 a linha já
+  aparecia no canto da imagem no instante em que a busca virou. Só uma corrida virou a busca e ainda achou a linha (`posicao`, largada 7).
+* **Quanto mais rápido chega, mais tempo procura:** mediana de 0,17 s abaixo de 60 cm/s até 1,14 s entre 105 e 115 cm/s (correlação de postos 0,95 em 168 corridas).
+  A saída mais lenta foi a 113 cm/s e a passagem mais rápida a 124 cm/s.
+**O que isso muda:** o limite de velocidade medido é o do controle como está (tempo de busca de 1,2 s), não o da aderência. O 1,2 s veio da D-073, para outro problema
+(giro para a esquerda travado).
+**Decisão:** teste `busca`, 20 corridas (10 baterias de 2), sempre sem limite: a busca vira em 1,2 s (como hoje) ou nunca vira. Número fixo, decidido antes da
+primeira largada. Se quem não vira passar mais, a causa está mostrada; se sair do mesmo jeito, a explicação está errada. Só parâmetro, sem algoritmo novo.
+**Consequências:** `jetson/config/experimentos/busca.json` e 1 teste (300). O padrão de `busca_inverter_s` não muda.

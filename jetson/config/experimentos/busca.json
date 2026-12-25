@@ -1,0 +1,30 @@
+{
+  "_leia": "Mesma pista e mesma marca dos testes u, u2 e posicao, sempre sem limite antes do U (D-116). So muda o que a busca faz depois de 1,2 s sem achar a linha: inverte_12 = vira para o outro lado (como em todos os testes ate aqui); nao_inverte = continua para o lado do U ate tempo_busca_s (3 s).",
+  "semente": 20261226,
+  "blocos": 10,
+  "fim_cm": 345.0,
+  "fim_s": 12.0,
+  "cancelar_ate_cm": 80.0,
+  "base": {
+    "controle": {
+      "v_reta": 0.9,
+      "roda_fora_max": 0.8,
+      "zona_lenta_v": 0.0,
+      "zonas_rapidas": [],
+      "zonas_lentas": [],
+      "box_tempo_minimo_s": 999.0
+    }
+  },
+  "condicoes": {
+    "inverte_12": {
+      "controle": {
+        "busca_inverter_s": 1.2
+      }
+    },
+    "nao_inverte": {
+      "controle": {
+        "busca_inverter_s": 0.0
+      }
+    }
+  }
+}
