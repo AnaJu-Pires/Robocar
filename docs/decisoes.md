@@ -1880,4 +1880,9 @@ passaram (conferido nos 8 vídeos e na câmera do robô), inclusive a sem limite
 * O apoio é a explicação mais provável, mas os motores também descansaram uma noite: as duas coisas mudaram juntas.
 * As cadeiras mudaram de lugar: antes uma, perto do U; agora duas, no meio da volta e no canto perto do U. Ficam assim até a 96.
 * **Decisão:** seguir até a 96, com uma parada de 5 min e o apoio conferido na 72.
+**Baterias 8 e 9 (25/12, largadas 57 a 72, 12,19 → 11,89 V):** nenhuma travou e não houve barulho. Com limite, 14 de 14 passaram; as 2 sem limite (63 e 68)
+saíram da pista. Conferido nos 16 vídeos e na câmera do robô.
+* **Sem queda de velocidade** da 49 à 72. Tempos de 25 a 211 cm nas 3 baterias: sem limite 1,41–1,55 s; local 0,75 / 0,65 / 0,55 / 0,45 / 0,35 = 1,48–1,55 /
+  1,57–1,63 / 1,61–1,73 / 1,80–1,82 / 1,98–2,05; global 0,55 / 0,45 = 2,05–2,13 / 2,46–2,68.
+* Entre a 58 e a 59 o fio do botão soltou e foi ressoldado (37 min de parada; tensão de 12,19 para 12,00 V). O cabo USB não aparece mais na imagem desde a 57.
 **Consequências:** nada muda no código.
