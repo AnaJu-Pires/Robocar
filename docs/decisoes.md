@@ -1900,14 +1900,27 @@ vídeo ou pela câmera do robô. Velocidade = média nos últimos 30 cm reais an
 * **`u2`:** com limite passaram 84 de 84; sem limite 4 de 12. Na reta, o limite na pista toda é mais lento que o mesmo limite só perto do U nas 12 baterias: mediana
   +52 % com 0,45 (20 a 103 %) e +31 % com 0,55 (14 a 63 %).
 * **`posicao`:** começando a frear 0, 30, 60 e 75 cm atrasado passaram 8 de 8; com 90 cm, 7 de 8. Velocidade mediana de chegada: 51, 60, 82, 103 e 110 cm/s.
-* **Como ele sai (visto por quem operava):** o robô não sai da pista na curva. Ele passa do ponto, perde a linha, procura para o lado do U por 1,2 s
+* **Como ele sai (visto por quem operava):** ele passa do ponto, perde a linha, procura para o lado do U por 1,2 s
   (`busca_inverter_s`), vira a busca para o outro lado e só aí vai embora. Aconteceu nas 14 saídas (5 do `u`, 8 do `u2`, 1 do `posicao`), e nas 14 a linha já
   aparecia no canto da imagem no instante em que a busca virou. Só uma corrida virou a busca e ainda achou a linha (`posicao`, largada 7).
   Largadas: `u` 8, 17, 38, 40 e 65; `u2` 2, 11, 25, 63, 68, 75, 85 e 91; `posicao` 25. A 29 do `u` também perdeu a linha, mas com o motor morto (D-113): não conta.
 * **Quanto mais rápido chega, mais tempo procura:** mediana de 0,17 s abaixo de 60 cm/s até 1,14 s entre 105 e 115 cm/s (correlação de postos 0,95 em 168 corridas).
   A saída mais lenta foi a 113 cm/s e a passagem mais rápida a 124 cm/s.
-**O que isso muda:** o limite de velocidade medido é o do controle como está (tempo de busca de 1,2 s), não o da aderência. O 1,2 s veio da D-073, para outro problema
-(giro para a esquerda travado).
+* **Em 7 das 14 uma roda também cai do MDF** (visto nos vídeos por quem operava): `u` 8, 17, 38, 40 e 65; `u2` 63 e 68. São as mais rápidas: 121 a 139 cm/s, mediana 128.
+  Nas outras 7 (113 a 129 cm/s, mediana 114) ele fica em cima da placa até a busca virar. Na 63 e na 68 a roda já está na beira ou fora antes de a busca virar.
+**O que isso muda:** a virada da busca está nas 14 saídas, mas nas mais rápidas o robô também passa da borda da placa. O limite medido depende do controle como está
+(1,2 s de busca) e da folga entre a linha e a borda; não é uma medida de aderência. O 1,2 s veio da D-073, para outro problema (giro para a esquerda travado).
 **Decisão:** teste `busca`, 20 corridas (10 baterias de 2), sempre sem limite: a busca vira em 1,2 s (como hoje) ou nunca vira. Número fixo, decidido antes da
 primeira largada. Se quem não vira passar mais, a causa está mostrada; se sair do mesmo jeito, a explicação está errada. Só parâmetro, sem algoritmo novo.
+Anotar as largadas em que uma roda cai do MDF: o resultado sai no total e separado por isso.
 **Consequências:** `jetson/config/experimentos/busca.json` e 1 teste (300). O padrão de `busca_inverter_s` não muda.
+
+### D-117 — Conferência de velocidade antes de um teste
+
+**Contexto:** o robô perdeu força duas vezes no `u2` (D-115) e isso só apareceu depois, na análise. O lubrificante acabou; antes do `busca` é preciso saber se a limpeza a
+seco bastou.
+**Decisão:** teste `velocidade`: 3 largadas na condição local 0,45 do `u2` (a que mais muda quando falta força). `make teste-situacao TESTE=velocidade` mostra o tempo de
+25 a 211 cm de cada largada e avalia o do meio das 3 últimas: boa até 1,95 s (o maior dos dias bons), um pouco lenta até 2,15 s (o pior das baterias 10 a 12), lenta acima.
+Em 24/12 chegou a 3,46 s. Não entra nos resultados.
+**Consequências:** `velocidade.json`; `situacao_teste.py` só mostra o tempo na reta em teste de uma condição (nos outros, revelaria a condição). 1 teste novo (301). Os
+comandos dos motores não mudam.

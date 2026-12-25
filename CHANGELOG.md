@@ -3,6 +3,9 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Adicionado (25/12/2026, D-117: conferência de velocidade)
+- `make teste TESTE=velocidade`: 3 largadas para saber se o robô está com a força normal; `make teste-situacao TESTE=velocidade` dá a nota. 1 teste novo (301).
+- D-116 corrigida: em 7 das 14 saídas, as mais rápidas, uma roda também cai da placa.
 ### Adicionado (25/12/2026, D-116: por que o robô sai da pista)
 - `u2` (96 corridas) e `posicao` (40) completos. Nas 14 saídas, a busca pela linha virou de lado em 1,2 s com a linha já no canto da imagem.
 - `make teste TESTE=busca`: 20 corridas sem limite, com a busca virando em 1,2 s ou nunca. Só parâmetro. 1 teste novo (300).

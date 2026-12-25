@@ -1,0 +1,33 @@
+{
+  "_leia": "Conferencia de velocidade antes de um teste (D-117): sempre a condicao local_45 do u2, a que mais muda quando o robo perde forca. Rodar 3 largadas e ver make teste-situacao TESTE=velocidade. Nao entra nos resultados. reta: tempo entre de_cm e ate_cm do encoder; boa_ate_s = o maior dos dias bons (u e u2 49-72); fraca_ate_s = o maior do u2 73-97.",
+  "semente": 20261227,
+  "blocos": 30,
+  "fim_cm": 345.0,
+  "fim_s": 12.0,
+  "cancelar_ate_cm": 80.0,
+  "reta": {
+    "de_cm": 25.0,
+    "ate_cm": 211.0,
+    "boa_ate_s": 1.95,
+    "fraca_ate_s": 2.15
+  },
+  "base": {
+    "controle": {
+      "v_reta": 0.9,
+      "roda_fora_max": 0.8,
+      "zona_lenta_v": 0.0,
+      "zonas_rapidas": [],
+      "zonas_lentas": [],
+      "box_tempo_minimo_s": 999.0
+    }
+  },
+  "condicoes": {
+    "local_45": {
+      "controle": {
+        "zona_lenta_v": 0.45,
+        "zona_lenta_de": 84,
+        "zona_lenta_ate": 240
+      }
+    }
+  }
+}

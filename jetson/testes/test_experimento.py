@@ -15,6 +15,7 @@ from unittest import mock
 import cv2
 
 import seguir_linha
+import situacao_teste
 from robocar import configuracao, controle, experimento, protocolo
 from testes.sintetico import Cena, vertical
 
@@ -90,6 +91,33 @@ class TestAgenda(Pasta):
         self.assertEqual(b.cfgs["inverte_12"], base)                    # igual ao "sem limite" do u2
         self.assertEqual(base["controle"]["busca_inverter_s"], 1.2)
         self.assertEqual(b.cfgs["nao_inverte"], dict(base, controle=dict(base["controle"], busca_inverter_s=0.0)))
+
+    def test_velocidade_usa_o_local_45_do_u2_e_avalia_as_3_ultimas(self):
+        v, u2 = (experimento.Experimento(n, pasta=self.res) for n in ("velocidade", "u2"))
+        self.assertEqual(v.cfgs, {"local_45": u2.cfgs["local_45"]})
+        os.makedirs(os.path.join(v.pasta, "corridas"))
+
+        def tela(e):
+            s = io.StringIO()
+            with contextlib.redirect_stdout(s):
+                situacao_teste.velocidade(e)
+            return s.getvalue()
+
+        self.assertEqual(tela(v), "")
+        for i, seg in enumerate((3.0, 1.8, 1.9, 2.5), 1):               # tempo de 25 a 211 cm
+            v.largar(0.0)
+            with open(os.path.join(v.pasta, "corridas", "L%03d.csv" % i), "w") as f:
+                f.write("t,dist_pista\n5.0,\n6.0,10\n7.0,25\n%.2f,212\n9.9,300\n9.95" % (7.0 + seg))
+            v.encerrar(5.0, "fim do trecho", 400.0)
+            if i == 2:
+                self.assertIn("Faltam 1", tela(v))
+        self.assertIn("largada 4: 2.50 s", tela(v))
+        self.assertIn("VELOCIDADE BOA: 1.90 s", tela(v))
+        v.d["reta"].update(boa_ate_s=1.5, fraca_ate_s=1.6)
+        self.assertIn("VELOCIDADE LENTA", tela(v))
+        self.assertIsNone(experimento.tempo_no_trecho(os.path.join(v.pasta, "nao_existe.csv"), 25, 211))
+        u2.d["reta"] = v.d["reta"]                                      # com mais de uma condicao nao mostra nada
+        self.assertEqual(tela(u2), "")
 
     def test_condicao_nao_pode_mudar_visao_nem_parametro_lido_uma_vez(self):
         for ruim in ({"visao": {"inicio_roi": 0.3}}, {"controle": {"trim": 0.1}}):

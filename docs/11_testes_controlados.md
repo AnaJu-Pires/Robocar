@@ -13,6 +13,7 @@ O robô **só anda pelo botão**. O programa roda solto do SSH: pode tirar o cab
 | `u2` (no lugar do que falta do `u`) | módulo A, mesma marca do `u` | igual ao `u`, sorteio novo, depois do reparo do motor direito ([D-114](decisoes.md)) | 12 baterias de 8 = 96 |
 | `posicao` (depois do `u2`) | módulo A, mesma marca do `u` | limite 0,45 antes do U começando 0, 30, 60, 75 e 90 cm atrasado ([D-112](decisoes.md)) | 8 baterias de 5 = 40 |
 | `busca` (depois do `posicao`) | módulo A, mesma marca do `u` | sem limite; a busca pela linha vira de lado em 1,2 s ou nunca ([D-116](decisoes.md)) | 10 baterias de 2 = 20 |
+| `velocidade` (conferência, não é resultado) | módulo A, mesma marca do `u` | só local 0,45; 3 largadas antes de um teste, depois `make teste-situacao TESTE=velocidade` ([D-117](decisoes.md)) | 3 por vez, até 30 |
 | `serpentina_piloto` | módulo B (serpentina) | as 5 de `serpentina` | 2 baterias de 5 = 10 |
 | `serpentina` | módulo B | 60 quadros/s; 40 e 30 quadros/s com e sem a correção por atraso | 12 baterias de 5 = 60 |
 

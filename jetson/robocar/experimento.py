@@ -273,6 +273,25 @@ def tabela_corridas(eventos):
     return linhas
 
 
+def tempo_no_trecho(caminho_csv, de_cm, ate_cm):
+    """Segundos entre passar de 'de_cm' e de 'ate_cm' (distancia da largada, no log). None = nao passou ou sem log."""
+    t1 = None
+    try:
+        with open(caminho_csv, "r") as f:
+            for linha in csv.DictReader(f):
+                try:
+                    t, d = float(linha["t"]), float(linha["dist_pista"])
+                except (KeyError, TypeError, ValueError):       # linha cortada ou ainda sem distancia
+                    continue
+                if t1 is None and d >= de_cm:
+                    t1 = t
+                if d >= ate_cm:
+                    return t - t1
+    except IOError:
+        pass
+    return None
+
+
 class Cadenciador(object):
     """Imita a Jetson lenta (19-28 ms por quadro em vez de 8, D-088): segura cada quadro, depois da visao e antes do
     comando, ate a hora certa. Aumenta o intervalo e o atraso juntos, como a lentidao de verdade."""
