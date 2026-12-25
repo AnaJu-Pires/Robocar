@@ -1888,7 +1888,8 @@ saíram da pista. Conferido nos 16 vídeos e na câmera do robô.
 **Baterias 10 a 12 (25/12, largadas 73 a 97, 12,53 → 12,33 V):** `u2` completo, 96 de 96. Nenhuma trava nem barulho; a 92 foi cancelada pelo botão e a
 condição se repetiu na 93. Com limite 21 de 21 passaram; sem limite 0 de 3.
 * **Voltou a perder um pouco de força** sem barulho: local 0,45 em 2,05–2,11 s (era 1,80–1,82 da 49 à 72). O apoio explica só parte da perda. As condições
-  continuam comparáveis dentro de cada bateria.
+  continuam comparáveis dentro de cada bateria. Não é a carga da bateria: a 73 (12,53 V) já largou mais lenta que a 72 (11,89 V).
+* O botão de largada são dois jumpers encostados à mão: um toque pode valer por dois. Explica a 92 do `u2` e a 28 do `u`, canceladas em seguida à largada.
 * Vídeos 92 a 96: o número está um atrás da largada (vídeo 92 = largada 93, …, 96 = 97). Conferido pelo tempo na reta.
 **Consequências:** nada muda no código.
 
@@ -1902,6 +1903,7 @@ vídeo ou pela câmera do robô. Velocidade = média nos últimos 30 cm reais an
 * **Como ele sai (visto por quem operava):** o robô não sai da pista na curva. Ele passa do ponto, perde a linha, procura para o lado do U por 1,2 s
   (`busca_inverter_s`), vira a busca para o outro lado e só aí vai embora. Aconteceu nas 14 saídas (5 do `u`, 8 do `u2`, 1 do `posicao`), e nas 14 a linha já
   aparecia no canto da imagem no instante em que a busca virou. Só uma corrida virou a busca e ainda achou a linha (`posicao`, largada 7).
+  Largadas: `u` 8, 17, 38, 40 e 65; `u2` 2, 11, 25, 63, 68, 75, 85 e 91; `posicao` 25. A 29 do `u` também perdeu a linha, mas com o motor morto (D-113): não conta.
 * **Quanto mais rápido chega, mais tempo procura:** mediana de 0,17 s abaixo de 60 cm/s até 1,14 s entre 105 e 115 cm/s (correlação de postos 0,95 em 168 corridas).
   A saída mais lenta foi a 113 cm/s e a passagem mais rápida a 124 cm/s.
 **O que isso muda:** o limite de velocidade medido é o do controle como está (tempo de busca de 1,2 s), não o da aderência. O 1,2 s veio da D-073, para outro problema
