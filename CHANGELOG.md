@@ -3,6 +3,8 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/). Versões no formato MAIOR.MENOR.CORREÇÃO.
 
 ## [Não lançado]
+### Documentado (26/12/2026, D-118: resultado do `busca`)
+- Sem a busca virar de lado, 10 de 10 corridas sem limite completaram o U; virando em 1,2 s, 1 de 10. Tempo do trecho com a curva medido por vídeo.
 ### Adicionado (25/12/2026, D-117: conferência de velocidade)
 - `make teste TESTE=velocidade`: 3 largadas para saber se o robô está com a força normal; `make teste-situacao TESTE=velocidade` dá a nota. 1 teste novo (301).
 - D-116 corrigida: em 7 das 14 saídas, as mais rápidas, uma roda também cai da placa.

@@ -138,6 +138,8 @@ Preencha uma linha por ensaio. O arquivo de log/vídeo fica em `dados/`; cite o 
 | 25/12/2026 (teste `u2`, baterias 8 e 9, D-115) | `make teste TESTE=u2`, 15:57–16:39, bateria 12,19 → 11,89 V, 16 largadas, 16 filmadas | **72 de 96**: com limite 14 de 14 passaram; sem limite 0 de 2 | nenhuma trava, sem barulho, sem queda de velocidade; botão ressoldado entre a 58 e a 59 | `dados/experimentos/u2/`, 16 vídeos | Carregar; 73 à 96 e depois `posicao` |
 | 25/12/2026 (teste `u2`, baterias 10 a 12, D-115) | `make teste TESTE=u2`, 17:59–18:06, bateria 12,53 → 12,33 V, 25 largadas (1 cancelada), 24 filmadas | **96 de 96**: com limite 21 de 21 passaram; sem limite 0 de 3 | nenhuma trava, sem barulho; um pouco mais lento que da 49 à 72 | `dados/experimentos/u2/`, 24 vídeos | `posicao` |
 | 25/12/2026 (teste `posicao`, D-112/D-116) | `make teste TESTE=posicao`, 18:10–18:20, bateria 12,22 → 11,99 V, 40 largadas, 40 filmadas | **40 de 40**: atraso de 0 a 75 cm, 32 de 32 passaram; 90 cm, 7 de 8 | a única saída (largada 25) foi a busca virando de lado, como nas outras 13 | `dados/experimentos/posicao/`, 40 vídeos | teste `busca` |
+| 26/12/2026 (teste `velocidade`, D-117) | `make teste TESTE=velocidade`, 20:11, apoio limpo e com grafite, 3 largadas | reta em 1,84 / 1,85 / 1,87 s: **boa** | — | tela | `busca` |
+| 26/12/2026 (teste `busca`, D-116/D-118) | `make teste TESTE=busca`, a partir de 20:14, bateria 12,31 → 12,17 V, 20 largadas, 20 filmadas | **20 de 20**: com a busca virando em 1,2 s, 1 de 10 completou; sem virar, 10 de 10 | nenhuma trava; as 9 saídas foram a busca virando de lado | `dados/experimentos/busca/`, 20 vídeos | Testes controlados encerrados |
 
 | | | | | | |
 

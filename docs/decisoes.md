@@ -1924,3 +1924,18 @@ seco bastou.
 Em 24/12 chegou a 3,46 s. Não entra nos resultados.
 **Consequências:** `velocidade.json`; `situacao_teste.py` só mostra o tempo na reta em teste de uma condição (nos outros, revelaria a condição). 1 teste novo (301). Os
 comandos dos motores não mudam.
+
+### D-118 — Resultado do `busca` e o tempo do trecho com a curva
+
+**Contexto:** `velocidade` e `busca` rodados em 26/12. `velocidade`: 1,84 / 1,85 / 1,87 s (boa), depois de limpar o apoio e pôr grafite de lápis. `busca`: 20 de 20 largadas,
+12,31 → 12,17 V, sem trava. Quem operava não sabia a condição; as 20 saídas e chegadas anotadas por ele batem com os logs, os vídeos e a câmera do robô.
+* **Virando a busca em 1,2 s, 1 de 10 completou; sem virar, 10 de 10** (p = 0,0001, Fisher). Chegaram ao U na mesma velocidade (medianas 121 e 117 cm/s).
+* Sem virar, ele achou a linha com 1,17 a 1,28 s de busca: faltavam menos de 0,1 s para o limite de 1,2 s. A explicação da D-116 está certa.
+* Em nenhuma ele caiu da placa antes de a busca virar. Folgas medidas: 25 cm da linha de volta até a borda, 37 cm do fundo do U até a borda; MDF de 6 mm.
+**Tempo do trecho com a curva:** medido nos vídeos com o celular parado (`u2` 49 a 97, `posicao`, `busca`), entre dois pontos fixos da fita, um na ida e outro na volta. Os
+vídeos foram alinhados pelo contorno da fita (erro típico menor que 1 ponto da imagem). Medianas:
+* `u2` (6 baterias): local 0,75 / 0,65 / 0,55 / 0,45 / 0,35 = 3,85 / 3,84 / 3,81 / 3,82 / 3,92 s; global 0,55 / 0,45 = 4,10 / 4,60 s. O global é mais lento que o local de
+  mesmo valor nas 6 baterias: +0,31 s (0,55) e +0,90 s (0,45) em média.
+* `posicao`: atraso 0 / 30 / 60 / 75 / 90 cm = 4,19 / 3,75 / 3,81 / 3,84 / 3,94 s.
+* `busca` sem virar: 4,02 s. **Chegar sem limite não ganha tempo:** o que ele ganha na reta, gasta procurando a linha. A comparação com o `u2` é entre dias diferentes.
+**Consequências:** nada muda no código. `busca_inverter_s` continua 1,2 por padrão; com limite antes do U a busca não chega a virar.
